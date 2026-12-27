@@ -9,7 +9,7 @@ import '../../tool/src/release/failure.dart';
 import '../../tool/src/release/github.dart';
 
 void main() {
-  const repository = 'halkyon-days/halkyon';
+  const repository = 'halkyondays/halkyone';
   const commit = '0123456789abcdef0123456789abcdef01234567';
 
   group('the remote the release pushes to', () {
@@ -17,19 +17,19 @@ void main() {
       const remotes =
           'balthasar\tbalthasar:project-halkyon/halkyon (fetch)\n'
           'balthasar\tbalthasar:project-halkyon/halkyon (push)\n'
-          'github\tgit@github.com:halkyon-days/halkyon.git (fetch)\n'
-          'github\tgit@github.com:halkyon-days/halkyon.git (push)\n';
+          'github\tgit@github.com:halkyondays/halkyone.git (fetch)\n'
+          'github\tgit@github.com:halkyondays/halkyone.git (push)\n';
       expect(githubRemote(remotes, repository), 'github');
       expect(
         githubRemote(
-          'origin\thttps://github.com/halkyon-days/halkyon (push)\n',
+          'origin\thttps://github.com/halkyondays/halkyone (push)\n',
           repository,
         ),
         'origin',
       );
       expect(
         githubRemote(
-          'origin\tssh://git@github.com/halkyon-days/halkyon.git (push)\n',
+          'origin\tssh://git@github.com/halkyondays/halkyone.git (push)\n',
           repository,
         ),
         'origin',
@@ -41,10 +41,10 @@ void main() {
       for (final remotes in [
         '',
         'origin\tgit@github.com:someone-else/halkyon.git (push)\n',
-        'origin\tgit@github.com:halkyon-days/halkyon-private.git (push)\n',
-        'origin\tssh://git@code.halkyon.app/halkyon-days/halkyon.git (push)\n',
-        'origin\tgit@github.com.example.org:halkyon-days/halkyon.git (push)\n',
-        'origin\tgit@github.com:halkyon-days/halkyon.git (fetch)\n',
+        'origin\tgit@github.com:halkyondays/halkyon-private.git (push)\n',
+        'origin\tssh://git@code.halkyon.app/halkyondays/halkyone.git (push)\n',
+        'origin\tgit@github.com.example.org:halkyondays/halkyone.git (push)\n',
+        'origin\tgit@github.com:halkyondays/halkyone.git (fetch)\n',
       ]) {
         expect(githubRemote(remotes, repository), isNull, reason: remotes);
       }

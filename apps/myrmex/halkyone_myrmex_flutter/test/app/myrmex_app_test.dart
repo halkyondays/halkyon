@@ -308,7 +308,7 @@ void main() {
           weather: weather,
           appVersion: (version: '0.1.0', build: 1),
           sourceCodeUrl: () async =>
-              'https://code.halky.one/halkyon-days/halkyon',
+              'https://code.halky.one/halkyondays/halkyone',
           openPerson: (person) async {
             opened.add(person);
             final own = OwnSettingRepository.sealed(
@@ -8461,7 +8461,7 @@ void main() {
 
     expect(find.text('The source of what this instance runs:'), findsOneWidget);
     expect(
-      find.text('https://code.halky.one/halkyon-days/halkyon'),
+      find.text('https://code.halky.one/halkyondays/halkyone'),
       findsOneWidget,
     );
   });

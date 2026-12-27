@@ -27,7 +27,7 @@ cd "$(dirname "$0")"
 # an update asks).
 FORGE=${HALKYONE_FORGE:-https://github.com}
 API=${HALKYONE_FORGE_API:-https://api.github.com}
-REPOSITORY=${HALKYONE_REPOSITORY:-halkyon-days/halkyon}
+REPOSITORY=${HALKYONE_REPOSITORY:-halkyondays/halkyone}
 
 fail() {
   echo "update.sh: $*" >&2

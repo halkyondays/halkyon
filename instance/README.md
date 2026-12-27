@@ -18,7 +18,7 @@ them, on one host with Docker. It uses the images of the project's signed releas
 ## Setting up
 
 1. Download `halkyone-instance-<version>.tar.gz` from the newest release of any app
-   (<https://github.com/halkyon-days/halkyon/releases>), with `SHA256SUMS` and
+   (<https://github.com/halkyondays/halkyone/releases>), with `SHA256SUMS` and
    `SHA256SUMS.asc` beside it, and check it:
 
    ```sh

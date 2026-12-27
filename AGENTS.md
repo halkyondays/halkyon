@@ -3,7 +3,7 @@
 Halkyon's apps, the packages they share and their backends, in one repository and one pub workspace (ADR 0015, decided 2026-10-19). **The backend is Serverpod**, all Dart, with its official offline sync (ADR 0084, decided 2026-12-20; *Flutter and Serverpod* below). The Go backend that replaced it from 30 November to December 2026 (ADR 0069) is gone; an instance that ran it keeps its data aside (the instance kit's README, *From halkyond*). This file holds what applies to every app and package; each app's own `AGENTS.md` holds what is its alone, and is read before working in it: [Halkyon](apps/halkyon/AGENTS.md), [Enhydra](apps/enhydra/AGENTS.md), [Myrmex](apps/myrmex/AGENTS.md), [Taygete](apps/taygete/AGENTS.md).
 
 - **Working notes**: if `NEXT.md` exists at the repository's root, read it first. It holds the current step, the plan and the reasoning behind each decision. It is local and never committed here; the developer keeps it in the private repository below.
-- **The decision records** (ADRs, named throughout as `ADR 0084, D15` and the like) live in a private repository of the developer's, `halkyon-days/halkyon-private` on code.halkyon.app, with what concerns halkyon.li's host and the home CI (ADR 0086, D3). The numbers in the code are references to them; a new decision gets its record there, and the code names it by number.
+- **The decision records** (ADRs, named throughout as `ADR 0084, D15` and the like) live in a private repository of the developer's, `halkyondays/halkyon-private` on GitHub, with what concerns halkyon.li's host and the home CI (ADR 0086, D3). The numbers in the code are references to them; a new decision gets its record there, and the code names it by number.
 
 ## Layout
 

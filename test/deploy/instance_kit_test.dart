@@ -334,11 +334,11 @@ void main() {
 for argument; do last=$argument; done
 echo "$last" >>"$(dirname "$0")/asked"
 case $last in
-  https://api.github.com/repos/halkyon-days/halkyon/releases\?*page=1*|https://api.github.com/repos/halkyon-days/halkyon/releases\?per_page=20)
+  https://api.github.com/repos/halkyondays/halkyone/releases\?*page=1*|https://api.github.com/repos/halkyondays/halkyone/releases\?per_page=20)
     cat <<'JSON'
 [
   {
-    "url": "https://api.github.com/repos/halkyon-days/halkyon/releases/3",
+    "url": "https://api.github.com/repos/halkyondays/halkyone/releases/3",
     "tag_name": "myrmex-v0.3.0",
     "name": "Myrmex 0.3.0"
   },
@@ -376,7 +376,7 @@ esac
       expect('${result.stdout}'.trim(), 'halkyon-v0.25.1');
       expect(
         asked().first,
-        'https://api.github.com/repos/halkyon-days/halkyon/releases'
+        'https://api.github.com/repos/halkyondays/halkyone/releases'
         '?per_page=50&page=1',
       );
     });

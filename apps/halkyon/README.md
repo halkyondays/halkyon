@@ -78,7 +78,7 @@ instance's basics; a Serverpod module), `halkyone_app` (instances, sign-in, sync
   `python3-cairo`); for releases what [Releases](#releases) lists.
 
 The rich-text editor comes from our fork of AppFlowy Editor
-([halkyon-days/appflowy-editor](https://code.halkyon.app/halkyon-days/appflowy-editor)),
+([halkyondays/appflowy-editor](https://github.com/halkyondays/appflowy-editor)),
 which `flutter pub get` fetches by itself.
 
 ## Running it locally
@@ -132,7 +132,7 @@ off-site and encrypted, through the kit's `backup.sh`.
 
 ## Releases
 
-Releases are published on [GitHub](https://github.com/halkyon-days/halkyon/releases),
+Releases are published on [GitHub](https://github.com/halkyondays/halkyone/releases),
 with the APK and the snap, and the APK also in the project's F-Droid repository
 (`https://halkyon.app/fdroid/repo?fingerprint=E8082788756F6B7E682AA22FCEAD24B53E2A8B0912AD66D65E8C2D4F07BB94B0`,
 added in the F-Droid app as a repository). The Snap Store (`halkyon`) follows.

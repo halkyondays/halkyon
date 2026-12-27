@@ -5,7 +5,7 @@ import 'package:test/test.dart';
 /// Where people are sent for the source code, wherever an app names it: the
 /// project's own address, redirected to the repository on GitHub, so that a
 /// move of the code moves no link already given out.
-const sourceCode = 'https://code.halky.one/halkyon-days/halkyon';
+const sourceCode = 'https://code.halky.one/halkyondays/halkyone';
 
 const apps = ['enhydra', 'halkyon', 'myrmex', 'taygete'];
 

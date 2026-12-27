@@ -13,7 +13,7 @@ const halkyonRelease = AppRelease(
   flutterPackage: 'apps/halkyon/halkyone_halkyon_flutter',
   artifactName: 'halkyon',
   serverUrl: 'https://halkyon.li/',
-  repository: 'halkyon-days/halkyon',
+  repository: 'halkyondays/halkyone',
   // A PKCS #12 keystore outside the repository (also in the maintainer's
   // password manager): there is no Google Play, so it is the app's identity,
   // and lost, installed apps can't be updated. Learn's, its paths and alias

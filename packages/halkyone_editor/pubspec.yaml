@@ -16,7 +16,7 @@ dependencies:
   # Halkyon's, which pub requires of one resolution.
   appflowy_editor:
     git:
-      url: https://code.halkyon.app/halkyon-days/appflowy-editor.git
+      url: https://github.com/halkyondays/appflowy-editor.git
       ref: 40ea0841ce5ca530ffe698b671083031bb12d463
   equatable: ^3.0.0
   flutter:

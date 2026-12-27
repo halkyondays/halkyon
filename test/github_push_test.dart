@@ -8,12 +8,12 @@ void main() {
   test('a push to GitHub, by any of the URLs git takes for it, leaves the '
       "checks to GitHub's CI", () {
     for (final url in [
-      'git@github.com:halkyon-days/halkyon.git',
+      'git@github.com:halkyondays/halkyone.git',
       'git@github.com:someone/halkyon',
-      'github.com:halkyon-days/halkyon.git',
-      'ssh://git@github.com/halkyon-days/halkyon.git',
-      'ssh://git@ssh.github.com:443/halkyon-days/halkyon.git',
-      'https://github.com/halkyon-days/halkyon.git',
+      'github.com:halkyondays/halkyone.git',
+      'ssh://git@github.com/halkyondays/halkyone.git',
+      'ssh://git@ssh.github.com:443/halkyondays/halkyone.git',
+      'https://github.com/halkyondays/halkyone.git',
       'https://someone@github.com/someone/halkyon',
     ]) {
       expect(checkedOnGitHub(url), isTrue, reason: url);
@@ -27,12 +27,12 @@ void main() {
       '/home/someone/halkyon',
       '../halkyon',
       'file:///home/someone/halkyon',
-      'git@code.halkyon.app:halkyon-days/halkyon.git',
-      'https://code.halkyon.app/halkyon-days/halkyon.git',
-      'https://github.com.example.org/halkyon-days/halkyon.git',
-      'https://example.org/github.com/halkyon-days/halkyon.git',
-      'git@notgithub.com:halkyon-days/halkyon.git',
-      'gh:halkyon-days/halkyon.git',
+      'git@code.halkyon.app:halkyondays/halkyone.git',
+      'https://code.halkyon.app/halkyondays/halkyone.git',
+      'https://github.com.example.org/halkyondays/halkyone.git',
+      'https://example.org/github.com/halkyondays/halkyone.git',
+      'git@notgithub.com:halkyondays/halkyone.git',
+      'gh:halkyondays/halkyone.git',
       '',
     ]) {
       expect(checkedOnGitHub(url), isFalse, reason: url);

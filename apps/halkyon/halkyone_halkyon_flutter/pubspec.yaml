@@ -30,7 +30,7 @@ dependencies:
   # halkyon/web-platform, on top of halkyon/win32-v6.
   appflowy_editor:
     git:
-      url: https://code.halkyon.app/halkyon-days/appflowy-editor.git
+      url: https://github.com/halkyondays/appflowy-editor.git
       ref: 40ea0841ce5ca530ffe698b671083031bb12d463
   # Anki packages are zip files.
   archive: ^4.0.7
@@ -160,7 +160,7 @@ dependencies:
   pdfrx: ^2.6.5
   pure_zstd:
     git:
-      url: https://code.halkyon.app/halkyon-days/pure-zstd.git
+      url: https://github.com/halkyondays/pure-zstd.git
       ref: 786ec3f9ba5492bf9ccfbb487092c1540a9f0bc6
   serverpod_auth_core_flutter: 4.2.0
   serverpod_flutter: 4.2.0

@@ -63,7 +63,7 @@ packages:
       path: "."
       ref: "40ea0841ce5ca530ffe698b671083031bb12d463"
       resolved-ref: "40ea0841ce5ca530ffe698b671083031bb12d463"
-      url: "https://code.halkyon.app/halkyon-days/appflowy-editor.git"
+      url: "https://github.com/halkyondays/appflowy-editor.git"
     source: git
     version: "6.1.0"
   archive:
@@ -1593,7 +1593,7 @@ packages:
       path: "."
       ref: "786ec3f9ba5492bf9ccfbb487092c1540a9f0bc6"
       resolved-ref: "786ec3f9ba5492bf9ccfbb487092c1540a9f0bc6"
-      url: "https://code.halkyon.app/halkyon-days/pure-zstd.git"
+      url: "https://github.com/halkyondays/pure-zstd.git"
     source: git
     version: "1.0.0"
   qr:

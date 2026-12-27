@@ -9,7 +9,7 @@ const testApp = AppRelease(
   flutterPackage: 'apps/notes/halkyon_notes_flutter',
   artifactName: 'halkyon-notes',
   serverUrl: 'https://notes.halkyon.eu/',
-  repository: 'halkyon-days/halkyon',
+  repository: 'halkyondays/halkyone',
   android: AndroidSigning(
     certificateFile: 'tool/release/notes-certificate.sha256',
     keystoreVariable: 'HALKYON_NOTES_KEYSTORE',

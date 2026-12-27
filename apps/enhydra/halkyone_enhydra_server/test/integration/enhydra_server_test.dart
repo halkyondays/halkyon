@@ -68,7 +68,7 @@ void main() {
         expect(basics.minimumAppBuild, 1);
         expect(
           basics.sourceCodeUrl,
-          'https://code.halky.one/halkyon-days/halkyon',
+          'https://code.halky.one/halkyondays/halkyone',
         );
       });
 

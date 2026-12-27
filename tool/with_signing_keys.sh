@@ -64,7 +64,7 @@ fi
 # The F-Droid repository's index key, the same for every app listed there.
 readonly fdroid_item='Halkyon Days – F-Droid index keystore'
 # The GitHub token releases publish with (ADR 0086, D15): fine-grained, for
-# halkyon-days/halkyon alone, Contents and Actions read and write, made for this laptop:
+# halkyondays/halkyone alone, Contents and Actions read and write, made for this laptop:
 # a custom item's hidden field Token in the vault Infra (its folder API Tokens).
 readonly token_vault='Infra'
 readonly token_item='Halkyon Days – GitHub release token'

@@ -126,7 +126,7 @@ void main() {
         '`$signer` (`SHA256SUMS.asc`). GitHub built every file but the APK, '
         "which is signed with the app's key on the developer's laptop, and "
         'attests it: `gh attestation verify <file> --repo '
-        'halkyon-days/halkyon`.',
+        'halkyondays/halkyone`.',
       ),
     );
   });
@@ -179,7 +179,7 @@ void main() {
   test('they name the server images by digest, for an instance of its own '
       '(ADR 0057, D1)', () {
     final pinned =
-        'code.example.org/halkyon-days/notes-server:0.19.0@sha256:${'c' * 64}';
+        'code.example.org/halkyondays/notes-server:0.19.0@sha256:${'c' * 64}';
     expect(
       notes(images: [pinned]),
       contains(

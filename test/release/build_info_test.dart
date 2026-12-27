@@ -16,7 +16,7 @@ void main() {
       'halkyone-instance-0.2.0.tar.gz',
     ],
     webBuild: 'ab12',
-    images: {'ghcr.io/halkyon-days/taygete-server:0.2.0': 'sha256:ff00'},
+    images: {'ghcr.io/halkyondays/taygete-server:0.2.0': 'sha256:ff00'},
   );
 
   test('what the workflow built reads back as it was written', () {

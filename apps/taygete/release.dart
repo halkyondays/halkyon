@@ -14,7 +14,7 @@ const taygeteRelease = AppRelease(
   flutterPackage: 'apps/taygete/halkyone_taygete_flutter',
   artifactName: 'taygete',
   serverUrl: 'https://taygete.li/',
-  repository: 'halkyon-days/halkyon',
+  repository: 'halkyondays/halkyone',
   // A PKCS #12 keystore of its own outside the repository (also in the
   // maintainer's password manager), as Halkyon's: it is the app's identity,
   // and lost, installed apps can't be updated. Train's, its path and alias

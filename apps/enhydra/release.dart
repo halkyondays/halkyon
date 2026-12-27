@@ -14,7 +14,7 @@ const enhydraRelease = AppRelease(
   flutterPackage: 'apps/enhydra/halkyone_enhydra_flutter',
   artifactName: 'enhydra',
   serverUrl: 'https://enhydra.li/',
-  repository: 'halkyon-days/halkyon',
+  repository: 'halkyondays/halkyone',
   // A PKCS #12 keystore of its own outside the repository (also in the
   // maintainer's password manager), as every app's: it is the app's identity,
   // and lost, installed apps can't be updated; one key for several apps would

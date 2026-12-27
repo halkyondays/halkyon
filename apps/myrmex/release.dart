@@ -13,7 +13,7 @@ const myrmexRelease = AppRelease(
   flutterPackage: 'apps/myrmex/halkyone_myrmex_flutter',
   artifactName: 'myrmex',
   serverUrl: 'https://myrmex.li/',
-  repository: 'halkyon-days/halkyon',
+  repository: 'halkyondays/halkyone',
   // A PKCS #12 keystore of its own outside the repository (also in the
   // maintainer's password manager), as Learn's and Taygete's: it is the app's
   // identity, and lost, installed apps can't be updated; one key for several
