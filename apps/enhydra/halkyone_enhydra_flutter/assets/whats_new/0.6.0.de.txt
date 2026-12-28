@@ -1,0 +1,4 @@
+- Diese Version nutzt einen neuen Server: Registriere dich neu. Die App startet leer. Um deine Einträge zu behalten, nutze vor dem Update „Alles exportieren“ und danach „Importieren“.
+- Es sind keine Bibliotheken von Google mehr enthalten.
+- In breiten Fenstern steigt eine Seite von unten auf und legt sich als Karte über die Seite darunter.
+- Unter Linux kann sich die App aus dem Snap Store mit einem Passkey anmelden.

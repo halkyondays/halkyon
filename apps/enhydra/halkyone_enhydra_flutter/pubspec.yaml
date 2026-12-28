@@ -4,7 +4,7 @@ publish_to: none
 
 # <version>+<build>: the build rises with every release, and the instance asks apps below
 # its minimum build to update (halkyone_base's instance basics).
-version: 0.5.0+6
+version: 0.6.0+7
 
 environment:
   sdk: '^3.13.0'
