@@ -1,0 +1,5 @@
+- This version uses a new server: sign up again. The app starts empty. To keep your projects, use Export everything before updating, then Import a project.
+- The add task button stays in place while you scroll.
+- No Google libraries are included any more.
+- On wider windows, a page rises from below and stacks as a card over the page beneath.
+- On Linux, the app from the Snap Store can sign in with a passkey.

@@ -1,0 +1,5 @@
+- Diese Version nutzt einen neuen Server: Registriere dich neu. Die App startet leer. Um deine Projekte zu behalten, nutze vor dem Update „Alles exportieren“ und danach „Projekt importieren“.
+- Die Schaltfläche zum Hinzufügen einer Aufgabe bleibt beim Scrollen stehen.
+- Keine Bibliotheken von Google mehr enthalten.
+- In breiten Fenstern legt sich eine Seite als Karte über die Seite darunter.
+- Unter Linux kann sich die App aus dem Snap Store mit einem Passkey anmelden.
