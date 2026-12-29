@@ -68,5 +68,6 @@ in [`AGENTS.md`](AGENTS.md) and each app's own.
 
 The servers and the server module are under the Server Side Public License 1.0, the apps,
 the client packages and the other shared packages under the GNU Affero General Public
-License 3.0 or later. [`LICENSE.md`](LICENSE.md) says
+License 3.0 or later, and `halkyone_llm` and the federation packages under the BSD 3-Clause
+License. [`LICENSE.md`](LICENSE.md) says
 which covers what, [`CONTRIBUTING.md`](CONTRIBUTING.md) how to contribute.

@@ -105,9 +105,8 @@ beside the pod, and federates between them over HTTP. It reads `config/passwords
 (git-ignored) with throwaway values under `test:` for `database`, `serviceSecret` and
 `federationKey`, or takes them from the environment as CI does.
 
-## Licences
+## Licence
 
-The server package is under the Server Side Public License 1.0, as it builds on
-Serverpod's core; the generated client package under the GNU Affero General Public License
-3.0 or later, as the repository's others; the protocols, which need neither, under the BSD
-3-Clause License.
+BSD-3-Clause (`LICENSE`), as the protocols and the generated client package, so that others
+can use it. Serverpod's core, which it depends on and every Serverpod server runs, is under
+the Server Side Public License 1.0. Not on pub.dev yet.

@@ -19,8 +19,8 @@ The repository's packages carry different licences, each package's full text in 
 | `packages/halkyone_core`, `packages/halkyone_interop`; BIP-39's English word list in halkyone_core under the MIT License (`BIP39-LICENSE`) | GNU Affero General Public License, version 3 or any later version, as halkyon_shared, where they began, licensed them | `AGPL-3.0-or-later` |
 | `packages/halkyone_llm`, language models' APIs over plain HTTP (Halkyon's ADR 0021, D15) | BSD 3-Clause License | `BSD-3-Clause` |
 | `packages/halkyone_federation`, federation (ActivityPub) in pure Dart | BSD 3-Clause License | `BSD-3-Clause` |
-| `packages/halkyone_federation_server`, the same as a Serverpod module | Server Side Public License, version 1 | `SSPL-1.0` |
-| `packages/halkyone_federation_client`, generated from that module | GNU Affero General Public License, version 3 or any later version | `AGPL-3.0-or-later` |
+| `packages/halkyone_federation_server`, the same as a Serverpod module | BSD 3-Clause License | `BSD-3-Clause` |
+| `packages/halkyone_federation_client`, generated from that module | BSD 3-Clause License | `BSD-3-Clause` |
 | `apps/myrmex/halkyone_myrmex_flutter`, Myrmex's app | GNU Affero General Public License, version 3 or any later version | `AGPL-3.0-or-later` |
 | `apps/enhydra/halkyone_enhydra_flutter`, Enhydra's app | GNU Affero General Public License, version 3 or any later version | `AGPL-3.0-or-later` |
 | `apps/myrmex/halkyone_myrmex_client`, generated from Myrmex's models | GNU Affero General Public License, version 3 or any later version | `AGPL-3.0-or-later` |
@@ -35,14 +35,16 @@ The repository's packages carry different licences, each package's full text in 
 The servers and the module build on Serverpod's core, which is under the SSPL, and so are
 under it too. The apps and the shared Flutter packages link only permissively licensed
 packages (the icons inside the apps, and Myrmex's and Taygete's own, are Lucide's, under the ISC licence, whose notice `halkyone_ui` registers in every app), and the client packages are generated from our own model definitions, so all of
-them are under the AGPL. One exception: Taygete's Android build links Polar's BLE SDK for
+them but `halkyone_federation_client` are under the AGPL. One exception: Taygete's Android build links Polar's BLE SDK for
 the Polar Loop, under Polar's own, non-free licence (Taygete's ADR 0030, D36), which the
 app's added permission allows; its notices are in the app's licence list, and an F-Droid
 listing of Taygete is to declare `NonFreeDep`. `halkyone_llm` is under the BSD licence so
 that it can go to pub.dev, once that is asked (Halkyon's ADR 0021, D15); the apps
-linking it stay under the AGPL, which the BSD licence allows. `halkyone_federation` is under it
-for the same reason, and needs neither Serverpod nor anything of Halkyon's;
-`halkyone_federation_server`, which builds on Serverpod's core, is under the SSPL.
+linking it stay under the AGPL, which the BSD licence allows. `halkyone_federation`,
+`halkyone_federation_server` and `halkyone_federation_client` are under it so that any server can
+use them, and need nothing of Halkyon's. The module depends on Serverpod's core but has none of
+its code, as Serverpod's own modules do, which are under the BSD licence too; a server including
+it still runs that core, under the SSPL.
 The curator depends on neither a server nor Serverpod: Halkyon's
 server reads the files it writes, never its code.
 
