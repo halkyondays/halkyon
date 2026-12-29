@@ -1,6 +1,6 @@
 import 'package:halkyone_app/src/passkey/passkeys.dart';
 
-/// [Passkeys] where none can be made or used here (yet): the web apps, Windows
+/// [Passkeys] where none can be made or used here (yet): the apps on Windows
 /// and Apple's systems. The account's passkeys still list and remove.
 class const NoPasskeys() implements Passkeys {
   @override
