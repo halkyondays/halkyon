@@ -194,6 +194,10 @@ $ ./compose up -d
 | `places.yaml` | place search (Photon) | ~8 GB of memory and tens of GB of disk for Europe; with `taygete-places.yaml` and/or `myrmex-places.yaml` |
 | `enhydra-library.yaml` | Enhydra's guided meditations | `ENHYDRA_LIBRARY`, a folder (its manifest: `enhydra/library.example.yaml`) |
 
+Put a web app on a subdomain of its app's own domain (`web.halkyon.example.org` for
+`halkyon.example.org`): on any other domain, passkeys don't work in it, and people sign in
+there with their password.
+
 Jellyfin's first setup is refused from outside. Run it through an SSH tunnel to its
 container instead:
 
