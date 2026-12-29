@@ -23,4 +23,7 @@ dependencies:
   pointycastle: 4.0.0
 
 dev_dependencies:
+  # Reads what cleanHtml wrote as a browser would. Not for reading what
+  # strangers wrote: deeply nested, 50 kB take it seconds.
+  html: ^0.15.6
   test: ^1.31.1

@@ -11,6 +11,7 @@ import 'package:halkyone_federation/src/activitypub/outbox.dart';
 import 'package:halkyone_federation/src/activitypub/remote_actors.dart';
 import 'package:halkyone_federation/src/activitypub/store.dart';
 import 'package:halkyone_federation/src/net/http_message.dart';
+import 'package:halkyone_federation/src/net/sender_limit.dart';
 import 'package:halkyone_federation/src/net/transport.dart';
 
 /// The largest request body taken: Mastodon's own limit.
@@ -39,11 +40,13 @@ final class FederationServer<C>({
   Map<String, ActivityListener<C>> listeners = const {},
   void Function(C context, String message)? log,
   Duration signatureWindow = const Duration(minutes: 65),
+  SenderLimit? senderLimit = const SenderLimit(),
 }) {
   /// [origin] is where the server is reached, `https://example.org`, for
   /// good. [accountDomain] is what comes after the `@` of its actors' names,
   /// its host unless given; that domain must answer
-  /// `/.well-known/webfinger` with this server's.
+  /// `/.well-known/webfinger` with this server's. [senderLimit] is how much one
+  /// server may send; null for any amount.
   this {
     if (!origin.isScheme('https') ||
         origin.host.isEmpty ||
@@ -85,6 +88,7 @@ final class FederationServer<C>({
       listeners: listeners,
       log: onLog,
       signatureWindow: signatureWindow,
+      limit: senderLimit,
     );
   }
 
@@ -404,9 +408,7 @@ final class FederationServer<C>({
         await _actors.byIdentifier(context, recipient) == null) {
       return HttpAnswer(404);
     }
-    return HttpAnswer(
-      await _inbox.receive(context, request, recipient: recipient),
-    );
+    return await _inbox.receive(context, request, recipient: recipient);
   }
 
   Future<HttpAnswer> _webFinger(C context, Uri uri) async {

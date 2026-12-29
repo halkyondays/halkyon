@@ -19,6 +19,7 @@ void main() {
       late FederationServer<FederationContext> pod;
       late OtherServer other;
       var isFailing = false;
+      var writes = 0;
       final heard = <ReceivedActivity>[];
 
       Uri ada() => pod.addresses.actor('id-ada');
@@ -32,13 +33,15 @@ void main() {
           actors: People({'ada'}),
           software: Software(name: 'test', version: '1.0'),
           transport: network,
+          // More than any other test here sends.
+          senderLimit: const SenderLimit(burst: 100, perMinute: 1),
           listeners: {
             'Create': (context, activity) async {
               // Whatever a host writes of its own.
               await FederationBlockedDomain.db.insertRow(
                 context.session,
                 FederationBlockedDomain(
-                  domain: 'heard${heard.length}.invalid',
+                  domain: 'heard${writes++}.invalid',
                   createdAt: DateTime.now(),
                 ),
                 transaction: context.transaction,
@@ -277,6 +280,40 @@ void main() {
             ).timeout(const Duration(seconds: 10));
             expect(answer.status, status);
           }
+        }
+      });
+
+      test('a server sending too much is told when to come back', () async {
+        final three = await OtherServer.start(network, 'three.example');
+        addTearDown(three.stop);
+        await three.server.follow('', 'id-bob', ada());
+        network.answers.clear();
+        for (var i = 0; i < 104; i++) {
+          await three.server.publish(
+            '',
+            sender: 'id-bob',
+            type: 'Create',
+            object: {
+              'id': '${three.server.addresses.object('$i')}',
+              'type': 'Note',
+              'content': '<p>Hello<script>alert(1)</script></p>',
+            },
+            audience: Audience.public(actors: {ada()}),
+          );
+        }
+        await three.deliver();
+        while (await three.deliver() > 0) {}
+
+        // One more where the test takes a minute.
+        expect(heard.length, inInclusiveRange(99, 100));
+        expect(heard.first.object?.html('content'), '<p>Hello</p>');
+        final refused = network.answers.where((it) => it.status == 429);
+        expect(refused, isNotEmpty);
+        for (final answer in refused) {
+          expect(
+            int.parse(answer.headers['retry-after']!),
+            inInclusiveRange(1, 61),
+          );
         }
       });
 

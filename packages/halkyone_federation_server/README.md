@@ -41,12 +41,16 @@ Future<void> onCreate(FederationContext context, ReceivedActivity received) asyn
   if (note != null && note.type == 'Note') {
     await Post.db.insertRow(
       context.session,
-      Post(by: '${received.senderId}', html: sanitised(note.text('content'))),
+      Post(by: '${received.senderId}', html: note.html('content') ?? ''),
       transaction: context.transaction,
     );
   }
 }
 ```
+
+`note.html` is safe to show, `note.text` is what the stranger sent. How much one server may
+send is `configure`'s `senderLimit`, counted by each process for itself; what it means is in
+[`halkyone_federation`'s README](../halkyone_federation/README.md#what-a-host-must-know).
 
 What a listener writes and that the activity was received hold together: where it throws,
 neither does, the sender gets a 500 and tries again. So does what the host sends:

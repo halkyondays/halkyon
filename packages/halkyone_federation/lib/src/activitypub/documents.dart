@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:halkyone_federation/src/activitypub/clean_html.dart';
 import 'package:halkyone_federation/src/crypto/ed25519_keys.dart';
 import 'package:halkyone_federation/src/crypto/rsa_keys.dart';
 import 'package:halkyone_federation/src/net/http_message.dart';
@@ -33,10 +34,18 @@ class const ApObject(final Map<String, Object?> json) {
   /// Its first type; empty for none.
   String get type => types.firstOrNull ?? '';
 
-  /// The text of [name]; null where it has none.
+  /// The text of [name] as it was sent; null where it has none. `content` and
+  /// `summary` are HTML, which only [html] makes safe to show.
   String? text(String name) => switch (json[name]) {
     final String text => text,
     _ => null,
+  };
+
+  /// The HTML of [name], safe to show (see [cleanHtml]); null where it has
+  /// none.
+  String? html(String name) => switch (text(name)) {
+    final html? => cleanHtml(html),
+    null => null,
   };
 
   /// The addresses of [name], whether given as such or as whole objects.

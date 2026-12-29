@@ -52,8 +52,17 @@ memory and a network within the test (`MemoryFederationStore`, `TestNetwork`).
 
 ## What a host must know
 
-- **Text from elsewhere is untrusted.** `content`, `summary` and names are HTML from
-  strangers: sanitise them before showing them.
+- **Text from elsewhere is untrusted.** `content` and `summary` are HTML from strangers.
+  `note.html('content')` gives it safe to show in a block element of a page: written anew
+  (`cleanHtml`) with paragraphs, lists, quotes, code, emphasis and web links, nothing
+  else. `note.text(…)` gives what was sent, such as a name, which is plain text: escape
+  it. A page's own Content-Security-Policy is still worth having.
+- **One server may send so much and no more**: 1000 activities at once and 300 a minute
+  over time, unless `senderLimit` says otherwise. Beyond that it is told to come back
+  later (`429`), as others then do by themselves, and the log says so once an hour. The
+  limit is by host name and counts in each process's memory: it holds a busy or broken
+  server, not somebody with many names, whose servers are to be blocked, nor a flood of
+  requests nobody signed, which is the proxy's to stop.
 - **Only `ReceivedActivity.object` is to be believed**, not what else an activity
   carries. Where it is null, `FederationServer.fetch` reads the object from its own
   server.
@@ -70,7 +79,6 @@ memory and a network within the test (`MemoryFederationStore`, `TestNetwork`).
   server using other names for the same things isn't understood.
 - Public activities and actors are served to whoever asks, a blocked server too: requests
   for them needn't be signed ("authorized fetch").
-- Nothing limits how much one server sends; a host puts a limit in front.
 - Moving an account (`Move`), collection synchronisation (FEP-8fcf) and LD signatures.
 - AT Protocol (Bluesky). There is room for it: what is ActivityPub's is in
   `lib/src/activitypub/`, and the keys, signatures, network and blocking know nothing of
@@ -81,7 +89,9 @@ memory and a network within the test (`MemoryFederationStore`, `TestNetwork`).
 `dart test`, without a network or database: the specifications' own examples
 (draft-cavage-http-signatures-12, RFC 8785, RFC 9421, RFC 9530, FEP-8b32) in
 `test/unit/vectors_test.dart`, two servers federating and everything they must refuse in
-`federation_test.dart`, and the addresses never asked in `network_test.dart`.
+`federation_test.dart`, the addresses never asked in `network_test.dart`, and what
+strangers' HTML must not do in `clean_html_test.dart`, random markup read back by a
+browser's rules among it.
 
 ## Licence
 

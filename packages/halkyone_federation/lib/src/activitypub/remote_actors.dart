@@ -75,11 +75,17 @@ final class RemoteActors<C>({
 
   /// The actor at [id], read from its server and kept. Throws a
   /// [FetchException] where it can't be, at once where it couldn't a moment
-  /// ago.
-  Future<RemoteActor> read(C context, Uri id) async {
+  /// ago. [beforeAsking] is called where its server is really to be asked,
+  /// and may throw to prevent it.
+  Future<RemoteActor> read(
+    C context,
+    Uri id, {
+    void Function()? beforeAsking,
+  }) async {
     if (_failures[id] case (:final error, :final at) when _age(at) < pause) {
       throw error;
     }
+    beforeAsking?.call();
     try {
       final actor = RemoteActor.parse(await document(context, id));
       if (actor == null || actor.id != id) {

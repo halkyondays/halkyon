@@ -51,11 +51,13 @@ final class TestServer(
   final TestNetwork network,
   final String host, {
   String? accountDomain,
+  SenderLimit? senderLimit = const SenderLimit(),
 }) {
   this {
     server = FederationServer(
       origin: Uri.parse('https://$host'),
       accountDomain: accountDomain,
+      senderLimit: senderLimit,
       store: store,
       actors: people,
       transport: network,

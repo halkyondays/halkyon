@@ -13,6 +13,9 @@ final class LocalNetwork implements FederationTransport {
   /// Each server's port, by its host.
   final Map<String, int> ports = {};
 
+  /// Every answer, in order.
+  final List<HttpAnswer> answers = [];
+
   final _client = HttpClient()..autoUncompress = false;
 
   @override
@@ -38,11 +41,13 @@ final class LocalNetwork implements FederationTransport {
     answer.headers.forEach(
       (name, values) => headers[name] = values.join(', '),
     );
-    return HttpAnswer(
+    final received = HttpAnswer(
       answer.statusCode,
       headers: headers,
       body: await _bytesOf(answer),
     );
+    answers.add(received);
+    return received;
   }
 
   void close() => _client.close(force: true);

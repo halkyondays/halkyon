@@ -631,6 +631,157 @@ void main() {
     });
   });
 
+  group('How much one server may send', () {
+    setUp(() {
+      two = TestServer(
+        network,
+        'two.example',
+        senderLimit: const SenderLimit(burst: 3, perMinute: 1),
+      );
+    });
+
+    Uri likeId(int i) => Uri.parse('https://one.example/likes/$i');
+
+    Future<HttpAnswer> sendLike(int i) =>
+        network.send(signedByAda(like(id: '${likeId(i)}')));
+
+    /// A like by [name] of one.example, signed with a key that isn't theirs.
+    HttpMessage claimed(String name, int i) => signedPost(
+      two.server.addresses.sharedInbox,
+      {...like(id: '${likeId(i)}'), 'actor': 'https://one.example/$name'},
+      keyId: Uri.parse('https://one.example/$name#key'),
+      key: RsaKeyPair.fromPem(bobKeys.rsaPem),
+    );
+
+    timed('beyond it, told when to come back, and taken then', () async {
+      for (var i = 0; i < 3; i++) {
+        expect((await sendLike(i)).status, 202);
+      }
+      for (var i = 0; i < 2; i++) {
+        final refused = await sendLike(3);
+        expect(refused.status, 429);
+        expect(refused.headers['retry-after'], '61');
+      }
+      expect(two.heard, hasLength(3));
+      expect(
+        two.log.where((line) => line.contains('one.example')),
+        hasLength(1),
+        reason: 'Said once, not at every try.',
+      );
+
+      now = now.add(const Duration(seconds: 61));
+      expect((await sendLike(3)).status, 202);
+      expect((await sendLike(4)).status, 429);
+      expect(two.heard, hasLength(4));
+    });
+
+    timed('another server has its own', () async {
+      for (var i = 0; i < 4; i++) {
+        await sendLike(i);
+      }
+      final three = TestServer(network, 'three.example');
+      final eve = await three.person('eve', bobKeys);
+      final request = signedPost(
+        two.server.addresses.sharedInbox,
+        {
+          ...like(id: 'https://three.example/likes/1'),
+          'actor': '${three.actor(eve)}',
+        },
+        keyId: three.server.addresses.rsaKey(eve),
+        key: RsaKeyPair.fromPem(bobKeys.rsaPem),
+      );
+      expect(await sendToTwo(request), 202);
+    });
+
+    timed('what is sent by this package comes later, all of it', () async {
+      final carl = await two.person('carl', bobKeys);
+      await two.server.follow('app', carl, one.actor(ada));
+      await settle([one, two]);
+      for (var i = 0; i < 6; i++) {
+        await post('note-$i');
+      }
+      await settle([one, two]);
+      expect(two.heard.length, lessThan(6));
+      for (var i = 0; i < 60 && two.heard.length < 6; i++) {
+        now = now.add(const Duration(minutes: 5));
+        await settle([one, two]);
+      }
+      expect(two.heard, hasLength(6));
+    });
+
+    timed('who only claims to be of a server uses up none of it', () async {
+      expect((await sendLike(0)).status, 202);
+      for (var i = 1; i < 20; i++) {
+        expect(
+          await sendToTwo(
+            signedPost(
+              two.server.addresses.sharedInbox,
+              like(id: '${likeId(i)}'),
+              keyId: one.server.addresses.rsaKey(ada),
+              key: RsaKeyPair.fromPem(bobKeys.rsaPem),
+            ),
+          ),
+          401,
+        );
+      }
+      expect((await sendLike(1)).status, 202);
+      expect((await sendLike(2)).status, 202);
+    });
+
+    timed('claims make it ask another server only so often', () async {
+      expect((await sendLike(0)).status, 202);
+      final asked = network.sent
+          .where((request) => request.method == 'GET')
+          .length;
+      final answers = [
+        for (var i = 1; i < 20; i++) await sendToTwo(claimed('nobody-$i', i)),
+      ];
+      expect(answers.toSet(), {401, 429});
+      expect(
+        network.sent.where((request) => request.method == 'GET').length - asked,
+        lessThanOrEqualTo(3),
+      );
+      // Who is known is heard all the same, though due to be read again.
+      now = now.add(const Duration(days: 8));
+      for (var i = 20; i < 40; i++) {
+        await sendToTwo(claimed('nobody-$i', i));
+      }
+      expect((await sendLike(1)).status, 202);
+    });
+
+    timed('what others pass on uses up none of what it sends', () async {
+      final passedOn = [
+        for (var i = 0; i < 5; i++)
+          await withProof(
+            like(id: '${likeId(100 + i)}'),
+            key: await Ed25519KeyPair.fromSeed(adaKeys.ed25519Seed),
+            verificationMethod: one.server.addresses.ed25519Key(ada),
+            now: now,
+          ),
+      ];
+      final answers = [
+        for (final activity in passedOn)
+          await sendToTwo(
+            HttpMessage(
+              method: 'POST',
+              uri: two.server.addresses.sharedInbox,
+              headers: const {'content-type': activityJson},
+              body: utf8.encode(jsonEncode(activity)),
+            ),
+          ),
+      ];
+      expect(answers, [202, 202, 202, 429, 429]);
+      expect((await sendLike(0)).status, 202);
+    });
+
+    timed('null is any amount', () async {
+      two = TestServer(network, 'two.example', senderLimit: null);
+      for (var i = 0; i < 30; i++) {
+        expect((await sendLike(i)).status, 202);
+      }
+    });
+  });
+
   group('Sending', () {
     timed('a server only knowing the newer signatures is reached', () async {
       await bobFollowsAda();

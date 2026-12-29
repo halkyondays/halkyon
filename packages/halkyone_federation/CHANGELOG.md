@@ -2,5 +2,6 @@
 
 * ActivityPub for any server: `FederationServer` with WebFinger, NodeInfo, actors,
   follows, an outbox with retries and an inbox taking only what is proven; HTTP signatures
-  (draft-cavage and RFC 9421), object proofs (FEP-8b32); blocking servers;
+  (draft-cavage and RFC 9421), object proofs (FEP-8b32); blocking servers
+  and limiting how much one sends (`SenderLimit`); `cleanHtml` for what strangers write;
   `SafeTransport`; a store in memory and a network for tests.
