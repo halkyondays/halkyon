@@ -62,6 +62,27 @@ const _providers = {
   'fdb141b2-5d84-443e-8a35-4698c205a502': 'KeePassXC',
 };
 
+/// [_providers] by their AAGUIDs as kept ([_keptAaguid]).
+final _providersKept = {
+  for (final MapEntry(key: aaguid, value: name) in _providers.entries)
+    _keptAaguid(UuidValue.fromString(aaguid)): name,
+};
+
+/// [aaguid] as the register keeps it. A password manager's AAGUID is any 16
+/// bytes, and several aren't a UUID by RFC 4122 (Proton Pass's spell its name;
+/// Google's, Bitwarden's), which PostgreSQL's `uuid` takes but Serverpod
+/// refuses to read back (4.2.0, `UuidValueJsonExtension.fromJson`), so that no
+/// such passkey could be added. Those are kept as a UUID made of them, the same
+/// each time (version 5); the others as they are. It only names the manager to
+/// the person, so nothing needs the bytes themselves again.
+UuidValue _keptAaguid(UuidValue aaguid) {
+  try {
+    return UuidValueJsonExtension.fromJson(aaguid.uuid);
+  } on FormatException {
+    return const Uuid().v5obj(Namespace.oid.value, aaguid.uuid);
+  }
+}
+
 /// What passkeys answer on [pod] for a device that addressed it by
 /// [instanceUrl], checked to be this server's own (`deviceInstanceUrlOn`):
 /// its host, and the origins of the instance, of its web app where that is
@@ -357,7 +378,7 @@ Future<Passkey> addPasskey(
           publicKey: ByteData.sublistView(made.publicKey),
           signCount: made.signCount,
           backupEligible: made.backupEligible,
-          aaguid: UuidValue.fromByteList(made.aaguid),
+          aaguid: _keptAaguid(UuidValue.fromByteList(made.aaguid)),
           keysNonce: keys.nonce,
           keysCipherText: keys.cipherText,
           createdAt: clock.now().toUtc(),
@@ -445,7 +466,7 @@ Future<List<AccountPasskey>> _passkeysOf(Session session, UuidValue person) =>
 
 Passkey _shown(AccountPasskey passkey) => Passkey(
   id: passkey.id!,
-  provider: _providers[passkey.aaguid.uuid],
+  provider: _providersKept[passkey.aaguid],
   host: passkey.relyingParty,
   createdAt: passkey.createdAt,
   lastUsedAt: passkey.lastUsedAt,

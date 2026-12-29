@@ -165,6 +165,10 @@ class SoftPasskey(
   required final String origin,
   Uint8List? id,
 
+  /// Which password manager made it, 16 bytes; all zero for one that doesn't
+  /// say.
+  Uint8List? aaguid,
+
   /// Its flags besides the credential's own: present, verified, and able to
   /// be backed up or not.
   final int flags = presentAndVerified,
@@ -173,7 +177,7 @@ class SoftPasskey(
   var int? counter,
 }) {
   final Uint8List id = id ?? _random(32);
-  final Uint8List aaguid = Uint8List(16);
+  final Uint8List aaguid = aaguid ?? Uint8List(16);
 
   Uint8List _clientData(
     String type,
