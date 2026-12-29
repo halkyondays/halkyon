@@ -255,6 +255,38 @@ void main() {
           expect((await kept()).single.signCount, 4);
         });
 
+        // Bytes a manager chose, by the community's list, and not each a UUID
+        // by RFC 4122: Proton Pass's spell its name.
+        for (final (manager, aaguid) in [
+          ('Proton Pass', '50726f74-6f6e-5061-7373-50726f746f6e'),
+          ('Google Password Manager', 'ea9b8d66-4d01-1d21-3ce4-b6b48cb575d4'),
+          ('iCloud Keychain', 'fbfc3007-154e-4ecc-8c0b-6e020557d7bd'),
+          ('1Password', 'bada5566-a7aa-401f-bd96-45619a55120d'),
+          ('Bitwarden', 'd548826e-79b4-db40-a3d8-11116f7e8349'),
+          ('KeePassXC', 'fdb141b2-5d84-443e-8a35-4698c205a502'),
+          (null, '50726f74-6f6e-5061-7373-000000000000'),
+        ]) {
+          test(
+            'keeps one made by ${manager ?? 'a manager unknown, its '
+                    'bytes no UUID'}, and it signs in',
+            () async {
+              final made = SoftPasskey(
+                softEs256Key(),
+                rpId: 'localhost',
+                origin: origin,
+                aaguid: UuidValue.fromString(aaguid).toBytes(),
+              );
+
+              expect((await add(made)).provider, manager);
+              expect(
+                (await endpoints.passkey.list(onPhone())).single.provider,
+                manager,
+              );
+              await signIn(made);
+            },
+          );
+        }
+
         test('asks for one that is kept with its person verified, for this '
             'host, with the PRF, those kept already excluded', () async {
           final one = passkey();
