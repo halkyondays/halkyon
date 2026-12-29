@@ -1,0 +1,22 @@
+### An actor of another server as this one last read it.
+class: ActivityPubRemoteActor
+serverOnly: true
+table: activitypub_remote_actor
+fields:
+  id: UuidValue?, defaultPersist=random_v7
+  ### Its address, by which everyone knows it.
+  uri: String
+  ### The address's host, by which a server is blocked.
+  host: String
+  ### Its document, as JSON.
+  document: String
+  inbox: String
+  ### The inbox its server has for everyone there; null for none.
+  sharedInbox: String?
+  fetchedAt: DateTime
+indexes:
+  activitypub_remote_actor_uri_idx:
+    fields: uri
+    unique: true
+  activitypub_remote_actor_fetched_idx:
+    fields: fetchedAt

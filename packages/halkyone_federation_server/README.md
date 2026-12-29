@@ -1,0 +1,109 @@
+# halkyone_federation (Serverpod module)
+
+[`halkyone_federation`](../halkyone_federation/README.md) for a Serverpod server: its
+tables, its web routes and the worker that delivers. It depends on nothing else of
+Halkyon's, and no app includes it yet.
+
+## Including it
+
+1. Add `halkyone_federation_server` to the server's `pubspec.yaml` and
+   `halkyone_federation_client` to its client package's (Serverpod wants one for every
+   module; it has nothing to call), then `serverpod --no-analytics generate` and
+   `create-migration`.
+2. Set the password `federationKey` (`SERVERPOD_PASSWORD_federationKey`), at least 32
+   random characters. The actors' private keys are sealed under it. **Back it up with the
+   database**: without it the actors can't sign any more, and other servers refuse them.
+3. In `server.dart`:
+
+```dart
+import 'package:halkyone_federation_server/federation.dart';
+
+final federation = HalkyoneFederation.configure(
+  pod,
+  origin: Uri.parse('https://example.org'), // for good: every address has it
+  accountDomain: 'example.org', // what comes after @ada@
+  actors: MyActors(),
+  software: Software(name: 'example', version: '1.0'),
+  listeners: {'Create': onCreate},
+);
+addFederationRoutes(pod);
+await pod.start();
+final worker = FederationWorker.start(pod); // worker.stop() before the pod's shutdown
+```
+
+`MyActors` extends `LocalActors<FederationContext>`: who is here, whom each lets follow,
+and the public objects by their ID. `FederationContext` is a session and a transaction;
+pass both to your queries:
+
+```dart
+Future<void> onCreate(FederationContext context, ReceivedActivity received) async {
+  final note = received.object;
+  if (note != null && note.type == 'Note') {
+    await Post.db.insertRow(
+      context.session,
+      Post(by: '${received.senderId}', html: sanitised(note.text('content'))),
+      transaction: context.transaction,
+    );
+  }
+}
+```
+
+What a listener writes and that the activity was received hold together: where it throws,
+neither does, the sender gets a 500 and tries again. So does what the host sends:
+
+```dart
+await session.db.transaction((transaction) async {
+  await Post.db.insertRow(session, post, transaction: transaction);
+  await federation.publish(
+    session.federation(transaction), // sent if and only if the transaction holds
+    sender: '$authUserId',
+    type: 'Create',
+    object: noteOf(post),
+    audience: const Audience.public(),
+  );
+});
+```
+
+The proxy in front hands `/.well-known/webfinger`, `/.well-known/nodeinfo`, `/nodeinfo/*`
+and `/ap/*` of `origin`'s host to the pod's **web server**, with the `Host` and signature
+headers as they came (Caddy's `reverse_proxy` does). Where `accountDomain` is another
+domain, its `/.well-known/webfinger` leads there too.
+
+When a person goes, call `deleteActor` in the same transaction as their deletion: other
+servers are told, and asked to delete what they have.
+
+## Tables
+
+All of them `serverOnly`; none is in the client.
+
+| Table | What it keeps | Until |
+|---|---|---|
+| `federation_identity` | each local actor's keys, sealed (XChaCha20-Poly1305) and bound to their row | for good; the keys go once the actor is deleted and has told so |
+| `federation_blocked_domain` | the servers blocked | unblocked |
+| `activitypub_remote_actor` | actors of other servers as last read | 30 days after, where nobody follows either way |
+| `activitypub_follower`, `activitypub_following` | who follows whom, or asked to | either goes, or the server is blocked |
+| `activitypub_activity` | what local actors sent, signed | taken back; what isn't public, once delivered |
+| `activitypub_delivery` | what is still on its way, by inbox | delivered or given up |
+| `activitypub_received` | the addresses of what came in, so that it counts once | 30 days |
+
+Remote actors are people's data (name, picture, biography, as they published it): an
+instance's privacy page should say that it keeps them.
+
+Several processes may each run a `FederationWorker`: a delivery is claimed with
+`FOR UPDATE SKIP LOCKED` for five minutes, so no two take it and none is lost with its
+process. The module needs PostgreSQL, not SQLite.
+
+## Developing it
+
+`serverpod --no-analytics generate` after changing a model, `create-migration` after
+changing a table. `dart test` starts Serverpod's embedded PostgreSQL and a second server
+beside the pod, and federates between them over HTTP. It reads `config/passwords.yaml`
+(git-ignored) with throwaway values under `test:` for `database`, `serviceSecret` and
+`federationKey`, or takes them from the environment as CI does.
+
+## Licences
+
+The server package is under the Server Side Public License 1.0, as it builds on
+Serverpod's core; the generated client package under the GNU Affero General Public License
+3.0 or later, as the repository's others; the protocols, which need neither, under the BSD
+3-Clause License.

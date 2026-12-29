@@ -1,0 +1,13 @@
+### A server this one has nothing to do with, and every name below its own.
+class: FederationBlockedDomain
+serverOnly: true
+table: federation_blocked_domain
+fields:
+  id: UuidValue?, defaultPersist=random_v7
+  ### In lower case, `example.org`.
+  domain: String
+  createdAt: DateTime
+indexes:
+  federation_blocked_domain_domain_idx:
+    fields: domain
+    unique: true

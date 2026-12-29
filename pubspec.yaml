@@ -35,6 +35,9 @@ workspace:
   - packages/halkyone_core
   - packages/halkyone_sync_server
   - packages/halkyone_editor
+  - packages/halkyone_federation
+  - packages/halkyone_federation_client
+  - packages/halkyone_federation_server
   - packages/halkyone_interop
   - packages/halkyone_keys
   - packages/halkyone_llm

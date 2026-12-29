@@ -4,8 +4,9 @@
 
 Contributions are accepted under the licence of the package they change (see
 `LICENSE.md`): `AGPL-3.0-or-later` for the apps, the client packages and the shared
-Flutter and Dart packages (`BSD-3-Clause` for `packages/halkyone_llm`), `SSPL-1.0` for
-the Serverpod servers and what they share (`packages/halkyone_base_server`,
+Flutter and Dart packages (`BSD-3-Clause` for `packages/halkyone_llm` and
+`packages/halkyone_federation`), `SSPL-1.0` for the Serverpod servers and what they share
+(`packages/halkyone_base_server`, `packages/halkyone_federation_server`,
 `packages/halkyone_sync_server`).
 There is no copyright assignment and no contributor licence agreement: every
 contributor keeps the copyright of their work.

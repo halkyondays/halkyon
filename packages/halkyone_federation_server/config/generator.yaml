@@ -1,0 +1,6 @@
+type: module
+# The name the module has in a host's client; it has no endpoints yet.
+nickname: federation
+
+client_package_path: ../halkyone_federation_client
+server_test_tools_path: test/integration/test_tools

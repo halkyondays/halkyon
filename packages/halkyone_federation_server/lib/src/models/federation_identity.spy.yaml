@@ -1,0 +1,22 @@
+### A local actor's place in the federation: its keys, whatever the protocol,
+### and whether it is gone. The row outlives the person or thing it stood
+### for, so that its address keeps answering that it is gone and nobody else
+### is given it.
+class: FederationIdentity
+serverOnly: true
+table: federation_identity
+fields:
+  id: UuidValue?, defaultPersist=random_v7
+  ### The host's own ID of the actor, which its address is made of.
+  identifier: String
+  ### The RSA key, which signs requests, as PEM, sealed under the instance's
+  ### `federationKey`; null once the actor is gone and nothing is left to sign.
+  rsaKey: ByteData?
+  ### The Ed25519 seed, which signs what the actor says, sealed likewise.
+  ed25519Key: ByteData?
+  createdAt: DateTime
+  deletedAt: DateTime?
+indexes:
+  federation_identity_identifier_idx:
+    fields: identifier
+    unique: true

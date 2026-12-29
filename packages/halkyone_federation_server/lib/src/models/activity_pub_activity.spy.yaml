@@ -1,0 +1,25 @@
+### An activity of a local actor: a public one stays, to be read at its
+### address and in the actor's outbox; any other goes once delivered.
+class: ActivityPubActivity
+serverOnly: true
+table: activitypub_activity
+fields:
+  id: UuidValue?, defaultPersist=random_v7
+  ### The last part of its address; later ones sort after earlier ones.
+  name: String
+  ### The local actor.
+  sender: String
+  ### The activity as it goes out, signed, as JSON.
+  document: String
+  isPublic: bool
+  ### The address of what it is about; null for none.
+  object: String?
+  createdAt: DateTime
+indexes:
+  activitypub_activity_name_idx:
+    fields: name
+    unique: true
+  activitypub_activity_outbox_idx:
+    fields: sender, isPublic, name
+  activitypub_activity_object_idx:
+    fields: object

@@ -25,6 +25,8 @@ servers and everything needed to host an instance are published.
   account and its deletion, the pruning, the instance's basics),
   [`halkyone_editor`](packages/halkyone_editor/README.md) (rich text: the editor, its view
   and the document they keep),
+  [`halkyone_federation`](packages/halkyone_federation_server/README.md) (ActivityPub, as a
+  package of its own and as a Serverpod module; no app includes it yet),
   [`halkyone_core`](packages/halkyone_core/README.md) (low-level primitives) and
   [`halkyone_interop`](packages/halkyone_interop/README.md) (contracts between apps).
 - `instance/`: the kit that runs an instance on the released images (Docker Compose:

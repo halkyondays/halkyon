@@ -1,0 +1,28 @@
+### An activity still to be delivered to one inbox.
+class: ActivityPubDelivery
+serverOnly: true
+table: activitypub_delivery
+fields:
+  ### Counted up, so that earlier deliveries are told from later ones.
+  id: int?, defaultPersist=serial
+  activity: ActivityPubActivity?, relation(onDelete=Cascade)
+  ### The address of the inbox, or of the actor whose own inbox it goes to.
+  target: String
+  isActor: bool
+  ### The target's host, by which a server is blocked.
+  host: String
+  ### SHA-256 of what must reach the target in order; null for whatever may
+  ### overtake.
+  orderingKey: String?
+  ### How often it was tried.
+  attempts: int
+  ### When it is tried next; while it is being tried, when another worker
+  ### may take it over.
+  dueAt: DateTime
+indexes:
+  activitypub_delivery_due_idx:
+    fields: dueAt
+  activitypub_delivery_order_idx:
+    fields: orderingKey, id
+  activitypub_delivery_activity_idx:
+    fields: activityId

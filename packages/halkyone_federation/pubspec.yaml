@@ -1,0 +1,26 @@
+name: halkyone_federation
+description: >-
+  Federation in pure Dart, for any server: ActivityPub with actors, inboxes,
+  followers and a delivery queue, HTTP signatures (draft-cavage and RFC 9421),
+  object integrity proofs, WebFinger and NodeInfo.
+version: 0.1.0
+# In the Halkyon repository; publishing it to pub.dev is asked first.
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  clock: ^1.1.3
+  crypto: ^3.0.7
+  # Ed25519, for object integrity proofs. Pinned exactly, as what signs for
+  # people must never move by accident.
+  cryptography: 2.9.0
+  meta: ^1.16.0
+  # RSA, which the fediverse's HTTP signatures are made with. Pinned exactly,
+  # for the same reason.
+  pointycastle: 4.0.0
+
+dev_dependencies:
+  test: ^1.31.1

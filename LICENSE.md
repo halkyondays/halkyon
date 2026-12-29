@@ -18,6 +18,9 @@ The repository's packages carry different licences, each package's full text in 
 | `packages/halkyone_keys`, an account's keys on the device | GNU Affero General Public License, version 3 or any later version | `AGPL-3.0-or-later` |
 | `packages/halkyone_core`, `packages/halkyone_interop`; BIP-39's English word list in halkyone_core under the MIT License (`BIP39-LICENSE`) | GNU Affero General Public License, version 3 or any later version, as halkyon_shared, where they began, licensed them | `AGPL-3.0-or-later` |
 | `packages/halkyone_llm`, language models' APIs over plain HTTP (Halkyon's ADR 0021, D15) | BSD 3-Clause License | `BSD-3-Clause` |
+| `packages/halkyone_federation`, federation (ActivityPub) in pure Dart | BSD 3-Clause License | `BSD-3-Clause` |
+| `packages/halkyone_federation_server`, the same as a Serverpod module | Server Side Public License, version 1 | `SSPL-1.0` |
+| `packages/halkyone_federation_client`, generated from that module | GNU Affero General Public License, version 3 or any later version | `AGPL-3.0-or-later` |
 | `apps/myrmex/halkyone_myrmex_flutter`, Myrmex's app | GNU Affero General Public License, version 3 or any later version | `AGPL-3.0-or-later` |
 | `apps/enhydra/halkyone_enhydra_flutter`, Enhydra's app | GNU Affero General Public License, version 3 or any later version | `AGPL-3.0-or-later` |
 | `apps/myrmex/halkyone_myrmex_client`, generated from Myrmex's models | GNU Affero General Public License, version 3 or any later version | `AGPL-3.0-or-later` |
@@ -37,7 +40,9 @@ the Polar Loop, under Polar's own, non-free licence (Taygete's ADR 0030, D36), w
 app's added permission allows; its notices are in the app's licence list, and an F-Droid
 listing of Taygete is to declare `NonFreeDep`. `halkyone_llm` is under the BSD licence so
 that it can go to pub.dev, once that is asked (Halkyon's ADR 0021, D15); the apps
-linking it stay under the AGPL, which the BSD licence allows.
+linking it stay under the AGPL, which the BSD licence allows. `halkyone_federation` is under it
+for the same reason, and needs neither Serverpod nor anything of Halkyon's;
+`halkyone_federation_server`, which builds on Serverpod's core, is under the SSPL.
 The curator depends on neither a server nor Serverpod: Halkyon's
 server reads the files it writes, never its code.
 

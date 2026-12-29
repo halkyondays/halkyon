@@ -1,0 +1,19 @@
+### An actor of another server following a local one, or asking to.
+class: ActivityPubFollower
+serverOnly: true
+table: activitypub_follower
+fields:
+  id: UuidValue?, defaultPersist=random_v7
+  ### The local actor followed.
+  identifier: String
+  remoteActor: ActivityPubRemoteActor?, relation(onDelete=Cascade)
+  ### The address of the `Follow` that asked for it.
+  activity: String
+  isAccepted: bool
+  createdAt: DateTime
+indexes:
+  activitypub_follower_unique_idx:
+    fields: identifier, remoteActorId
+    unique: true
+  activitypub_follower_remote_actor_idx:
+    fields: remoteActorId

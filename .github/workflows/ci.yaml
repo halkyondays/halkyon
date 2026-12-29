@@ -133,6 +133,7 @@ jobs:
             SERVERPOD_PASSWORD_totpKey \
             SERVERPOD_PASSWORD_recoveryCodeKey \
             SERVERPOD_PASSWORD_signInDecoyKey \
+            SERVERPOD_PASSWORD_federationKey \
             SERVERPOD_PASSWORD_serviceSecret; do
             value=$(openssl rand -hex 32)
             echo "::add-mask::$value"
