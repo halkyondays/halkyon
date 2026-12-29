@@ -16,6 +16,7 @@ export 'src/activitypub/inbox.dart' show ActivityListener, ReceivedActivity;
 export 'src/activitypub/local_actors.dart';
 export 'src/activitypub/outbox.dart'
     show Audience, maxDeliveryAttempts, maxDeliveryDelay;
+export 'src/activitypub/posts.dart';
 export 'src/activitypub/remote_actors.dart' show blockableNames;
 export 'src/activitypub/store.dart';
 export 'src/crypto/canonical_json.dart';

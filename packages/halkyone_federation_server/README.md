@@ -52,6 +52,11 @@ Future<void> onCreate(FederationContext context, ReceivedActivity received) asyn
 send is `configure`'s `senderLimit`, counted by each process for itself; what it means is in
 [`halkyone_federation`'s README](../halkyone_federation/README.md#what-a-host-must-know).
 
+`federation.posts` writes notes, replies, likes and boosts, `requiresSignedReads` keeps blocked
+servers from reading what is public, and accounts can move here and away: see
+[Posts](../halkyone_federation/README.md#posts) and
+[Moving](../halkyone_federation/README.md#moving) there.
+
 What a listener writes and that the activity was received hold together: where it throws,
 neither does, the sender gets a 500 and tries again. So does what the host sends:
 
@@ -62,7 +67,7 @@ await session.db.transaction((transaction) async {
     session.federation(transaction), // sent if and only if the transaction holds
     sender: '$authUserId',
     type: 'Create',
-    object: noteOf(post),
+    object: noteOf(post), // or federation.posts.post(…, note: Note(…))
     audience: const Audience.public(),
   );
 });

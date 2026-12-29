@@ -65,6 +65,21 @@ class const ApObject(final Map<String, Object?> json) {
       if (value is Map<String, Object?>) ApObject(value),
   ];
 
+  /// The moment [name] says, such as `published`; null for none.
+  DateTime? time(String name) => DateTime.tryParse(text(name) ?? '')?.toUtc();
+
+  /// The actors it mentions.
+  List<Uri> get mentions => [
+    for (final tag in objects('tag'))
+      if (tag.type == 'Mention') ?uriOf(tag.json['href']),
+  ];
+
+  /// Its hashtags, without their `#`.
+  List<String> get hashtags => [
+    for (final tag in objects('tag'))
+      if (tag.type == 'Hashtag') ?tag.text('name')?.replaceFirst('#', ''),
+  ];
+
   /// Whether it is addressed to everyone.
   bool get isPublic =>
       [
@@ -153,6 +168,12 @@ final class const RemoteActor._(
 
   /// Its name on its server, `ada` in `@ada@example.org`; null for none.
   String? get username => text('preferredUsername');
+
+  /// The other addresses it says it goes by too.
+  Set<Uri> get alsoKnownAs => uris('alsoKnownAs').toSet();
+
+  /// Where it says it moved to; null where it didn't.
+  Uri? get movedTo => uri('movedTo');
 
   /// The key at [keyId], if the actor names it as its own; null otherwise.
   RsaPublicKey? publicKey(String keyId) {

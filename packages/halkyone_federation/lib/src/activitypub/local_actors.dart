@@ -51,8 +51,15 @@ final class const LocalActor({
   /// Whether other servers may suggest it to people.
   final bool isDiscoverable = false,
 
-  /// Further properties of its document, such as `attachment` or
-  /// `alsoKnownAs`. They replace none of those made of the above.
+  /// Its other addresses. One that moves here must be among them before it
+  /// does: that is how others know that both are the same person's.
+  final Set<Uri> alsoKnownAs = const {},
+
+  /// Where it moved to, for good (`FederationServer.moveActor`); null where
+  /// it didn't.
+  final Uri? movedTo,
+
+  /// Further properties of its document, such as `attachment`. They replace none of those made of the above.
   final Map<String, Object?> more = const {},
 });
 
@@ -80,14 +87,31 @@ abstract class LocalActors<C>() {
   Future<String?> identifierOf(C context, String username);
 
   /// What becomes of [follower] wanting to follow [actor]: as
-  /// [LocalActor.approvesFollowers] says, unless the host knows better, such
+  /// [LocalActor.approvesFollowers] says, and nobody follows one that moved,
+  /// unless the host knows better, such
   /// as whom the person blocked.
   Future<FollowerDecision> decideOnFollower(
     C context,
     LocalActor actor,
     RemoteActor follower,
-  ) async =>
-      actor.approvesFollowers ? FollowerDecision.ask : FollowerDecision.accept;
+  ) async => actor.movedTo != null
+      ? FollowerDecision.reject
+      : actor.approvesFollowers
+      ? FollowerDecision.ask
+      : FollowerDecision.accept;
+
+  /// The local actors [followers] followed [from], which moved to [to]; both
+  /// said so. Returns who follows it there: all, unless the host knows
+  /// better, such as who blocked [to]. None follows [from] any more.
+  ///
+  /// Where [to] is one of this server's own, following it is the host's to
+  /// do here, as every follow between its own actors is.
+  Future<Set<String>> followersMoving(
+    C context,
+    Set<String> followers, {
+    required Uri from,
+    required Uri to,
+  }) async => followers;
 
   /// The public object at `FederationAddresses.object` of [id], as
   /// ActivityStreams JSON; a `Tombstone` for one deleted; null for one that

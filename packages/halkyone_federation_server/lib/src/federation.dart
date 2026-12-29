@@ -17,7 +17,9 @@ abstract final class HalkyoneFederation {
   ///
   /// [actors] says who is here, and [listeners] hear what comes in, by the
   /// activity's type. [senderLimit] is how much one server may send, counted
-  /// in this process; null for any amount. [transport] is for tests; by default a
+  /// in this process; null for any amount. With [requiresSignedReads], actors
+  /// and posts are given only to servers that sign for them and aren't
+  /// blocked. [transport] is for tests; by default a
   /// [SafeTransport], which reaches public addresses alone.
   ///
   /// The actors' private keys are kept sealed under the password
@@ -33,6 +35,7 @@ abstract final class HalkyoneFederation {
     bool isOpenToSignUps = false,
     Map<String, ActivityListener<FederationContext>> listeners = const {},
     SenderLimit? senderLimit = const SenderLimit(),
+    bool requiresSignedReads = false,
     FederationTransport? transport,
   }) {
     return _ofPod[pod] = FederationServer(
@@ -51,6 +54,7 @@ abstract final class HalkyoneFederation {
       isOpenToSignUps: isOpenToSignUps,
       listeners: listeners,
       senderLimit: senderLimit,
+      requiresSignedReads: requiresSignedReads,
       log: (context, message) => context.session.log(message),
     );
   }

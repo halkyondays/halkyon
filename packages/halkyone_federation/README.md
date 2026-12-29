@@ -13,10 +13,13 @@ Serverpod.
 |---|---|
 | Being found | WebFinger (names on a domain of their own, if wanted), NodeInfo 2.0 and 2.1, actors, their outbox with what is public, how many follow them (never who) |
 | Following | `Follow`, `Accept`, `Reject`, `Undo`, both ways, with approval where the host asks for it |
+| Posting | notes, replies, mentions, hashtags, attachments, likes and boosts, changing and taking them back (`FederationServer.posts`), without writing ActivityStreams |
 | Sending | any activity, to followers and to single actors, a server's shared inbox once; tried ten times over about two days; what is about one thing in order |
 | Taking in | activities whose sender is proven, each once, handed to the host's listeners |
 | Proofs | HTTP signatures both as Mastodon's draft ("cavage") and as RFC 9421, whichever the other server knows; object proofs (FEP-8b32, `eddsa-jcs-2022`) on everything sent, and taken for what is passed on |
 | Blocking | servers with every name below theirs: not heard, told or asked |
+| Reading | what is public, by whoever asks, or with `requiresSignedReads` only by servers that sign for it and aren't blocked |
+| Moving | an actor here to another server or from one, its followers with it (`Move`), where both addresses say so |
 | Going | a deleted actor is announced, answers `410`, and its identifier is never given again |
 
 ## Using it
@@ -50,6 +53,38 @@ await server.deliverDue(run); // from time to time, as `prune`
 it is handed through untouched. `package:halkyone_federation/testing.dart` has a store in
 memory and a network within the test (`MemoryFederationStore`, `TestNetwork`).
 
+## Posts
+
+```dart
+final text = await server.posts.compose(
+  context,
+  'Hi @bob@example.net, see https://example.org #news', // as somebody typed it
+  hashtagPage: (tag) => Uri.parse('https://example.org/tags/$tag'),
+);
+final note = Note(id: '1', text: text, publishedAt: DateTime.now());
+await server.posts.post(context, sender: 'ada-id', note: note, audience: const Audience.public());
+```
+
+`compose` escapes what was typed, makes links and looks up who is named, so it asks other
+servers and belongs outside a transaction. `documentOf` gives the JSON that
+`LocalActors.object` answers for a public note. Mastodon tells somebody of a reply only
+where it mentions them too. Keep the address `like` and `boost` return: taking them back
+needs it.
+
+On the way in, `received.object` has `html('content')`, `time('published')`, `mentions`
+and `hashtags`, and `posts.addressedHere` says which local actors it names.
+
+## Moving
+
+- **From here:** the new account names the old address as an alias, the host has
+  `LocalActor.movedTo` say where, then `updateActor` and `moveActor` tell the followers.
+  Their servers have them follow the new one. Posts stay where they are.
+- **To here:** the host puts the old address into `LocalActor.alsoKnownAs`, which should
+  need the person's own word, and the move is started on the old server.
+- **Somebody followed from here moves:** their followers here follow the new address once
+  that names the old one. `LocalActors.followersMoving` may keep some back, such as who
+  blocked the new one, and does it itself where the new address is this server's own.
+
 ## What a host must know
 
 - **Text from elsewhere is untrusted.** `content` and `summary` are HTML from strangers.
@@ -77,9 +112,10 @@ memory and a network within the test (`MemoryFederationStore`, `TestNetwork`).
 
 - JSON-LD is read as Mastodon writes it, with the usual short names, not expanded. A
   server using other names for the same things isn't understood.
-- Public activities and actors are served to whoever asks, a blocked server too: requests
-  for them needn't be signed ("authorized fetch").
-- Moving an account (`Move`), collection synchronisation (FEP-8fcf) and LD signatures.
+- Unless `requiresSignedReads` is set, a blocked server can still read what is public. With
+  it, servers that don't sign what they ask for see nothing, and a blocked one may still
+  read through another name of its own.
+- Collection synchronisation (FEP-8fcf) and LD signatures.
 - AT Protocol (Bluesky). There is room for it: what is ActivityPub's is in
   `lib/src/activitypub/`, and the keys, signatures, network and blocking know nothing of
   it.
@@ -89,7 +125,9 @@ memory and a network within the test (`MemoryFederationStore`, `TestNetwork`).
 `dart test`, without a network or database: the specifications' own examples
 (draft-cavage-http-signatures-12, RFC 8785, RFC 9421, RFC 9530, FEP-8b32) in
 `test/unit/vectors_test.dart`, two servers federating and everything they must refuse in
-`federation_test.dart`, the addresses never asked in `network_test.dart`, and what
+`federation_test.dart`, posts in
+`posts_test.dart`, moves in `moving_test.dart`, signed reading in `signed_reads_test.dart`,
+the addresses never asked in `network_test.dart`, and what
 strangers' HTML must not do in `clean_html_test.dart`, random markup read back by a
 browser's rules among it.
 

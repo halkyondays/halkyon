@@ -8,7 +8,9 @@ import 'package:halkyone_federation/src/activitypub/identities.dart';
 import 'package:halkyone_federation/src/activitypub/inbox.dart';
 import 'package:halkyone_federation/src/activitypub/local_actors.dart';
 import 'package:halkyone_federation/src/activitypub/outbox.dart';
+import 'package:halkyone_federation/src/activitypub/posts.dart';
 import 'package:halkyone_federation/src/activitypub/remote_actors.dart';
+import 'package:halkyone_federation/src/activitypub/senders.dart';
 import 'package:halkyone_federation/src/activitypub/store.dart';
 import 'package:halkyone_federation/src/net/http_message.dart';
 import 'package:halkyone_federation/src/net/sender_limit.dart';
@@ -37,6 +39,12 @@ final class FederationServer<C>({
 
   /// Whether anyone may have an account, as it tells others.
   final bool isOpenToSignUps = false,
+
+  /// Whether only who signs for it, and isn't blocked, is given actors,
+  /// posts and collections ("authorized fetch", Mastodon's "secure mode").
+  /// Without it a block keeps nobody from reading what is public. With it,
+  /// servers that don't sign what they ask for see nothing of this one.
+  final bool requiresSignedReads = false,
   Map<String, ActivityListener<C>> listeners = const {},
   void Function(C context, String message)? log,
   Duration signatureWindow = const Duration(minutes: 65),
@@ -74,12 +82,26 @@ final class FederationServer<C>({
       remoteActors: _remoteActors,
       log: onLog,
     );
+    _senders = Senders(
+      store: _store,
+      remoteActors: _remoteActors,
+      signatureWindow: signatureWindow,
+      limit: senderLimit,
+    );
     _follows = Follows(
       addresses: addresses,
       store: _store,
       actors: _actors,
       remoteActors: _remoteActors,
       outbox: _outbox,
+      senders: _senders,
+    );
+    posts = Posts(
+      addresses: addresses,
+      actors: _actors,
+      outbox: _outbox,
+      accountDomain: this.accountDomain,
+      find: findActor,
     );
     _inbox = Inbox(
       store: _store,
@@ -87,8 +109,7 @@ final class FederationServer<C>({
       follows: _follows,
       listeners: listeners,
       log: onLog,
-      signatureWindow: signatureWindow,
-      limit: senderLimit,
+      senders: _senders,
     );
   }
 
@@ -99,10 +120,15 @@ final class FederationServer<C>({
   final String accountDomain = (accountDomain ?? authorityOf(origin))
       .toLowerCase();
 
+  /// Posts, likes and boosts, for hosts that don't write ActivityStreams
+  /// themselves.
+  late final Posts<C> posts;
+
   late final FederationClient _client;
   late final Identities<C> _identities;
   late final RemoteActors<C> _remoteActors;
   late final Outbox<C> _outbox;
+  late final Senders<C> _senders;
   late final Follows<C> _follows;
   late final Inbox<C> _inbox;
 
@@ -207,6 +233,21 @@ final class FederationServer<C>({
       );
       await _store.deleteIdentity(context, identifier, last: id);
     });
+  }
+
+  /// Tells everyone following the local actor [identifier] that it moved to
+  /// [to], whom their servers then have them follow instead. Its
+  /// [LocalActor.movedTo] must say so already, and the actor at [to] must
+  /// name this one in its `alsoKnownAs` ("account aliases" on Mastodon);
+  /// throws a [StateError] where it doesn't, a [FetchException] where it
+  /// can't be read. Asks the other server, so better called outside a
+  /// transaction.
+  ///
+  /// The followers stay until their servers take them along. Posts stay here
+  /// too: no server moves those.
+  Future<void> moveActor(C context, String identifier, Uri to) async {
+    _checkIdentifier(identifier);
+    await _follows.move(context, identifier, to);
   }
 
   // Following.
@@ -336,6 +377,12 @@ final class FederationServer<C>({
       body: request.body,
     );
     final isGet = own.method == 'GET' || own.method == 'HEAD';
+    if (requiresSignedReads && isGet) {
+      final refusal = await _readRefusal(context, own);
+      if (refusal != null) {
+        return refusal;
+      }
+    }
     switch (own.uri.pathSegments) {
       case ['ap', 'inbox'] || ['ap', 'actor', 'inbox']:
         return await _receive(context, own, null);
@@ -389,6 +436,46 @@ final class FederationServer<C>({
         return null;
     }
   }
+
+  /// What to answer [request], a GET, with instead of what it asks for,
+  /// where that is given only to who signs for it; null where it may have
+  /// it.
+  Future<HttpAnswer?> _readRefusal(C context, HttpMessage request) async {
+    switch (request.uri.pathSegments) {
+      // The server's own actor is there for all: another server that wants
+      // signatures too must read its key before it can answer.
+      case ['ap', final part, ...] when part != 'actor':
+        break;
+      default:
+        return null;
+    }
+    if (request.uri.pathSegments case ['ap', 'actors', final identifier]
+        when isIdentifier(identifier)) {
+      final actor = await _localActor(context, identifier);
+      if (_pageFor(request, actor) case final page?) {
+        return page;
+      }
+    }
+    try {
+      return await _senders.ofRead(context, request) == null
+          ? HttpAnswer(403)
+          : null;
+    } on Unproven {
+      return HttpAnswer(401, headers: const {'cache-control': 'no-store'});
+    } on TooMuch catch (error) {
+      return error.answer;
+    }
+  }
+
+  /// Leads a person's browser to the page of [actor]: JSON is for servers.
+  static HttpAnswer? _pageFor(HttpMessage request, LocalActor? actor) =>
+      switch (actor?.url) {
+        final url? when _wantsPage(request) => HttpAnswer(
+          303,
+          headers: {'location': '$url', 'vary': 'Accept'},
+        ),
+        _ => null,
+      };
 
   Future<HttpAnswer> _receive(
     C context,
@@ -510,14 +597,8 @@ final class FederationServer<C>({
     }
     switch (rest) {
       case []:
-        // A person's browser is shown the page, not JSON.
-        if (actor.url case final url? when _wantsPage(request)) {
-          return HttpAnswer(
-            303,
-            headers: {'location': '$url', 'vary': 'Accept'},
-          );
-        }
-        return _document(await _actorDocument(context, actor));
+        return _pageFor(request, actor) ??
+            _document(await _actorDocument(context, actor));
       case ['followers']:
         // How many alone: who follows whom is nobody else's to list.
         return _document(
@@ -610,6 +691,8 @@ final class FederationServer<C>({
           'toot': 'http://joinmastodon.org/ns#',
           'discoverable': 'toot:discoverable',
           'manuallyApprovesFollowers': 'as:manuallyApprovesFollowers',
+          'alsoKnownAs': {'@id': 'as:alsoKnownAs', '@type': '@id'},
+          'movedTo': {'@id': 'as:movedTo', '@type': '@id'},
         },
         ...switch (actor.more['@context']) {
           null => const [],
@@ -625,6 +708,9 @@ final class FederationServer<C>({
       'url': ?actor.url?.toString(),
       if (actor.avatar case (:final url, :final mediaType))
         'icon': {'type': 'Image', 'mediaType': mediaType, 'url': '$url'},
+      if (actor.alsoKnownAs.isNotEmpty)
+        'alsoKnownAs': [for (final uri in actor.alsoKnownAs) '$uri'],
+      'movedTo': ?actor.movedTo?.toString(),
       'published': ?actor.createdAt?.toUtc().toIso8601String(),
       'inbox': '${addresses.inbox(identifier)}',
       'outbox': '${addresses.outbox(identifier)}',
@@ -649,12 +735,17 @@ final class FederationServer<C>({
     };
   }
 
-  static HttpAnswer _document(Map<String, Object?> json, {int status = 200}) =>
+  HttpAnswer _document(Map<String, Object?> json, {int status = 200}) =>
       HttpAnswer.json(
         json,
         status: status,
         contentType: activityJson,
-        headers: const {'vary': 'Accept', 'x-content-type-options': 'nosniff'},
+        headers: {
+          'vary': 'Accept',
+          'x-content-type-options': 'nosniff',
+          // Given to one, so that no cache gives it to the next.
+          if (requiresSignedReads) 'cache-control': 'private, no-store',
+        },
       );
 
   static HttpAnswer _public(

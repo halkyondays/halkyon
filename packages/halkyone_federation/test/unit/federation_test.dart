@@ -15,11 +15,6 @@ void main() {
   late ActorKeys adaKeys;
   late ActorKeys bobKeys;
 
-  Future<ActorKeys> newKeys() async => (
-    rsaPem: (await RsaKeyPair.generate()).toPem(),
-    ed25519Seed: (await Ed25519KeyPair.generate()).seed,
-  );
-
   setUpAll(() async => [adaKeys, bobKeys] = await [newKeys(), newKeys()].wait);
 
   late TestNetwork network;

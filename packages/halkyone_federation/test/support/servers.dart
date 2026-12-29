@@ -36,6 +36,23 @@ final class People() extends LocalActors<String> {
       ? FollowerDecision.reject
       : await super.decideOnFollower(context, actor, follower);
 
+  /// Whom nobody here moves along to.
+  final Set<Uri> unwantedMoves = {};
+
+  /// Told where somebody followed here moved to.
+  void Function(Uri to)? onMove;
+
+  @override
+  Future<Set<String>> followersMoving(
+    String context,
+    Set<String> followers, {
+    required Uri from,
+    required Uri to,
+  }) async {
+    onMove?.call(to);
+    return unwantedMoves.contains(to) ? {} : followers;
+  }
+
   @override
   Future<Map<String, Object?>?> object(String context, String id) async =>
       objects[id];
@@ -52,19 +69,29 @@ final class TestServer(
   final String host, {
   String? accountDomain,
   SenderLimit? senderLimit = const SenderLimit(),
+  bool requiresSignedReads = false,
 }) {
   this {
     server = FederationServer(
       origin: Uri.parse('https://$host'),
       accountDomain: accountDomain,
       senderLimit: senderLimit,
+      requiresSignedReads: requiresSignedReads,
       store: store,
       actors: people,
       transport: network,
       software: Software(name: 'test', version: '1.0'),
       log: (_, message) => log.add(message),
       listeners: {
-        for (final type in ['Create', 'Update', 'Delete', 'Like', 'Announce'])
+        for (final type in const [
+          'Announce',
+          'Create',
+          'Delete',
+          'Like',
+          'Move',
+          'Undo',
+          'Update',
+        ])
           type: (_, activity) async {
             if (failing) {
               throw StateError('The listener fails.');
@@ -90,6 +117,8 @@ final class TestServer(
     String username,
     ActorKeys keys, {
     bool approvesFollowers = false,
+    Set<Uri> alsoKnownAs = const {},
+    Uri? movedTo,
   }) async {
     final identifier = 'id-$username';
     people.actors[identifier] = LocalActor(
@@ -98,6 +127,8 @@ final class TestServer(
       name: username.toUpperCase(),
       url: Uri.parse('https://$host/@$username'),
       approvesFollowers: approvesFollowers,
+      alsoKnownAs: alsoKnownAs,
+      movedTo: movedTo,
     );
     await store.addIdentity('setup', identifier, keys);
     return identifier;
@@ -151,4 +182,10 @@ HttpMessage signedPost(
   keyId: keyId,
   key: key,
   now: at ?? clock.now(),
+);
+
+/// Keys for an actor; RSA's take a second or so to make.
+Future<ActorKeys> newKeys() async => (
+  rsaPem: (await RsaKeyPair.generate()).toPem(),
+  ed25519Seed: (await Ed25519KeyPair.generate()).seed,
 );

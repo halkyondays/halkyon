@@ -34,7 +34,18 @@ final class Audience {
   /// Actors of other servers it is sent to by name.
   final Set<Uri> actors;
 
-  Map<String, Object?> _addressing(Uri followers) {
+  /// The same, and [others].
+  Audience including(Set<Uri> others) {
+    final all = {...actors, ...others};
+    return isPublic
+        ? Audience.public(actors: all)
+        : _toFollowers
+        ? Audience.followers(actors: all)
+        : Audience.only(all);
+  }
+
+  /// How an object or activity of whoever has [followers] says so.
+  Map<String, Object?> addressing(Uri followers) {
     final named = [for (final actor in actors) '$actor'];
     return isPublic
         ? {
@@ -96,7 +107,7 @@ final class Outbox<C>({
     required String type,
     required Object object,
     required Audience audience,
-    required List<Object?> terms,
+    List<Object?> terms = const [],
     String? orderingKey,
   }) async {
     final about = uriOf(object is Uri ? '$object' : object);
@@ -120,12 +131,12 @@ final class Outbox<C>({
         "$type needs an object at an address of this server's own",
       );
     }
-    final addressing = audience._addressing(_addresses.followers(sender));
+    final addressing = audience.addressing(_addresses.followers(sender));
     final actor = '${_addresses.actor(sender)}';
     final json = {
       'type': type,
       'actor': actor,
-      'published': _timestamp(),
+      'published': timestamp(clock.now()),
       ...addressing,
       'object': said is Map<String, Object?> && isOfOwn && type != 'Delete'
           ? {'attributedTo': actor, ...addressing, ...said}
@@ -296,10 +307,11 @@ final class Outbox<C>({
       id,
     _ => null,
   };
-
-  static String _timestamp() =>
-      '${clock.now().toUtc().toIso8601String().split('.').first}Z';
 }
+
+/// [moment] as the fediverse writes it, to the second.
+String timestamp(DateTime moment) =>
+    '${moment.toUtc().toIso8601String().split('.').first}Z';
 
 /// How long to wait after the attempt following [attempts] others: a minute,
 /// three times as long after each, [maxDeliveryDelay] at most, and up to a

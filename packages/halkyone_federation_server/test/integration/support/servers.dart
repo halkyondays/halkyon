@@ -65,12 +65,18 @@ final class People<C> extends LocalActors<C> {
 
   final Set<String> usernames;
 
+  /// What each is also known as, and where they moved to, by username.
+  final Map<String, Set<Uri>> aliases = {};
+  final Map<String, Uri> moved = {};
+
   @override
   Future<LocalActor?> byIdentifier(C context, String identifier) async =>
       usernames.any((username) => 'id-$username' == identifier)
       ? LocalActor(
           identifier: identifier,
           username: identifier.substring('id-'.length),
+          alsoKnownAs: aliases[identifier.substring('id-'.length)] ?? const {},
+          movedTo: moved[identifier.substring('id-'.length)],
         )
       : null;
 
@@ -84,17 +90,29 @@ final class People<C> extends LocalActors<C> {
 /// Another server, on halkyone_federation alone: its store in memory, its
 /// web server Dart's own.
 final class OtherServer {
-  OtherServer._(this._http, this.server, this.store, this.heard);
+  OtherServer._(
+    this._http,
+    this.server,
+    this.store,
+    this.people,
+    this.heard,
+  );
 
-  static Future<OtherServer> start(LocalNetwork network, String host) async {
+  static Future<OtherServer> start(
+    LocalNetwork network,
+    String host, {
+    bool requiresSignedReads = false,
+  }) async {
     final http = await HttpServer.bind('localhost', 0);
     network.ports[host] = http.port;
     final store = MemoryFederationStore<String>();
     final heard = <ReceivedActivity>[];
+    final people = People<String>({'bob'});
     final server = FederationServer<String>(
       origin: Uri.parse('https://$host'),
       store: store,
-      actors: People({'bob'}),
+      actors: people,
+      requiresSignedReads: requiresSignedReads,
       transport: network,
       software: Software(name: 'other', version: '1.0'),
       listeners: {
@@ -102,7 +120,7 @@ final class OtherServer {
           type: (_, activity) async => heard.add(activity),
       },
     );
-    final other = OtherServer._(http, server, store, heard);
+    final other = OtherServer._(http, server, store, people, heard);
     http.listen((request) => unawaited(other._answer(request)));
     return other;
   }
@@ -110,6 +128,7 @@ final class OtherServer {
   final HttpServer _http;
   final FederationServer<String> server;
   final MemoryFederationStore<String> store;
+  final People<String> people;
   final List<ReceivedActivity> heard;
 
   Uri get bob => server.addresses.actor('id-bob');
