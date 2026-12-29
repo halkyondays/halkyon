@@ -6,6 +6,7 @@ import 'package:halkyone_halkyon_server/src/explore/learner_count.dart';
 import 'package:halkyone_halkyon_server/src/feedback/feedback_gather.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:halkyone_halkyon_server/src/publish/published_files.dart';
+import 'package:halkyone_halkyon_server/src/publish/published_parts.dart';
 import 'package:halkyone_halkyon_server/src/publish/release_files.dart';
 import 'package:halkyone_halkyon_server/src/publish/release_license.dart';
 import 'package:halkyone_halkyon_server/src/publish/release_repository.dart';
@@ -400,7 +401,20 @@ class PublishEndpoint extends Endpoint {
       _ => null,
     };
 
+    // As Explore and its page show it: the author's words for them, else the
+    // studyset's own.
+    final shown =
+        description ??
+        switch (root['description']) {
+          final Map<String, Object?> description => jsonEncode(description),
+          _ => null,
+        };
+
     try {
+      final parts = partsOf({
+        for (final MapEntry(key: path, value: read) in content.files.entries)
+          if (!path.startsWith('files/')) path: utf8.decode(await read()),
+      });
       final published = await session.db.transaction((transaction) async {
         final published = switch (existing) {
           // A new release brings a withdrawn studyset back.
@@ -449,14 +463,7 @@ class PublishEndpoint extends Endpoint {
             releasedAt: now,
             title: text('title') ?? '',
             secondaryTitle: text('secondaryTitle'),
-            description:
-                description ??
-                switch (root['description']) {
-                  final Map<String, Object?> description => jsonEncode(
-                    description,
-                  ),
-                  _ => null,
-                },
+            description: shown,
             frontLanguage: text('frontLanguage'),
             backLanguage: text('backLanguage'),
             licenseHolder: text('licenseHolder'),
@@ -485,6 +492,16 @@ class PublishEndpoint extends Endpoint {
           published: published,
           version: version,
           hashes: releasedHashes(content.files.keys),
+          transaction: transaction,
+        );
+        // Every studyset in it has its address from its first release on
+        // (ADR 0065, D5).
+        await recordParts(
+          session,
+          published: published,
+          version: version,
+          parts: parts,
+          description: shown,
           transaction: transaction,
         );
         return published;

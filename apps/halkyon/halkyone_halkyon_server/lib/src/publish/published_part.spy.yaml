@@ -1,0 +1,57 @@
+### A studyset of a published tree, the published one itself or one inside it,
+### as its latest release holds it: each has an address of its own,
+### `/s/<name>` (ADR 0065, D5), which it keeps for good, wherever in its
+### author's trees it goes. Server only.
+class: PublishedPart
+serverOnly: true
+table: published_part
+fields:
+  ### The published studyset whose releases hold it.
+  publishedStudysetId: int, relation(parent=published_studyset, onDelete=Cascade)
+  ### Whose it is: the AuthUser's id.
+  authUserId: UuidValue
+  ### The studyset, in its author's space: what tells it is the same one
+  ### when it moves or is published on its own later.
+  studysetId: UuidValue
+  ### What other servers know it by, for good (`/ap/actors/<id>`): made
+  ### here, never a synced row's id, which devices make.
+  actorId: UuidValue
+  ### Its address's last part, for good: its title then and four random
+  ### characters (`japanese-x7k2`).
+  name: String
+  ### The studyset it is inside of; null for the published one.
+  parentStudysetId: UuidValue?
+  ### Its place among those beside it.
+  position: String, default=''
+  ### What its page shows, as the release says: the title, the secondary
+  ### title, the description (rich text, as its JSON) and the licence, its
+  ### own or the nearest above.
+  title: String, default=''
+  secondaryTitle: String?
+  description: String?
+  license: String?
+  ### What it holds, with everything inside it.
+  studysetCount: int, default=0
+  cardCount: int, default=0
+  noteCount: int, default=0
+  pathCount: int, default=0
+  pdfCount: int, default=0
+  ### The SHA-256 of all of that, by which a release is seen to change it.
+  digest: String
+  ### The release that brought it here, and the latest that changed it.
+  firstVersion: int
+  changedVersion: int
+  ### The release it was gone from, whose tree it left; null while it is in.
+  goneVersion: int?
+indexes:
+  published_part_name_idx:
+    fields: name
+    unique: true
+  published_part_actor_idx:
+    fields: actorId
+    unique: true
+  published_part_studyset_idx:
+    fields: authUserId, studysetId
+    unique: true
+  published_part_published_idx:
+    fields: publishedStudysetId

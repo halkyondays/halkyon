@@ -111,6 +111,7 @@ import 'publish/publication.dart' as _i9o1kyhh;
 import 'publish/publish_refusal.dart' as _iofgvwaa;
 import 'publish/publish_refused_exception.dart' as _itdn8966;
 import 'publish/published_file.dart' as _imlpm86k;
+import 'publish/published_part.dart' as _ilmznim2;
 import 'publish/published_studyset.dart' as _irp51t0o;
 import 'publish/release_info.dart' as _i7kd0wkp;
 import 'publish/release_tag.dart' as _inx8y8hg;
@@ -190,6 +191,7 @@ export 'publish/publication.dart';
 export 'publish/publish_refusal.dart';
 export 'publish/publish_refused_exception.dart';
 export 'publish/published_file.dart';
+export 'publish/published_part.dart';
 export 'publish/published_studyset.dart';
 export 'publish/release_info.dart';
 export 'publish/release_tag.dart';
@@ -284,6 +286,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iofgvwaa.PublishRefusal>,
           _is.getType<_itdn8966.PublishRefusedException>,
           _is.getType<_imlpm86k.PublishedFile>,
+          _is.getType<_ilmznim2.PublishedPart>,
           _is.getType<_irp51t0o.PublishedStudyset>,
           _is.getType<_i7kd0wkp.ReleaseInfo>,
           _is.getType<_inx8y8hg.ReleaseTag>,
@@ -363,6 +366,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iofgvwaa.PublishRefusal?>,
           _is.getType<_itdn8966.PublishRefusedException?>,
           _is.getType<_imlpm86k.PublishedFile?>,
+          _is.getType<_ilmznim2.PublishedPart?>,
           _is.getType<_irp51t0o.PublishedStudyset?>,
           _is.getType<_i7kd0wkp.ReleaseInfo?>,
           _is.getType<_inx8y8hg.ReleaseTag?>,
@@ -478,6 +482,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'PublishRefusal',
           'PublishRefusedException',
           'PublishedFile',
+          'PublishedPart',
           'PublishedStudyset',
           'ReleaseInfo',
           'ReleaseTag',
@@ -4127,6 +4132,219 @@ class Protocol extends _is.DatabaseSerializationManager
       managed: true,
     ),
     _isp.TableDefinition(
+      name: 'published_part',
+      dartName: 'PublishedPart',
+      schema: 'public',
+      module: 'halkyone_halkyon',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'publishedStudysetId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'authUserId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue',
+        ),
+        _isp.ColumnDefinition(
+          name: 'studysetId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue',
+        ),
+        _isp.ColumnDefinition(
+          name: 'actorId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue',
+        ),
+        _isp.ColumnDefinition(
+          name: 'name',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'parentStudysetId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: true,
+          dartType: 'UuidValue?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'position',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+          columnDefault: '\'\'',
+        ),
+        _isp.ColumnDefinition(
+          name: 'title',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+          columnDefault: '\'\'',
+        ),
+        _isp.ColumnDefinition(
+          name: 'secondaryTitle',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'description',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'license',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'studysetCount',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+          columnDefault: '0',
+        ),
+        _isp.ColumnDefinition(
+          name: 'cardCount',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+          columnDefault: '0',
+        ),
+        _isp.ColumnDefinition(
+          name: 'noteCount',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+          columnDefault: '0',
+        ),
+        _isp.ColumnDefinition(
+          name: 'pathCount',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+          columnDefault: '0',
+        ),
+        _isp.ColumnDefinition(
+          name: 'pdfCount',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+          columnDefault: '0',
+        ),
+        _isp.ColumnDefinition(
+          name: 'digest',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'firstVersion',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'changedVersion',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'goneVersion',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: true,
+          dartType: 'int?',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'published_part_fk_0',
+          columns: ['publishedStudysetId'],
+          referenceTable: 'published_studyset',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'published_part_name_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'name',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'published_part_actor_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'actorId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'published_part_studyset_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'authUserId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'studysetId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'published_part_published_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'publishedStudysetId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
       name: 'published_studyset',
       dartName: 'PublishedStudyset',
       schema: 'public',
@@ -5006,6 +5224,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _imlpm86k.PublishedFile) {
       return _imlpm86k.PublishedFile.fromJson(data) as T;
     }
+    if (t == _ilmznim2.PublishedPart) {
+      return _ilmznim2.PublishedPart.fromJson(data) as T;
+    }
     if (t == _irp51t0o.PublishedStudyset) {
       return _irp51t0o.PublishedStudyset.fromJson(data) as T;
     }
@@ -5304,6 +5525,10 @@ class Protocol extends _is.DatabaseSerializationManager
       return (data != null ? _imlpm86k.PublishedFile.fromJson(data) : null)
           as T;
     }
+    if (t == _is.getType<_ilmznim2.PublishedPart?>()) {
+      return (data != null ? _ilmznim2.PublishedPart.fromJson(data) : null)
+          as T;
+    }
     if (t == _is.getType<_irp51t0o.PublishedStudyset?>()) {
       return (data != null ? _irp51t0o.PublishedStudyset.fromJson(data) : null)
           as T;
@@ -5582,6 +5807,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _iofgvwaa.PublishRefusal => 'PublishRefusal',
       _itdn8966.PublishRefusedException => 'PublishRefusedException',
       _imlpm86k.PublishedFile => 'PublishedFile',
+      _ilmznim2.PublishedPart => 'PublishedPart',
       _irp51t0o.PublishedStudyset => 'PublishedStudyset',
       _i7kd0wkp.ReleaseInfo => 'ReleaseInfo',
       _inx8y8hg.ReleaseTag => 'ReleaseTag',
@@ -5746,6 +5972,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'PublishRefusedException';
       case _imlpm86k.PublishedFile():
         return 'PublishedFile';
+      case _ilmznim2.PublishedPart():
+        return 'PublishedPart';
       case _irp51t0o.PublishedStudyset():
         return 'PublishedStudyset';
       case _i7kd0wkp.ReleaseInfo():
@@ -6008,6 +6236,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName == 'PublishedFile') {
       return deserialize<_imlpm86k.PublishedFile>(data['data']);
     }
+    if (dataClassName == 'PublishedPart') {
+      return deserialize<_ilmznim2.PublishedPart>(data['data']);
+    }
     if (dataClassName == 'PublishedStudyset') {
       return deserialize<_irp51t0o.PublishedStudyset>(data['data']);
     }
@@ -6186,6 +6417,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return _imed3x5d.ContentKey.t;
       case _imlpm86k.PublishedFile:
         return _imlpm86k.PublishedFile.t;
+      case _ilmznim2.PublishedPart:
+        return _ilmznim2.PublishedPart.t;
       case _irp51t0o.PublishedStudyset:
         return _irp51t0o.PublishedStudyset.t;
       case _inx8y8hg.ReleaseTag:

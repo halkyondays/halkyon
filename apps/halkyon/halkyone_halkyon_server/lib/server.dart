@@ -9,6 +9,7 @@ import 'package:halkyone_halkyon_server/src/generated/serverpod.dart';
 import 'package:halkyone_halkyon_server/src/grammar/grammar_checking.dart';
 import 'package:halkyone_halkyon_server/src/instance/jellyfin_suggestion.dart';
 import 'package:halkyone_halkyon_server/src/publish/published_files.dart';
+import 'package:halkyone_halkyon_server/src/publish/published_parts.dart';
 import 'package:halkyone_sync_server/halkyone_sync_server.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
 
@@ -84,6 +85,9 @@ Future<void> run(List<String> args) async {
   // The files of releases from before the index of published files
   // (Halkyon's ADR 0048, D8), read from their repositories once.
   unawaited(_indexPublishedFiles(pod));
+  // The addresses of the studysets published before each had one (ADR 0065,
+  // D5), likewise.
+  unawaited(_recordParts(pod));
 
   // The accounts nobody signs into any more, daily (decided 2026-09-30;
   // every anonymous account left since ADR 0020, D25). Scheduling always
@@ -171,6 +175,16 @@ Future<void> _indexPublishedFiles(Serverpod pod) async {
     await pod.withSession(indexPublishedFiles);
   } on Object catch (error) {
     stderr.writeln('Indexing the published files failed: $error');
+  }
+}
+
+/// Gives the studysets [recordPartsOfEarlierReleases] finds their addresses;
+/// a failure is reported here, and the next start tries again.
+Future<void> _recordParts(Serverpod pod) async {
+  try {
+    await pod.withSession(recordPartsOfEarlierReleases);
+  } on Object catch (error) {
+    stderr.writeln('Giving the published studysets addresses failed: $error');
   }
 }
 

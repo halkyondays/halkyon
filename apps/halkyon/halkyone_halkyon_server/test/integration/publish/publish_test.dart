@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_halkyon_server/src/asset/asset_endpoint.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
+import 'package:halkyone_halkyon_server/src/publish/published_parts.dart';
 import 'package:halkyone_halkyon_server/src/publish/release_repository.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
@@ -885,6 +886,178 @@ void main() {
         expect(await endpoints.publish.published(signedIn(alice)), isEmpty);
       });
 
+      group('The addresses of its studysets (ADR 0065, D5)', () {
+        /// The studysets of [person] with an address, by title.
+        Future<Map<String, PublishedPart>> parts(UuidValue person) async => {
+          for (final part in await PublishedPart.db.find(
+            session,
+            where: (t) => t.authUserId.equals(person),
+          ))
+            part.title: part,
+        };
+
+        /// Puts [studyset] inside [parent], or at the top, titled [title].
+        /// In SQL, as the sync engine stores a payload the server updates
+        /// as text (below, where a studyset is being deleted).
+        Future<void> move(
+          UuidValue studyset,
+          UuidValue? parent, {
+          String title = 'Kanji',
+        }) => session.db.unsafeExecute(
+          'UPDATE "studyset" SET "parentId" = @parent::uuid, '
+          '"payload" = convert_to(@payload, \'UTF8\') WHERE "id" = @id',
+          parameters: QueryParameters.named({
+            'id': studyset.uuid,
+            'parent': parent?.uuid,
+            'payload': jsonEncode({
+              'schemaVersion': 4,
+              'title': title,
+              'license': 'CC-BY-SA-4.0',
+            }),
+          }),
+        );
+
+        test('are given to each at its first release, and stay as it changes, '
+            'whatever it is called', () async {
+          await profile(alice, 'alice');
+          final content = await japanese(alice);
+          await publish(alice, content.root);
+
+          final first = await parts(alice);
+          expect(first.keys, unorderedEquals(['Japanese', 'Kanji']));
+          final (root, kanji) = (first['Japanese']!, first['Kanji']!);
+          expect(root.name, matches(r'^japanese-[a-z0-9]{4}$'));
+          expect(kanji.name, matches(r'^kanji-[a-z0-9]{4}$'));
+          expect(root.parentStudysetId, isNull);
+          expect(kanji.parentStudysetId, content.root);
+          expect((root.studysetCount, root.cardCount), (2, 2));
+          expect((kanji.studysetCount, kanji.cardCount), (1, 1));
+          expect(kanji.license, 'CC-BY-SA-4.0');
+
+          await revise(
+            alice,
+            content.word,
+            await revisionsOf(content.word),
+            '日本語',
+          );
+          await publish(alice, content.root);
+          final second = await parts(alice);
+          expect(second['Japanese']!.name, root.name);
+          expect(second['Japanese']!.actorId, root.actorId);
+          expect(second['Japanese']!.changedVersion, 2);
+          // Nothing in Kanji changed.
+          expect(second['Kanji']!.name, kanji.name);
+          expect(second['Kanji']!.changedVersion, 1);
+
+          await move(content.kanji, content.root, title: 'Characters');
+          await publish(alice, content.root);
+          final third = (await parts(alice))['Characters']!;
+          expect(third.name, kanji.name);
+          expect(third.changedVersion, 3);
+        });
+
+        test(
+          'stay with one taken out of its tree and published on its own',
+          () async {
+            await profile(alice, 'alice');
+            final content = await japanese(alice);
+            await publish(alice, content.root);
+            final before = (await parts(alice))['Kanji']!;
+
+            await move(content.kanji, null);
+            await publish(alice, content.root);
+            final gone = (await parts(alice))['Kanji']!;
+            expect(gone.name, before.name);
+            expect(gone.goneVersion, 2);
+
+            final own = await publish(alice, content.kanji, slug: 'characters');
+            final after = (await parts(alice))['Kanji']!;
+            expect((after.name, after.actorId), (before.name, before.actorId));
+            expect(after.parentStudysetId, isNull);
+            expect(after.goneVersion, isNull);
+            expect(
+              (await PublishedStudyset.db.findById(
+                session,
+                after.publishedStudysetId,
+              ))!.publicId,
+              own.publicId,
+            );
+          },
+        );
+
+        test("are never had by naming another's studyset", () async {
+          await profile(alice, 'alice');
+          final content = await japanese(alice);
+          await publish(alice, content.root);
+          final hers = (await parts(alice))['Kanji']!;
+
+          final bobs = await PublishedStudyset.db.insertRow(
+            session,
+            PublishedStudyset(
+              publicId: const Uuid().v4obj(),
+              studysetId: content.kanji,
+              authUserId: bob,
+              slug: 'kanji',
+              createdAt: DateTime.utc(2026),
+            ),
+          );
+          await session.db.transaction(
+            (transaction) => recordParts(
+              session,
+              published: bobs,
+              version: 1,
+              parts: partsOf({
+                'studyset.json': jsonEncode({
+                  'id': content.kanji.uuid,
+                  'payload': {'title': 'Kanji'},
+                }),
+              }),
+              description: null,
+              transaction: transaction,
+            ),
+          );
+
+          final his = (await parts(bob))['Kanji']!;
+          expect(his.name, isNot(hers.name));
+          expect(his.actorId, isNot(hers.actorId));
+          expect((await parts(alice))['Kanji']!.toJson(), hers.toJson());
+        });
+
+        test('are given to those published before there were any, once, and '
+            'none is told from one given since', () async {
+          await profile(alice, 'alice');
+          final content = await japanese(alice);
+          // A topic published on its own before, too.
+          await move(content.kanji, null);
+          await publish(alice, content.kanji, slug: 'kanji');
+          await move(content.kanji, content.root);
+          await publish(alice, content.root);
+          final given = await parts(alice);
+          await PublishedPart.db.deleteWhere(
+            session,
+            where: (t) => t.authUserId.equals(alice),
+          );
+
+          await recordPartsOfEarlierReleases(session);
+          final made = await parts(alice);
+          Map<String, dynamic> shown(PublishedPart part) => part.toJson()
+            ..remove('id')
+            ..remove('name')
+            ..remove('actorId')
+            ..remove('firstVersion')
+            ..remove('changedVersion');
+          expect(made.keys, unorderedEquals(['Japanese', 'Kanji']));
+          expect(shown(made['Japanese']!), shown(given['Japanese']!));
+          expect(shown(made['Kanji']!), shown(given['Kanji']!));
+
+          await recordPartsOfEarlierReleases(session);
+          expect(
+            {for (final part in (await parts(alice)).values) part.name},
+            {for (final part in made.values) part.name},
+          );
+        });
+      });
+
       test("another private studyset of the person's doesn't keep a readable "
           'one from being published', () async {
         await profile(alice, 'alice');
@@ -1493,6 +1666,7 @@ void main() {
 
         expect(await PublishedStudyset.db.count(session), 0);
         expect(await StudysetRelease.db.count(session), 0);
+        expect(await PublishedPart.db.count(session), 0);
         expect(
           repositoryOf(published.publicId).directory.existsSync(),
           isFalse,
