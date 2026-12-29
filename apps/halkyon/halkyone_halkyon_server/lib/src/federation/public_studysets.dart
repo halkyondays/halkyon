@@ -121,7 +121,7 @@ Future<PublicStudyset?> _public(
 
 /// Whether [person] has it switched on that they and their published
 /// studysets can be followed from other servers; never where the instance
-/// doesn't federate.
+/// doesn't federate, nor while an operator has them suspended.
 Future<bool> federates(
   Session session,
   UuidValue person, {
@@ -135,6 +135,13 @@ Future<bool> federates(
           where: (t) => t.authUserId.equals(person) & t.pausedAt.equals(null),
           transaction: transaction,
         ) >
+        0 &&
+    // SELECT count(*) FROM "waiting_account" WHERE "authUserId" = $1
+    await WaitingAccount.db.count(
+          session,
+          where: (t) => t.authUserId.equals(person),
+          transaction: transaction,
+        ) ==
         0;
 
 /// The text of [description] (rich text, as its JSON) without its

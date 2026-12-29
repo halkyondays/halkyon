@@ -49,7 +49,13 @@ void main() {
             ),
             body: const Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [InstanceOperatorCard(below: 12), Text('Next card')],
+              children: [
+                InstanceOperatorCard(
+                  below: 12,
+                  more: [Text("The app's own")],
+                ),
+                Text('Next card'),
+              ],
             ),
           ),
         ),
@@ -66,6 +72,7 @@ void main() {
     expect(find.text('This instance'), findsOneWidget);
     expect(find.text('Accounts and operators'), findsOneWidget);
     expect(find.text('2 accounts wait for approval'), findsOneWidget);
+    expect(find.text("The app's own"), findsOneWidget);
     expect(find.widgetWithText(CountBadge, '2'), findsOneWidget);
     expect(find.widgetWithText(Badge, '2'), findsOneWidget);
     expect(
@@ -107,6 +114,7 @@ void main() {
     await show(tester);
 
     expect(find.text('This instance'), findsNothing);
+    expect(find.text("The app's own"), findsNothing);
     expect(find.byType(Badge), findsNothing);
     expect(tester.getTopLeft(find.text('Next card')).dy, kToolbarHeight);
   });

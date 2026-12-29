@@ -12,6 +12,7 @@ import 'package:halkyone_halkyon_flutter/src/feature/assistant/widget/assistant_
 import 'package:halkyone_halkyon_flutter/src/feature/dictionary/widget/device_dictionary_widgets.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/export/widget/export_library.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/federation/bloc/federation_bloc.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/federation/widget/fediverse_operator_screen.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/federation/widget/fediverse_switch.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/jellyfin/widget/jellyfin_settings_card.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pomodoro/widget/pomodoro_profiles_sheet.dart';
@@ -65,7 +66,10 @@ class const SettingsScreen({super.key}) extends StatelessWidget {
                   // For whoever operates the instance alone (ADR 0021,
                   // D34): what the cogs' count leads to, so it comes first
                   // after the Sync card their dot leads to.
-                  const InstanceOperatorCard(below: 12),
+                  const InstanceOperatorCard(
+                    below: 12,
+                    more: [FediverseOperatorTile()],
+                  ),
                   const DeviceSettingsCard(),
                   const SizedBox(height: 12),
                   const CitationSettingsCard(),

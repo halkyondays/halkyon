@@ -32,6 +32,12 @@ import 'package:halkyone_halkyon_client/src/protocol/explore/explore_entry.dart'
     as _ixtbgulh;
 import 'package:halkyone_halkyon_client/src/protocol/explore/published_file_match.dart'
     as _iykn60do;
+import 'package:halkyone_halkyon_client/src/protocol/federation/federation_report_view.dart'
+    as _iumk9owd;
+import 'package:halkyone_halkyon_client/src/protocol/federation/fediverse_block.dart'
+    as _ijknxafg;
+import 'package:halkyone_halkyon_client/src/protocol/federation/fediverse_follower.dart'
+    as _ilij59lj;
 import 'package:halkyone_halkyon_client/src/protocol/feedback/feedback_view.dart'
     as _iu9rhxob;
 import 'package:halkyone_halkyon_client/src/protocol/publish/release_info.dart'
@@ -82,6 +88,11 @@ import 'explore/release_content.dart' as _ievpeb4f;
 import 'explore/release_item.dart' as _iaswq7ap;
 import 'explore/release_part.dart' as _i0tkr6he;
 import 'federation/federation_choice.dart' as _iyirvfl2;
+import 'federation/federation_overview.dart' as _i6kenmg5;
+import 'federation/federation_report_view.dart' as _izwazwzt;
+import 'federation/fediverse_block.dart' as _ibtt7rsu;
+import 'federation/fediverse_follower.dart' as _ift2aa12;
+import 'federation/reported_studyset.dart' as _iqzt3358;
 import 'feedback/feedback_decision.dart' as _idsmz0xa;
 import 'feedback/feedback_message.dart' as _iqqrr7at;
 import 'feedback/feedback_message_view.dart' as _inlv2ksv;
@@ -152,6 +163,11 @@ export 'explore/release_content.dart';
 export 'explore/release_item.dart';
 export 'explore/release_part.dart';
 export 'federation/federation_choice.dart';
+export 'federation/federation_overview.dart';
+export 'federation/federation_report_view.dart';
+export 'federation/fediverse_block.dart';
+export 'federation/fediverse_follower.dart';
+export 'federation/reported_studyset.dart';
 export 'feedback/feedback_decision.dart';
 export 'feedback/feedback_message.dart';
 export 'feedback/feedback_message_view.dart';
@@ -238,6 +254,11 @@ class Protocol extends _isd.DatabaseSerializationManager
           _isc.getType<_iaswq7ap.ReleaseItem>,
           _isc.getType<_i0tkr6he.ReleasePart>,
           _isc.getType<_iyirvfl2.FederationChoice>,
+          _isc.getType<_i6kenmg5.FederationOverview>,
+          _isc.getType<_izwazwzt.FederationReportView>,
+          _isc.getType<_ibtt7rsu.FediverseBlock>,
+          _isc.getType<_ift2aa12.FediverseFollower>,
+          _isc.getType<_iqzt3358.ReportedStudyset>,
           _isc.getType<_idsmz0xa.FeedbackDecision>,
           _isc.getType<_iqqrr7at.FeedbackMessage>,
           _isc.getType<_inlv2ksv.FeedbackMessageView>,
@@ -308,6 +329,11 @@ class Protocol extends _isd.DatabaseSerializationManager
           _isc.getType<_iaswq7ap.ReleaseItem?>,
           _isc.getType<_i0tkr6he.ReleasePart?>,
           _isc.getType<_iyirvfl2.FederationChoice?>,
+          _isc.getType<_i6kenmg5.FederationOverview?>,
+          _isc.getType<_izwazwzt.FederationReportView?>,
+          _isc.getType<_ibtt7rsu.FediverseBlock?>,
+          _isc.getType<_ift2aa12.FediverseFollower?>,
+          _isc.getType<_iqzt3358.ReportedStudyset?>,
           _isc.getType<_idsmz0xa.FeedbackDecision?>,
           _isc.getType<_iqqrr7at.FeedbackMessage?>,
           _isc.getType<_inlv2ksv.FeedbackMessageView?>,
@@ -346,6 +372,7 @@ class Protocol extends _isd.DatabaseSerializationManager
           _isc.getType<List<_ii4hopsr.DictionaryCredit>>,
           _isc.getType<List<_ifltqotq.DiscussionPostView>>,
           _isc.getType<List<_iaswq7ap.ReleaseItem>>,
+          _isc.getType<List<_iqzt3358.ReportedStudyset>>,
           _isc.getType<List<_inlv2ksv.FeedbackMessageView>>,
           _isc.getType<List<_ic4rezvx.GrammarMatch>>,
           _isc.getType<List<String>?>,
@@ -364,6 +391,9 @@ class Protocol extends _isd.DatabaseSerializationManager
           _isc.getType<List<_isc.UuidValue>>,
           _isc.getType<List<_iw7ebm5j.ReleaseInfo>>,
           _isc.getType<List<_icfsdxz3.CopyReport>>,
+          _isc.getType<List<_ilij59lj.FediverseFollower>>,
+          _isc.getType<List<_ijknxafg.FediverseBlock>>,
+          _isc.getType<List<_iumk9owd.FederationReportView>>,
           _isc.getType<List<_iu9rhxob.FeedbackView>>,
           _isc.getType<Map<String, String>?>,
           _isc.getType<List<_isc.UuidValue>?>,
@@ -414,6 +444,11 @@ class Protocol extends _isd.DatabaseSerializationManager
           'ReleaseItem',
           'ReleasePart',
           'FederationChoice',
+          'FederationOverview',
+          'FederationReportView',
+          'FediverseBlock',
+          'FediverseFollower',
+          'ReportedStudyset',
           'FeedbackDecision',
           'FeedbackMessage',
           'FeedbackMessageView',
@@ -3575,6 +3610,21 @@ class Protocol extends _isd.DatabaseSerializationManager
     if (t == _iyirvfl2.FederationChoice) {
       return _iyirvfl2.FederationChoice.fromJson(data) as T;
     }
+    if (t == _i6kenmg5.FederationOverview) {
+      return _i6kenmg5.FederationOverview.fromJson(data) as T;
+    }
+    if (t == _izwazwzt.FederationReportView) {
+      return _izwazwzt.FederationReportView.fromJson(data) as T;
+    }
+    if (t == _ibtt7rsu.FediverseBlock) {
+      return _ibtt7rsu.FediverseBlock.fromJson(data) as T;
+    }
+    if (t == _ift2aa12.FediverseFollower) {
+      return _ift2aa12.FediverseFollower.fromJson(data) as T;
+    }
+    if (t == _iqzt3358.ReportedStudyset) {
+      return _iqzt3358.ReportedStudyset.fromJson(data) as T;
+    }
     if (t == _idsmz0xa.FeedbackDecision) {
       return _idsmz0xa.FeedbackDecision.fromJson(data) as T;
     }
@@ -3819,6 +3869,28 @@ class Protocol extends _isd.DatabaseSerializationManager
       return (data != null ? _iyirvfl2.FederationChoice.fromJson(data) : null)
           as T;
     }
+    if (t == _isc.getType<_i6kenmg5.FederationOverview?>()) {
+      return (data != null ? _i6kenmg5.FederationOverview.fromJson(data) : null)
+          as T;
+    }
+    if (t == _isc.getType<_izwazwzt.FederationReportView?>()) {
+      return (data != null
+              ? _izwazwzt.FederationReportView.fromJson(data)
+              : null)
+          as T;
+    }
+    if (t == _isc.getType<_ibtt7rsu.FediverseBlock?>()) {
+      return (data != null ? _ibtt7rsu.FediverseBlock.fromJson(data) : null)
+          as T;
+    }
+    if (t == _isc.getType<_ift2aa12.FediverseFollower?>()) {
+      return (data != null ? _ift2aa12.FediverseFollower.fromJson(data) : null)
+          as T;
+    }
+    if (t == _isc.getType<_iqzt3358.ReportedStudyset?>()) {
+      return (data != null ? _iqzt3358.ReportedStudyset.fromJson(data) : null)
+          as T;
+    }
     if (t == _isc.getType<_idsmz0xa.FeedbackDecision?>()) {
       return (data != null ? _idsmz0xa.FeedbackDecision.fromJson(data) : null)
           as T;
@@ -3968,6 +4040,12 @@ class Protocol extends _isd.DatabaseSerializationManager
               .toList()
           as T;
     }
+    if (t == List<_iqzt3358.ReportedStudyset>) {
+      return (data as List)
+              .map((e) => deserialize<_iqzt3358.ReportedStudyset>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_inlv2ksv.FeedbackMessageView>) {
       return (data as List)
               .map((e) => deserialize<_inlv2ksv.FeedbackMessageView>(e))
@@ -4072,6 +4150,24 @@ class Protocol extends _isd.DatabaseSerializationManager
               .toList()
           as T;
     }
+    if (t == List<_ilij59lj.FediverseFollower>) {
+      return (data as List)
+              .map((e) => deserialize<_ilij59lj.FediverseFollower>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_ijknxafg.FediverseBlock>) {
+      return (data as List)
+              .map((e) => deserialize<_ijknxafg.FediverseBlock>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_iumk9owd.FederationReportView>) {
+      return (data as List)
+              .map((e) => deserialize<_iumk9owd.FederationReportView>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_iu9rhxob.FeedbackView>) {
       return (data as List)
               .map((e) => deserialize<_iu9rhxob.FeedbackView>(e))
@@ -4153,6 +4249,11 @@ class Protocol extends _isd.DatabaseSerializationManager
       _iaswq7ap.ReleaseItem => 'ReleaseItem',
       _i0tkr6he.ReleasePart => 'ReleasePart',
       _iyirvfl2.FederationChoice => 'FederationChoice',
+      _i6kenmg5.FederationOverview => 'FederationOverview',
+      _izwazwzt.FederationReportView => 'FederationReportView',
+      _ibtt7rsu.FediverseBlock => 'FediverseBlock',
+      _ift2aa12.FediverseFollower => 'FediverseFollower',
+      _iqzt3358.ReportedStudyset => 'ReportedStudyset',
       _idsmz0xa.FeedbackDecision => 'FeedbackDecision',
       _iqqrr7at.FeedbackMessage => 'FeedbackMessage',
       _inlv2ksv.FeedbackMessageView => 'FeedbackMessageView',
@@ -4277,6 +4378,16 @@ class Protocol extends _isd.DatabaseSerializationManager
         return 'ReleasePart';
       case _iyirvfl2.FederationChoice():
         return 'FederationChoice';
+      case _i6kenmg5.FederationOverview():
+        return 'FederationOverview';
+      case _izwazwzt.FederationReportView():
+        return 'FederationReportView';
+      case _ibtt7rsu.FediverseBlock():
+        return 'FediverseBlock';
+      case _ift2aa12.FediverseFollower():
+        return 'FediverseFollower';
+      case _iqzt3358.ReportedStudyset():
+        return 'ReportedStudyset';
       case _idsmz0xa.FeedbackDecision():
         return 'FeedbackDecision';
       case _iqqrr7at.FeedbackMessage():
@@ -4491,6 +4602,21 @@ class Protocol extends _isd.DatabaseSerializationManager
     }
     if (dataClassName == 'FederationChoice') {
       return deserialize<_iyirvfl2.FederationChoice>(data['data']);
+    }
+    if (dataClassName == 'FederationOverview') {
+      return deserialize<_i6kenmg5.FederationOverview>(data['data']);
+    }
+    if (dataClassName == 'FederationReportView') {
+      return deserialize<_izwazwzt.FederationReportView>(data['data']);
+    }
+    if (dataClassName == 'FediverseBlock') {
+      return deserialize<_ibtt7rsu.FediverseBlock>(data['data']);
+    }
+    if (dataClassName == 'FediverseFollower') {
+      return deserialize<_ift2aa12.FediverseFollower>(data['data']);
+    }
+    if (dataClassName == 'ReportedStudyset') {
+      return deserialize<_iqzt3358.ReportedStudyset>(data['data']);
     }
     if (dataClassName == 'FeedbackDecision') {
       return deserialize<_idsmz0xa.FeedbackDecision>(data['data']);

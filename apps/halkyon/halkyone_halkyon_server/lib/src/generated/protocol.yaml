@@ -46,6 +46,18 @@ learningCount:
 federation:
   - choice:
   - choose:
+  - followers:
+  - removeFollower:
+  - block:
+  - unblock:
+  - blocked:
+federationOperator:
+  - overview:
+  - reports:
+  - settle:
+  - blockedServers:
+  - blockServer:
+  - unblockServer:
 feedback:
   - threadsOf:
   - threadsInSpace:

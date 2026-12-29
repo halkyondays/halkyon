@@ -36,6 +36,7 @@ import '../discussion/discussion_endpoint.dart' as _ienplr78;
 import '../explore/explore_endpoint.dart' as _i897jtwc;
 import '../explore/learning_count_endpoint.dart' as _is6pj3q5;
 import '../federation/federation_endpoint.dart' as _ihnvbhu3;
+import '../federation/federation_operator_endpoint.dart' as _i6odpy9q;
 import '../feedback/feedback_endpoint.dart' as _i3n4p88h;
 import '../grammar/grammar_endpoint.dart' as _icdgmtmg;
 import '../instance/instance_endpoint.dart' as _i3g8bfc2;
@@ -107,6 +108,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'federation',
+          null,
+        ),
+      'federationOperator': _i6odpy9q.FederationOperatorEndpoint()
+        ..initialize(
+          server,
+          'federationOperator',
           null,
         ),
       'feedback': _i3n4p88h.FeedbackEndpoint()
@@ -1123,6 +1130,211 @@ class Endpoints extends _is.EndpointDispatch {
                       .choose(
                         session,
                         params['isOn'],
+                      ),
+        ),
+        'followers': _is.MethodConnector(
+          name: 'followers',
+          params: {
+            'after': _is.ParameterDescription(
+              name: 'after',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['federation'] as _ihnvbhu3.FederationEndpoint)
+                      .followers(
+                        session,
+                        after: params['after'],
+                      ),
+        ),
+        'removeFollower': _is.MethodConnector(
+          name: 'removeFollower',
+          params: {
+            'remote': _is.ParameterDescription(
+              name: 'remote',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['federation'] as _ihnvbhu3.FederationEndpoint)
+                      .removeFollower(
+                        session,
+                        params['remote'],
+                      ),
+        ),
+        'block': _is.MethodConnector(
+          name: 'block',
+          params: {
+            'remote': _is.ParameterDescription(
+              name: 'remote',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['federation'] as _ihnvbhu3.FederationEndpoint)
+                      .block(
+                        session,
+                        params['remote'],
+                      ),
+        ),
+        'unblock': _is.MethodConnector(
+          name: 'unblock',
+          params: {
+            'remote': _is.ParameterDescription(
+              name: 'remote',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['federation'] as _ihnvbhu3.FederationEndpoint)
+                      .unblock(
+                        session,
+                        params['remote'],
+                      ),
+        ),
+        'blocked': _is.MethodConnector(
+          name: 'blocked',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['federation'] as _ihnvbhu3.FederationEndpoint)
+                      .blocked(session),
+        ),
+      },
+    );
+    connectors['federationOperator'] = _is.EndpointConnector(
+      name: 'federationOperator',
+      endpoint: endpoints['federationOperator']!,
+      methodConnectors: {
+        'overview': _is.MethodConnector(
+          name: 'overview',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['federationOperator']
+                          as _i6odpy9q.FederationOperatorEndpoint)
+                      .overview(session),
+        ),
+        'reports': _is.MethodConnector(
+          name: 'reports',
+          params: {
+            'offset': _is.ParameterDescription(
+              name: 'offset',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['federationOperator']
+                          as _i6odpy9q.FederationOperatorEndpoint)
+                      .reports(
+                        session,
+                        offset: params['offset'],
+                      ),
+        ),
+        'settle': _is.MethodConnector(
+          name: 'settle',
+          params: {
+            'id': _is.ParameterDescription(
+              name: 'id',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['federationOperator']
+                          as _i6odpy9q.FederationOperatorEndpoint)
+                      .settle(
+                        session,
+                        id: params['id'],
+                      ),
+        ),
+        'blockedServers': _is.MethodConnector(
+          name: 'blockedServers',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['federationOperator']
+                          as _i6odpy9q.FederationOperatorEndpoint)
+                      .blockedServers(session),
+        ),
+        'blockServer': _is.MethodConnector(
+          name: 'blockServer',
+          params: {
+            'server': _is.ParameterDescription(
+              name: 'server',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['federationOperator']
+                          as _i6odpy9q.FederationOperatorEndpoint)
+                      .blockServer(
+                        session,
+                        params['server'],
+                      ),
+        ),
+        'unblockServer': _is.MethodConnector(
+          name: 'unblockServer',
+          params: {
+            'server': _is.ParameterDescription(
+              name: 'server',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['federationOperator']
+                          as _i6odpy9q.FederationOperatorEndpoint)
+                      .unblockServer(
+                        session,
+                        params['server'],
                       ),
         ),
       },

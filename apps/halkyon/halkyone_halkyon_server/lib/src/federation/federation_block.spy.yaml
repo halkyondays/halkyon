@@ -1,0 +1,20 @@
+### Somebody on another server a person keeps from following them and their
+### studysets (ADR 0050). Kept while federation is off, and until they
+### unblock them. Server only.
+class: FederationBlock
+serverOnly: true
+table: federation_block
+fields:
+  ### Who blocked them: the AuthUser's id.
+  authUserId: UuidValue
+  ### The address other servers know them by.
+  remote: String
+  ### What people know them by (`@bob@mastodon.example`), as it was then: this
+  ### server forgets who follows nobody here.
+  name: String
+  ### When, in UTC.
+  createdAt: DateTime
+indexes:
+  federation_block_pair_idx:
+    fields: authUserId, remote
+    unique: true

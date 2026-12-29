@@ -105,7 +105,11 @@ Future<ReleaseNote?> releaseNoteAt(
   );
   if (releases.lastOrNull?.version != version ||
       author == null ||
-      author.pausedAt != null ||
+      !await federates(
+        session,
+        published.authUserId,
+        transaction: transaction,
+      ) ||
       published.withdrawnAt != null ||
       root == null) {
     return null;

@@ -1,0 +1,9 @@
+### What the operator's row for the fediverse says.
+class: FederationOverview
+fields:
+  ### Whether the instance federates (`FEDERATION`).
+  federates: bool
+  ### How many reports wait for an operator.
+  reports: int
+  ### How many servers are blocked.
+  blockedServers: int

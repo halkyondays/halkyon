@@ -86,7 +86,9 @@ const PrivacyPagePoint _federationPoint = (
       'your releases, keep copies the instance has no hold on, and are asked '
       'to delete them when you delete your account. Of people elsewhere who '
       'follow somebody here, the instance keeps their public profile and whom '
-      'they follow.',
+      'they follow. It also keeps whom you block there, until you unblock '
+      'them, and what other services report about you to its operators, until '
+      'they have dealt with it.',
   german:
       'Solange „Im Fediverse sichtbar“ an ist, sehen alle dein Profil und die '
       'Seiten deiner veröffentlichten Lernsets (Titel, Beschreibung, Lizenz '
@@ -96,7 +98,9 @@ const PrivacyPagePoint _federationPoint = (
       'die die Instanz nicht verfügt, und werden gebeten, sie zu löschen, wenn '
       'du dein Konto löschst. Von Personen anderswo, die jemandem hier '
       'folgen, bewahrt die Instanz ihr öffentliches Profil auf und wem sie '
-      'folgen.',
+      'folgen. Sie bewahrt auch auf, wen du dort blockierst, bis du sie '
+      'freigibst, und was andere Dienste ihren Admins über dich melden, bis '
+      'diese es erledigt haben.',
 );
 
 /// What the instance's privacy page says of Learn's data (ADR 0019, point 4,

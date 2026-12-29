@@ -6598,6 +6598,117 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fediverseFailed => 'Couldn\'t reach your instance. Try again.';
 
   @override
+  String get fediverseFollowers => 'Followers';
+
+  @override
+  String get fediverseNoFollowers =>
+      'Nobody follows you or your studysets yet.';
+
+  @override
+  String fediverseFollows(String what) {
+    return 'Follows $what';
+  }
+
+  @override
+  String get fediverseFollowsYou => 'you';
+
+  @override
+  String get fediverseRemove => 'Remove';
+
+  @override
+  String fediverseRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get fediverseRemoveMessage =>
+      'They no longer follow you or your studysets. They can follow you again, unless you block them.';
+
+  @override
+  String get fediverseBlock => 'Block';
+
+  @override
+  String fediverseBlockTitle(String name) {
+    return 'Block $name?';
+  }
+
+  @override
+  String get fediverseBlockMessage =>
+      'They no longer follow you or your studysets, and can\'t follow you again. They can still see what everyone can see.';
+
+  @override
+  String fediverseBlockNamed(String name) {
+    return 'Block $name';
+  }
+
+  @override
+  String get fediverseBlocked => 'Blocked';
+
+  @override
+  String get fediverseUnblock => 'Unblock';
+
+  @override
+  String get fediverseOperator => 'Fediverse';
+
+  @override
+  String get fediverseReports => 'Reports';
+
+  @override
+  String fediverseReportsWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reports from other servers',
+      one: '1 report from another server',
+      zero: 'No reports from other servers',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fediverseNoReports => 'No reports from other servers.';
+
+  @override
+  String fediverseReportFrom(String server, String date) {
+    return 'Reported by $server on $date';
+  }
+
+  @override
+  String get fediverseReportNoReason => 'No reason given.';
+
+  @override
+  String get fediverseReportSettle => 'Done';
+
+  @override
+  String get fediverseReportSuspend => 'Suspend account';
+
+  @override
+  String fediverseSuspended(String handle) {
+    return '$handle is suspended.';
+  }
+
+  @override
+  String get fediverseServers => 'Blocked servers';
+
+  @override
+  String get fediverseServer => 'Server';
+
+  @override
+  String get fediverseNoServersBlocked => 'No servers are blocked.';
+
+  @override
+  String get fediverseServerBlockMessage =>
+      'This instance no longer takes anything from this server or sends anything to it. Its people no longer follow anyone here, and its reports are deleted. If you unblock it later, they have to follow again.';
+
+  @override
+  String fediverseServerBlocked(String server) {
+    return '$server is blocked.';
+  }
+
+  @override
+  String get fediverseNoServer => 'That isn\'t another server\'s address.';
+
+  @override
   String exploreLearners(int count) {
     return '$count+ learn this here';
   }

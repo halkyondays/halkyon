@@ -1,0 +1,16 @@
+### What another server reported of somebody here, as an operator reads it.
+class: FederationReportView
+fields:
+  id: int
+  ### When it came, in UTC.
+  receivedAt: DateTime
+  ### The server it came from.
+  host: String
+  ### Why, as plain text, in the words of whoever reported it.
+  text: String
+  ### Who is reported, by their account and their handle.
+  account: UuidValue
+  handle: String?
+  ### Which of their studysets, and which releases of them; empty where only
+  ### they themselves are.
+  about: List<ReportedStudyset>

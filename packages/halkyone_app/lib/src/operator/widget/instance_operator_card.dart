@@ -8,9 +8,13 @@ import 'package:material_ui/material_ui.dart';
 
 /// "This instance" for whoever operates it (Halkyon's ADR 0021, D34),
 /// as tiles for an app's own list: its title, and how many accounts wait,
-/// which leads to [InstanceOperatorScreen]; nothing for anyone else.
-/// [OperatingCubit] above it says.
-class const InstanceOperatorTiles({super.key}) extends StatelessWidget {
+/// which leads to [InstanceOperatorScreen], then [more], what the app has
+/// for them beyond accounts; nothing for anyone else. [OperatingCubit] above
+/// it says.
+class const InstanceOperatorTiles({
+  final List<Widget> more = const [],
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final waiting = context.watch<OperatingCubit>().state;
@@ -35,6 +39,7 @@ class const InstanceOperatorTiles({super.key}) extends StatelessWidget {
           trailing: waiting > 0 ? CountBadge(count: waiting) : null,
           onTap: () => showInstanceOperatorScreen(context),
         ),
+        ...more,
       ],
     );
   }
@@ -43,8 +48,11 @@ class const InstanceOperatorTiles({super.key}) extends StatelessWidget {
 /// [InstanceOperatorTiles] in a card of an app's settings, with [below] of
 /// space after it; nothing at all for anyone who doesn't operate the
 /// instance.
-class const InstanceOperatorCard({final double below = 0, super.key})
-    extends StatelessWidget {
+class const InstanceOperatorCard({
+  final double below = 0,
+  final List<Widget> more = const [],
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (context.watch<OperatingCubit>().state == null) {
@@ -52,9 +60,9 @@ class const InstanceOperatorCard({final double below = 0, super.key})
     }
     return Padding(
       padding: EdgeInsets.only(bottom: below),
-      child: const SectionCard(
-        padding: EdgeInsets.symmetric(vertical: 8),
-        child: InstanceOperatorTiles(),
+      child: SectionCard(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: InstanceOperatorTiles(more: more),
       ),
     );
   }

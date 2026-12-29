@@ -13,8 +13,10 @@ import 'package:halkyone_federation_server/halkyone_federation_server.dart'
         ActivityPubFollowing,
         ActivityPubReceived,
         ActivityPubRemoteActor,
+        FederationBlockedDomain,
         FederationIdentity;
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
+import 'package:halkyone_halkyon_server/src/federation/federation_operator_endpoint.dart';
 import 'package:halkyone_halkyon_server/src/federation/halkyon_federation.dart';
 import 'package:halkyone_halkyon_server/src/federation/studyset_page.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart' hide Note;
@@ -32,13 +34,13 @@ import '../test_tools/serverpod_test_tools.dart';
 final class _Bob extends LocalActors<String> {
   @override
   Future<LocalActor?> byIdentifier(String context, String identifier) async =>
-      identifier == 'bob'
-      ? const LocalActor(identifier: 'bob', username: 'bob')
+      const {'bob', 'cem'}.contains(identifier)
+      ? LocalActor(identifier: identifier, username: identifier)
       : null;
 
   @override
   Future<String?> identifierOf(String context, String username) async =>
-      username == 'bob' ? 'bob' : null;
+      const {'bob', 'cem'}.contains(username) ? username : null;
 }
 
 ByteData _json(Map<String, Object?> json) =>
@@ -53,6 +55,7 @@ void main() {
       late TestNetwork network;
       late FederationServer<FederationContext> halkyon;
       late FederationServer<String> mastodon;
+      late MemoryFederationStore<String> mastodons;
       late List<ReceivedActivity> heard;
       late UuidValue ada;
 
@@ -91,7 +94,7 @@ void main() {
         heard = [];
         mastodon = FederationServer<String>(
           origin: Uri.parse('https://mastodon.example'),
-          store: MemoryFederationStore(),
+          store: mastodons = MemoryFederationStore(),
           actors: _Bob(),
           transport: network,
           software: Software(name: 'mastodon', version: '4.5'),
@@ -123,6 +126,7 @@ void main() {
             ActivityPubFollowing.t,
             ActivityPubReceived.t,
             ActivityPubRemoteActor.t,
+            FederationBlockedDomain.t,
             FederationIdentity.t,
           ].map((table) => '"${table.tableName}"').join(', ')}',
         );
@@ -139,6 +143,16 @@ void main() {
           anonymous ? const {} : {identified},
         ),
       );
+
+      Future<UuidValue> newPerson(String handle) async {
+        final person = (await AuthServices.instance.authUsers.create(
+          session,
+          scopes: {identified},
+        )).id;
+        people.add(person);
+        await saveProfile(session, person, handle: handle, displayName: handle);
+        return person;
+      }
 
       Future<UuidValue> studyset(
         String title, {
@@ -257,6 +271,53 @@ void main() {
           return null;
         }
       }
+
+      TestSessionBuilder operator() => sessionBuilder.copyWith(
+        authentication: AuthenticationOverride.authenticationInfo(
+          const Uuid().v4(),
+          {identified, instanceOperator},
+        ),
+      );
+
+      /// Whether [who] on Mastodon follows [actor], having asked anew.
+      Future<bool> mayFollow(Uri actor, {String who = 'bob'}) async {
+        await mastodon.follow('', who, actor);
+        await settle();
+        return (await mastodon.following('', who, actor))?.isAccepted ?? false;
+      }
+
+      var reports = 0;
+
+      /// Has Mastodon report [objects], signed by bob there.
+      Future<int> report(List<Uri> objects, {String text = ''}) async {
+        final keys = (await mastodons.identity('', 'bob'))!.keys!;
+        final answer = await network.send(
+          signRequest(
+            HttpMessage(
+              method: 'POST',
+              uri: halkyon.addresses.sharedInbox,
+              headers: const {'content-type': activityJson},
+              body: utf8.encode(
+                jsonEncode({
+                  'id': 'https://mastodon.example/reports/${reports++}',
+                  'type': 'Flag',
+                  'actor': '${mastodon.addresses.actor('bob')}',
+                  'object': [for (final object in objects) '$object'],
+                  'content': text,
+                }),
+              ),
+            ),
+            style: HttpSignatureStyle.cavage,
+            now: DateTime.now(),
+            keyId: mastodon.addresses.rsaKey('bob'),
+            key: RsaKeyPair.fromPem(keys.rsaPem),
+          ),
+        );
+        return answer.status;
+      }
+
+      Future<List<FederationReportView>> waiting() =>
+          endpoints.federationOperator.reports(operator(), offset: 0);
 
       Future<void> bobFollows(Uri actor) async {
         await mastodon.follow('', 'bob', actor);
@@ -513,6 +574,292 @@ void main() {
         expect(await mastodon.following('', 'bob', person), isNull);
       });
 
+      group('Followers', () {
+        late Uri person;
+        late Uri grammar;
+
+        setUp(() async {
+          await choose(isOn: true);
+          await publish((await japanese()).root);
+          person = (await find('@ada'))!.id;
+          grammar = actorOf((await parts())['Grammar']!);
+          await bobFollows(person);
+          await bobFollows(grammar);
+          expect(await mayFollow(grammar, who: 'cem'), isTrue);
+        });
+
+        Future<List<FediverseFollower>> followers({String? after}) =>
+            endpoints.federation.followers(signedIn(ada), after: after);
+
+        test('are listed for the person alone, once each, with what they '
+            'follow', () async {
+          final [bob, cem] = await followers();
+          expect(bob.name, '@bob@mastodon.example');
+          expect(bob.followsPerson, isTrue);
+          expect(bob.studysets, ['Grammar']);
+          expect(cem.followsPerson, isFalse);
+          expect(cem.studysets, ['Grammar']);
+          expect(
+            (await followers(after: bob.remote)).map((each) => each.name),
+            ['@cem@mastodon.example'],
+          );
+
+          final eve = await newPerson('eve');
+          expect(
+            await endpoints.federation.followers(signedIn(eve)),
+            isEmpty,
+          );
+        });
+
+        test('removed are told, and may ask again', () async {
+          final [bob, _] = await followers();
+          await endpoints.federation.removeFollower(signedIn(ada), bob.remote);
+          await settle();
+          expect(await mastodon.following('', 'bob', person), isNull);
+          expect(await mastodon.following('', 'bob', grammar), isNull);
+          expect((await followers()).single.name, '@cem@mastodon.example');
+          expect(await mayFollow(person), isTrue);
+        });
+
+        test('blocked follow nothing of theirs, now or later, until '
+            'unblocked', () async {
+          final [bob, _] = await followers();
+          await endpoints.federation.block(signedIn(ada), bob.remote);
+          await endpoints.federation.block(signedIn(ada), bob.remote);
+          await settle();
+          expect(await mastodon.following('', 'bob', person), isNull);
+          expect(await mayFollow(person), isFalse);
+          expect(await mayFollow(grammar), isFalse);
+          final later = await studyset('Chinese');
+          await card(later);
+          await publish(later, slug: 'chinese');
+          expect(
+            await mayFollow(actorOf((await parts())['Chinese']!)),
+            isFalse,
+          );
+          expect((await followers()).single.name, '@cem@mastodon.example');
+          expect(
+            (await endpoints.federation.blocked(signedIn(ada))).single.name,
+            '@bob@mastodon.example',
+          );
+
+          await endpoints.federation.unblock(signedIn(ada), bob.remote);
+          expect(await endpoints.federation.blocked(signedIn(ada)), isEmpty);
+          expect(await mayFollow(person), isTrue);
+        });
+
+        test("nobody else's are removed, blocked or unblocked", () async {
+          final eve = await newPerson('eve');
+          final [bob, cem] = await followers();
+          await endpoints.federation.block(signedIn(ada), cem.remote);
+          await endpoints.federation.removeFollower(signedIn(eve), bob.remote);
+          await endpoints.federation.block(signedIn(eve), bob.remote);
+          await endpoints.federation.unblock(signedIn(eve), cem.remote);
+          await settle();
+          expect((await followers()).single.name, bob.name);
+          expect(await mayFollow(person), isTrue);
+          expect(await mayFollow(person, who: 'cem'), isFalse);
+          expect(
+            (await endpoints.federation.blocked(signedIn(eve))).single.name,
+            bob.name,
+          );
+        });
+
+        test('nobody unknown is blocked', () async {
+          for (final remote in ['bob', 'https://mastodon.example/nobody']) {
+            await expectLater(
+              endpoints.federation.block(signedIn(ada), remote),
+              throwsA(isA<NotFoundException>()),
+            );
+          }
+        });
+
+        test('blocks and reports go with the person', () async {
+          final [bob, _] = await followers();
+          expect(await report([person]), 202);
+          await endpoints.federation.block(signedIn(ada), bob.remote);
+          await deletePerson(session, ada);
+          expect(await FederationBlock.db.count(session), 0);
+          expect(await FederationReport.db.count(session), 0);
+        });
+      });
+
+      group('Operators', () {
+        late Uri person;
+
+        setUp(() async {
+          await choose(isOn: true);
+          await publish((await japanese()).root);
+          person = (await find('@ada'))!.id;
+          await bobFollows(person);
+        });
+
+        test('read what other servers report, and settle it', () async {
+          final all = await parts();
+          final root = await PublishedStudyset.db.findFirstRow(session);
+          expect(
+            await report(
+              [
+                person,
+                actorOf(all['Grammar']!),
+                halkyon.addresses.object(
+                  'releases/${root!.publicId.uuid}/1',
+                ),
+                Uri.parse('https://elsewhere.example/notes/1'),
+              ],
+              text: ' <b>Spam</b> ',
+            ),
+            202,
+          );
+          final waits = (await waiting()).single;
+          expect(waits.host, 'mastodon.example');
+          expect(waits.text, '<b>Spam</b>');
+          expect(waits.account, ada);
+          expect(waits.handle, 'ada');
+          expect(
+            waits.about.map((each) => (each.title, each.version)),
+            [('Grammar', null), ('Japanese', 1)],
+          );
+          expect(waits.about.first.pageUrl, startsWith('https://halkyon.'));
+          final overview = await endpoints.federationOperator.overview(
+            operator(),
+          );
+          expect(overview.federates, isTrue);
+          expect(overview.reports, 1);
+
+          await choose(isOn: false);
+          expect((await waiting()).single.about.first.pageUrl, isNull);
+
+          await endpoints.federationOperator.settle(operator(), id: waits.id);
+          await endpoints.federationOperator.settle(operator(), id: waits.id);
+          expect(await waiting(), isEmpty);
+        });
+
+        test('are not told of what is not here, nor more than so much by one '
+            'server', () async {
+          expect(
+            await report([
+              halkyon.addresses.actor(const Uuid().v4()),
+              halkyon.addresses.actor('nobody'),
+              halkyon.addresses.object('releases/${const Uuid().v4()}/1'),
+              halkyon.addresses.object('releases/x/y'),
+            ]),
+            202,
+          );
+          expect(await waiting(), isEmpty);
+
+          await FederationReport.db.insert(session, [
+            for (var i = 0; i < 100; i++)
+              FederationReport(
+                receivedAt: DateTime.utc(2026),
+                host: 'mastodon.example',
+                text: '$i',
+                authUserId: ada,
+                studysets: const [],
+                releases: const [],
+              ),
+          ]);
+          expect(await report([person], text: 'One too many'), 202);
+          expect(await FederationReport.db.count(session), 100);
+          expect(await waiting(), hasLength(50));
+          expect(
+            (await endpoints.federationOperator.reports(
+              operator(),
+              offset: 50,
+            )).first.text,
+            '50',
+          );
+        });
+
+        test('block a server: its followers and reports go, and it is heard '
+            'no more, until unblocked', () async {
+          await report([person]);
+          expect(
+            await endpoints.federationOperator.blockServer(
+              operator(),
+              ' https://Mastodon.example/@bob ',
+            ),
+            'mastodon.example',
+          );
+          expect(
+            await endpoints.federationOperator.blockedServers(operator()),
+            ['mastodon.example'],
+          );
+          expect(await waiting(), isEmpty);
+          expect(await ActivityPubFollower.db.count(session), 0);
+          expect(await report([person]), 403);
+
+          await endpoints.federationOperator.unblockServer(
+            operator(),
+            'mastodon.example',
+          );
+          expect(await report([person]), 202);
+          expect(await mayFollow(person), isTrue);
+        });
+
+        test('block neither this instance nor what is no server', () async {
+          for (final name in [
+            'halkyon.example',
+            'example',
+            '',
+            'not a server',
+            halkyon.accountDomain,
+          ]) {
+            expect(
+              await endpoints.federationOperator.blockServer(operator(), name),
+              isNull,
+              reason: name,
+            );
+          }
+          expect(
+            await endpoints.federationOperator.blockedServers(operator()),
+            isEmpty,
+          );
+        });
+
+        test('suspending an account hide it and its studysets from other '
+            'servers and the web, until it is approved again', () async {
+          final all = await parts();
+          final name = all['Grammar']!.name;
+          // INSERT INTO "waiting_account" …, as `suspendAccount` does.
+          await WaitingAccount.db.insertRow(
+            session,
+            WaitingAccount(
+              authUserId: ada,
+              since: DateTime.utc(2026),
+              words: 'apple river stone cloud',
+              suspendedAt: DateTime.utc(2026),
+            ),
+          );
+          expect((await read(person)).status, 404);
+          expect(await find('@ada'), isNull);
+          expect(await find('@$name'), isNull);
+          expect((await studysetPage(session, name)).status, 404);
+
+          await WaitingAccount.db.deleteWhere(
+            session,
+            where: (t) => t.authUserId.equals(ada),
+          );
+          expect((await read(person)).status, 200);
+          expect((await studysetPage(session, name)).status, 200);
+        });
+
+        test('a domain is understood as people write it', () {
+          for (final text in [
+            'mastodon.example',
+            '@bob@mastodon.example',
+            'https://mastodon.example:443/@bob',
+            ' Mastodon.Example ',
+            'mastodon.example/about',
+          ]) {
+            expect(domainOf(text), 'mastodon.example', reason: text);
+          }
+          for (final text in ['', 'bob', '127.0.0.1', 'a b.example', '.com']) {
+            expect(domainOf(text), isNull, reason: text);
+          }
+        });
+      });
+
       group('The page of a studyset', () {
         test('says what it is and what is in it, never a flashcard, in the '
             "visitor's language", () async {
@@ -679,6 +1026,75 @@ void main() {
             throwsA(isA<NotFoundException>()),
           );
           expect(await ActivityPubActivity.db.count(session), 0);
+        });
+
+        test('who does not operate the instance: what is for operators, and '
+            'without signing in what is for people', () async {
+          final denied = throwsA(
+            anyOf(
+              isA<ServerpodUnauthenticatedException>(),
+              isA<ServerpodInsufficientAccessException>(),
+            ),
+          );
+          final operating = endpoints.federationOperator;
+          for (final caller in [
+            sessionBuilder,
+            signedIn(ada, anonymous: true),
+            signedIn(ada),
+          ]) {
+            await expectLater(operating.overview(caller), denied);
+            await expectLater(operating.reports(caller, offset: 0), denied);
+            await expectLater(operating.settle(caller, id: 1), denied);
+            await expectLater(operating.blockedServers(caller), denied);
+            await expectLater(
+              operating.blockServer(caller, 'mastodon.example'),
+              denied,
+            );
+            await expectLater(
+              operating.unblockServer(caller, 'mastodon.example'),
+              denied,
+            );
+          }
+          const bob = 'https://mastodon.example/ap/actors/bob';
+          for (final caller in [
+            sessionBuilder,
+            signedIn(ada, anonymous: true),
+          ]) {
+            await expectLater(endpoints.federation.followers(caller), denied);
+            await expectLater(endpoints.federation.blocked(caller), denied);
+            for (final call in [
+              endpoints.federation.removeFollower,
+              endpoints.federation.block,
+              endpoints.federation.unblock,
+            ]) {
+              await expectLater(call(caller, bob), denied);
+            }
+          }
+          expect(await FederationBlockedDomain.db.count(session), 0);
+        });
+
+        test('blocks where the instance does not federate', () async {
+          useFederation(pod, federates: false);
+          final gone = throwsA(isA<NotFoundException>());
+          const bob = 'https://mastodon.example/ap/actors/bob';
+          expect(await endpoints.federation.followers(signedIn(ada)), isEmpty);
+          await expectLater(
+            endpoints.federation.block(signedIn(ada), bob),
+            gone,
+          );
+          await expectLater(
+            endpoints.federation.removeFollower(signedIn(ada), bob),
+            gone,
+          );
+          final overview = await endpoints.federationOperator.overview(
+            operator(),
+          );
+          expect(overview.federates, isFalse);
+          await expectLater(waiting(), gone);
+          await expectLater(
+            endpoints.federationOperator.blockServer(operator(), 'x.example'),
+            gone,
+          );
         });
 
         test('without a profile', () async {

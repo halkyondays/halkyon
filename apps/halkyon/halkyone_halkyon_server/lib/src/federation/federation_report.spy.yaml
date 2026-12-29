@@ -1,0 +1,26 @@
+### What another server reported of somebody here, for the instance's
+### operators (ADR 0050): gone once one of them settled it, with the person
+### reported, and with the server that sent it once it is blocked. Server
+### only.
+class: FederationReport
+serverOnly: true
+table: federation_report
+fields:
+  ### When it came, in UTC.
+  receivedAt: DateTime
+  ### The server it came from (`mastodon.example`). Most don't say which of
+  ### their people reported it.
+  host: String
+  ### Why, as plain text; empty for nothing said.
+  text: String
+  ### Who is reported: the AuthUser's id.
+  authUserId: UuidValue
+  ### Which of their studysets, by what other servers know them by.
+  studysets: List<UuidValue>
+  ### Which posts about releases, as `releases/<publication>/<version>`.
+  releases: List<String>
+indexes:
+  federation_report_person_idx:
+    fields: authUserId
+  federation_report_host_idx:
+    fields: host

@@ -4,6 +4,7 @@ import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_federation_server/federation.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
 import 'package:halkyone_halkyon_server/src/federation/halkyon_actors.dart';
+import 'package:halkyone_halkyon_server/src/federation/reports.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 
@@ -33,6 +34,7 @@ void setUpFederation(
       repository: Uri.tryParse(sourceCodeUrl(pod)),
     ),
     isOpenToSignUps: signUpModeOf(pod) == SignUpMode.open,
+    listeners: {'Flag': takeReport},
     transport: transport,
   );
   addFederationRoutes(pod);
@@ -79,6 +81,19 @@ Future<void> forgetFederated(
       await server.deleteActor(context, actor.uuid);
     }
   }
+  // Whom they blocked on other servers, and what those reported of them.
+  // DELETE FROM "federation_block" WHERE "authUserId" = $1
+  await FederationBlock.db.deleteWhere(
+    session,
+    where: (t) => t.authUserId.equals(person),
+    transaction: transaction,
+  );
+  // DELETE FROM "federation_report" WHERE "authUserId" = $1
+  await FederationReport.db.deleteWhere(
+    session,
+    where: (t) => t.authUserId.equals(person),
+    transaction: transaction,
+  );
   // DELETE FROM "federated_person" WHERE "authUserId" = $1
   await FederatedPerson.db.deleteWhere(
     session,

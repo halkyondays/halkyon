@@ -1,0 +1,8 @@
+### A studyset another server reported, or a release of it.
+class: ReportedStudyset
+fields:
+  title: String
+  ### Which release's post; null for the studyset itself.
+  version: int?
+  ### Its page; null while nobody may see it.
+  pageUrl: String?

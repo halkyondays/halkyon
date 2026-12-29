@@ -65,6 +65,8 @@ import 'package:halkyone_halkyon_flutter/src/feature/explore/data/published_file
 import 'package:halkyone_halkyon_flutter/src/feature/explore/data/serverpod_explore_gateway.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/federation/data/federation_gateway.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/federation/data/federation_repository.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/federation/data/fediverse_operator_gateway.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/federation/data/fediverse_operator_repository.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/geo_map/data/geo_map_repository.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/jellyfin/data/book_uses.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/jellyfin/data/jellyfin_books.dart';
@@ -468,6 +470,9 @@ Future<PersonDependencies> _openPersonData(
   final stepDeletions = StepDeletions(paths);
   final pdfDeletions = PdfDeletions(pdfSources);
   final conversationDeletions = ConversationDeletions(conversations);
+  final fediverseOperators = FediverseOperatorRepository(
+    ServerpodFediverseOperatorGateway(client),
+  );
   final publishing = PublishRepository(
     ServerpodPublishGateway(client),
     DocumentPublishedStore(shelf.document('published.json')),
@@ -601,6 +606,7 @@ Future<PersonDependencies> _openPersonData(
       feedbackEnvelopes,
     ),
     federation: FederationRepository(ServerpodFederationGateway(client)),
+    fediverseOperators: fediverseOperators,
     discussions: discussions,
     grammar: GrammarChecks(
       ServerpodGrammarGateway(client),
@@ -647,6 +653,7 @@ Future<PersonDependencies> _openPersonData(
         await pdfSources.dispose();
         await assets.dispose();
         await publishing.dispose();
+        await fediverseOperators.dispose();
         await privacy.dispose();
         await spaceKeys.dispose();
         await pushes?.dispose();

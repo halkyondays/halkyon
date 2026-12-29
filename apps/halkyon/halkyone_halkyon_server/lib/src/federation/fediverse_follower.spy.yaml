@@ -1,0 +1,14 @@
+### Somebody on another server who follows the caller or studysets of theirs,
+### shown to the caller alone.
+class: FediverseFollower
+fields:
+  ### The address other servers know them by, which names them here.
+  remote: String
+  ### What people know them by (`@bob@mastodon.example`).
+  name: String
+  ### What they call themselves; null for nothing.
+  displayName: String?
+  ### Whether they follow the caller.
+  followsPerson: bool
+  ### The titles of the caller's studysets they follow.
+  studysets: List<String>

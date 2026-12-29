@@ -2,6 +2,7 @@ import 'package:clock/clock.dart';
 import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_federation_server/federation.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
+import 'package:halkyone_halkyon_server/src/federation/followers.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
@@ -74,5 +75,78 @@ class FederationEndpoint extends Endpoint {
       session.serverpod,
     ).prepareActor(session.federation(), rows.single.first! as String);
     return await choice(session);
+  }
+
+  /// Who on other servers follows the caller or studysets of theirs, 50 by
+  /// address after [after]; nobody where the instance doesn't federate.
+  /// Told to nobody else, nor how many they are.
+  Future<List<FediverseFollower>> followers(
+    Session session, {
+    String? after,
+  }) async => federatesOn(session.serverpod)
+      ? await followersOf(
+          session,
+          session.authenticated!.authUserId,
+          after: after == null ? null : Uri.tryParse(after),
+        )
+      : const [];
+
+  /// Has [remote], one of [followers], follow neither the caller nor a
+  /// studyset of theirs any more. They may follow again: [block] keeps them
+  /// from it. Throws a [NotFoundException] (`federation`) where the instance
+  /// doesn't federate.
+  Future<void> removeFollower(Session session, String remote) async {
+    final uri = _federating(session, remote);
+    await session.db.transaction(
+      (transaction) => removeFollowerOf(
+        session,
+        session.authenticated!.authUserId,
+        uri,
+        transaction: transaction,
+      ),
+    );
+  }
+
+  /// Has [remote], one of [followers], follow neither the caller nor a
+  /// studyset of theirs any more, and never again until [unblock]. What
+  /// everyone can see, they still can. Throws a [NotFoundException] where
+  /// the instance doesn't federate (`federation`) or doesn't know them
+  /// (`follower`).
+  Future<void> block(Session session, String remote) async {
+    final uri = _federating(session, remote);
+    await blockFollowerOf(session, session.authenticated!.authUserId, uri);
+  }
+
+  /// Lets [remote] follow the caller and their studysets again, should they
+  /// ask to.
+  Future<void> unblock(Session session, String remote) async {
+    final person = session.authenticated!.authUserId;
+    // DELETE FROM "federation_block" WHERE "authUserId" = $1 AND "remote" = $2
+    await FederationBlock.db.deleteWhere(
+      session,
+      where: (t) => t.authUserId.equals(person) & t.remote.equals(remote),
+    );
+  }
+
+  /// Whom the caller blocked on other servers, by name.
+  Future<List<FediverseBlock>> blocked(Session session) async {
+    final person = session.authenticated!.authUserId;
+    return [
+      // SELECT … FROM "federation_block" WHERE "authUserId" = $1
+      //   ORDER BY "name"
+      for (final block in await FederationBlock.db.find(
+        session,
+        where: (t) => t.authUserId.equals(person),
+        orderBy: (t) => t.name,
+      ))
+        FediverseBlock(remote: block.remote, name: block.name),
+    ];
+  }
+
+  Uri _federating(Session session, String remote) {
+    if (!federatesOn(session.serverpod)) {
+      throw NotFoundException(what: 'federation');
+    }
+    return uriOf(remote) ?? (throw NotFoundException(what: 'follower'));
   }
 }

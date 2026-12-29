@@ -10323,6 +10323,174 @@ abstract class AppLocalizations {
   /// **'Couldn\'t reach your instance. Try again.'**
   String get fediverseFailed;
 
+  /// No description provided for @fediverseFollowers.
+  ///
+  /// In en, this message translates to:
+  /// **'Followers'**
+  String get fediverseFollowers;
+
+  /// No description provided for @fediverseNoFollowers.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody follows you or your studysets yet.'**
+  String get fediverseNoFollowers;
+
+  /// What a follower follows: "you" (fediverseFollowsYou) and titles of studysets, with commas
+  ///
+  /// In en, this message translates to:
+  /// **'Follows {what}'**
+  String fediverseFollows(String what);
+
+  /// No description provided for @fediverseFollowsYou.
+  ///
+  /// In en, this message translates to:
+  /// **'you'**
+  String get fediverseFollowsYou;
+
+  /// No description provided for @fediverseRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get fediverseRemove;
+
+  /// No description provided for @fediverseRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String fediverseRemoveTitle(String name);
+
+  /// No description provided for @fediverseRemoveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'They no longer follow you or your studysets. They can follow you again, unless you block them.'**
+  String get fediverseRemoveMessage;
+
+  /// No description provided for @fediverseBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get fediverseBlock;
+
+  /// No description provided for @fediverseBlockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}?'**
+  String fediverseBlockTitle(String name);
+
+  /// No description provided for @fediverseBlockMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'They no longer follow you or your studysets, and can\'t follow you again. They can still see what everyone can see.'**
+  String get fediverseBlockMessage;
+
+  /// No description provided for @fediverseBlockNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}'**
+  String fediverseBlockNamed(String name);
+
+  /// No description provided for @fediverseBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get fediverseBlocked;
+
+  /// No description provided for @fediverseUnblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get fediverseUnblock;
+
+  /// No description provided for @fediverseOperator.
+  ///
+  /// In en, this message translates to:
+  /// **'Fediverse'**
+  String get fediverseOperator;
+
+  /// No description provided for @fediverseReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get fediverseReports;
+
+  /// No description provided for @fediverseReportsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No reports from other servers} one{1 report from another server} other{{count} reports from other servers}}'**
+  String fediverseReportsWaiting(int count);
+
+  /// No description provided for @fediverseNoReports.
+  ///
+  /// In en, this message translates to:
+  /// **'No reports from other servers.'**
+  String get fediverseNoReports;
+
+  /// No description provided for @fediverseReportFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported by {server} on {date}'**
+  String fediverseReportFrom(String server, String date);
+
+  /// No description provided for @fediverseReportNoReason.
+  ///
+  /// In en, this message translates to:
+  /// **'No reason given.'**
+  String get fediverseReportNoReason;
+
+  /// No description provided for @fediverseReportSettle.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get fediverseReportSettle;
+
+  /// No description provided for @fediverseReportSuspend.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspend account'**
+  String get fediverseReportSuspend;
+
+  /// No description provided for @fediverseSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'{handle} is suspended.'**
+  String fediverseSuspended(String handle);
+
+  /// No description provided for @fediverseServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked servers'**
+  String get fediverseServers;
+
+  /// No description provided for @fediverseServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get fediverseServer;
+
+  /// No description provided for @fediverseNoServersBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'No servers are blocked.'**
+  String get fediverseNoServersBlocked;
+
+  /// No description provided for @fediverseServerBlockMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This instance no longer takes anything from this server or sends anything to it. Its people no longer follow anyone here, and its reports are deleted. If you unblock it later, they have to follow again.'**
+  String get fediverseServerBlockMessage;
+
+  /// No description provided for @fediverseServerBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'{server} is blocked.'**
+  String fediverseServerBlocked(String server);
+
+  /// No description provided for @fediverseNoServer.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t another server\'s address.'**
+  String get fediverseNoServer;
+
   /// No description provided for @exploreLearners.
   ///
   /// In en, this message translates to:

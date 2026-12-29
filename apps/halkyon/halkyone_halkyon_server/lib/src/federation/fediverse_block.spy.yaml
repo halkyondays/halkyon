@@ -1,0 +1,7 @@
+### Somebody on another server the caller blocked.
+class: FediverseBlock
+fields:
+  ### The address other servers know them by, which names them here.
+  remote: String
+  ### What people know them by (`@bob@mastodon.example`).
+  name: String

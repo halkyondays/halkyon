@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_federation_server/federation.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
+import 'package:halkyone_halkyon_server/src/federation/followers.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_studysets.dart';
 import 'package:halkyone_halkyon_server/src/federation/release_notes.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
@@ -48,7 +49,7 @@ class HalkyonActors extends LocalActors<FederationContext> {
       transaction: transaction,
     );
     if (person != null) {
-      return await _person(session, person);
+      return await _person(context, person);
     }
     final studyset = await publicStudysetOf(
       session,
@@ -58,10 +59,15 @@ class HalkyonActors extends LocalActors<FederationContext> {
     return studyset == null ? null : _studyset(studyset);
   }
 
-  Future<LocalActor?> _person(Session session, FederatedPerson person) async {
-    final profile = person.pausedAt != null
-        ? null
-        : await profileOf(session, person.authUserId);
+  Future<LocalActor?> _person(
+    FederationContext context,
+    FederatedPerson person,
+  ) async {
+    final (:session, :transaction) = context;
+    final profile =
+        await federates(session, person.authUserId, transaction: transaction)
+        ? await profileOf(session, person.authUserId)
+        : null;
     if (profile == null) {
       return null;
     }
@@ -129,17 +135,32 @@ class HalkyonActors extends LocalActors<FederationContext> {
       ))?.part.actorId.uuid;
     }
     final person = await personWithHandle(session, username);
-    if (person == null) {
+    if (person == null ||
+        !await federates(session, person, transaction: transaction)) {
       return null;
     }
-    // SELECT … FROM "federated_person"
-    //   WHERE "authUserId" = $1 AND "pausedAt" IS NULL
+    // SELECT … FROM "federated_person" WHERE "authUserId" = $1
     return (await FederatedPerson.db.findFirstRow(
       session,
-      where: (t) => t.authUserId.equals(person) & t.pausedAt.equals(null),
+      where: (t) => t.authUserId.equals(person),
       transaction: transaction,
     ))?.actorId.uuid;
   }
+
+  @override
+  Future<FollowerDecision> decideOnFollower(
+    FederationContext context,
+    LocalActor actor,
+    RemoteActor follower,
+  ) async =>
+      await blocksFollower(
+        context.session,
+        actor: UuidValue.fromString(actor.identifier),
+        remote: follower.id,
+        transaction: context.transaction,
+      )
+      ? FollowerDecision.reject
+      : await super.decideOnFollower(context, actor, follower);
 
   @override
   Future<Map<String, Object?>?> object(

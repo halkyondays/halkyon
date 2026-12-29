@@ -50,6 +50,14 @@ import 'package:halkyone_halkyon_client/src/protocol/explore/release_part.dart'
     as _iyj0dtd0;
 import 'package:halkyone_halkyon_client/src/protocol/federation/federation_choice.dart'
     as _iepyqjcc;
+import 'package:halkyone_halkyon_client/src/protocol/federation/federation_overview.dart'
+    as _iq4vgvpd;
+import 'package:halkyone_halkyon_client/src/protocol/federation/federation_report_view.dart'
+    as _iumk9owd;
+import 'package:halkyone_halkyon_client/src/protocol/federation/fediverse_block.dart'
+    as _ijknxafg;
+import 'package:halkyone_halkyon_client/src/protocol/federation/fediverse_follower.dart'
+    as _ilij59lj;
 import 'package:halkyone_halkyon_client/src/protocol/feedback/feedback_view.dart'
     as _iu9rhxob;
 import 'package:halkyone_halkyon_client/src/protocol/grammar/grammar_check.dart'
@@ -731,6 +739,123 @@ class EndpointFederation extends _isc.EndpointRef {
         'choose',
         {'isOn': isOn},
       );
+
+  /// Who on other servers follows the caller or studysets of theirs, 50 by
+  /// address after [after]; nobody where the instance doesn't federate.
+  /// Told to nobody else, nor how many they are.
+  _ida.Future<List<_ilij59lj.FediverseFollower>> followers({String? after}) =>
+      caller.callServerEndpoint<List<_ilij59lj.FediverseFollower>>(
+        'federation',
+        'followers',
+        {'after': after},
+      );
+
+  /// Has [remote], one of [followers], follow neither the caller nor a
+  /// studyset of theirs any more. They may follow again: [block] keeps them
+  /// from it. Throws a [NotFoundException] (`federation`) where the instance
+  /// doesn't federate.
+  _ida.Future<void> removeFollower(String remote) =>
+      caller.callServerEndpoint<void>(
+        'federation',
+        'removeFollower',
+        {'remote': remote},
+      );
+
+  /// Has [remote], one of [followers], follow neither the caller nor a
+  /// studyset of theirs any more, and never again until [unblock]. What
+  /// everyone can see, they still can. Throws a [NotFoundException] where
+  /// the instance doesn't federate (`federation`) or doesn't know them
+  /// (`follower`).
+  _ida.Future<void> block(String remote) => caller.callServerEndpoint<void>(
+    'federation',
+    'block',
+    {'remote': remote},
+  );
+
+  /// Lets [remote] follow the caller and their studysets again, should they
+  /// ask to.
+  _ida.Future<void> unblock(String remote) => caller.callServerEndpoint<void>(
+    'federation',
+    'unblock',
+    {'remote': remote},
+  );
+
+  /// Whom the caller blocked on other servers, by name.
+  _ida.Future<List<_ijknxafg.FediverseBlock>> blocked() =>
+      caller.callServerEndpoint<List<_ijknxafg.FediverseBlock>>(
+        'federation',
+        'blocked',
+        {},
+      );
+}
+
+/// What the instance's operators do about other servers (ADR 0050): the
+/// reports they sent, and the servers this one has nothing to do with. An
+/// account reported is suspended as any other
+/// (`InstanceOperatorEndpoint.suspend`), which hides it and its studysets
+/// from other servers as well (`federates`). All but [overview] throw a [NotFoundException] (`federation`) where
+/// the instance doesn't federate.
+/// {@category Endpoint}
+class EndpointFederationOperator extends _isc.EndpointRef {
+  EndpointFederationOperator(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'federationOperator';
+
+  /// How many reports wait and how many servers are blocked.
+  _ida.Future<_iq4vgvpd.FederationOverview> overview() =>
+      caller.callServerEndpoint<_iq4vgvpd.FederationOverview>(
+        'federationOperator',
+        'overview',
+        {},
+      );
+
+  /// The reports that wait, the longest waiting first, 50 from [offset] on.
+  _ida.Future<List<_iumk9owd.FederationReportView>> reports({
+    required int offset,
+  }) => caller.callServerEndpoint<List<_iumk9owd.FederationReportView>>(
+    'federationOperator',
+    'reports',
+    {'offset': offset},
+  );
+
+  /// Takes the report [id] off the list, for good, whatever was done about
+  /// it; one another operator settled already is as well.
+  _ida.Future<void> settle({required int id}) =>
+      caller.callServerEndpoint<void>(
+        'federationOperator',
+        'settle',
+        {'id': id},
+      );
+
+  /// The servers blocked, in order.
+  _ida.Future<List<String>> blockedServers() =>
+      caller.callServerEndpoint<List<String>>(
+        'federationOperator',
+        'blockedServers',
+        {},
+      );
+
+  /// Blocks [server], named by its domain, an address on it or somebody
+  /// there, and every server below its domain: nothing is taken from it or
+  /// sent to it any more, its people follow nobody here, and what it
+  /// reported goes. Returns the domain; null where [server] names none, or
+  /// this instance.
+  _ida.Future<String?> blockServer(String server) =>
+      caller.callServerEndpoint<String?>(
+        'federationOperator',
+        'blockServer',
+        {'server': server},
+      );
+
+  /// Has to do with [server] again; who followed somebody here from there
+  /// has to ask anew.
+  _ida.Future<void> unblockServer(String server) =>
+      caller.callServerEndpoint<void>(
+        'federationOperator',
+        'unblockServer',
+        {'server': server},
+      );
 }
 
 /// The reports and suggestions on a published studyset (ADR 0005, rule 6),
@@ -1102,6 +1227,9 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointFederation federation = EndpointFederation(this);
 
+  late final EndpointFederationOperator federationOperator =
+      EndpointFederationOperator(this);
+
   late final EndpointFeedback feedback = EndpointFeedback(this);
 
   late final EndpointInbox inbox = EndpointInbox(this);
@@ -1124,6 +1252,7 @@ class Client extends _isc.ServerpodClientShared {
     'explore': explore,
     'learningCount': learningCount,
     'federation': federation,
+    'federationOperator': federationOperator,
     'feedback': feedback,
     'inbox': inbox,
     'grammar': grammar,
