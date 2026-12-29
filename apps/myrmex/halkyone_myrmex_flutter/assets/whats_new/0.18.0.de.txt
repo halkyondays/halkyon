@@ -1,0 +1,2 @@
+- Auch die Web-App meldet dich mit einem Passkey an.
+- Passkeys von Proton Pass, Google oder Bitwarden lassen sich jetzt hinzufügen.
