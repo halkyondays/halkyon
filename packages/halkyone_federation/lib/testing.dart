@@ -200,6 +200,28 @@ final class MemoryFederationStore<C>() implements FederationStore<C> {
   }
 
   @override
+  Future<List<FollowerOfSome>> followersOfSome(
+    C context,
+    Set<String> identifiers, {
+    required int limit,
+    Uri? after,
+  }) async {
+    final follows = <Uri, Set<String>>{};
+    for (final follow in _followers.values) {
+      if (follow.isAccepted &&
+          identifiers.contains(follow.identifier) &&
+          (after == null || '${follow.remote}'.compareTo('$after') > 0)) {
+        (follows[follow.remote] ??= {}).add(follow.identifier);
+      }
+    }
+    final remotes = follows.keys.toList()..sort((a, b) => '$a'.compareTo('$b'));
+    return [
+      for (final remote in remotes.take(limit))
+        (actor: _actors[remote]!.actor, follows: follows[remote]!),
+    ];
+  }
+
+  @override
   Future<int> followerCount(C context, String identifier) async => _followers
       .values
       .where((follow) => follow.identifier == identifier && follow.isAccepted)

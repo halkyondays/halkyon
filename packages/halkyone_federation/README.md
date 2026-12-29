@@ -18,6 +18,7 @@ Serverpod.
 | Taking in | activities whose sender is proven, each once, handed to the host's listeners |
 | Proofs | HTTP signatures both as Mastodon's draft ("cavage") and as RFC 9421, whichever the other server knows; object proofs (FEP-8b32, `eddsa-jcs-2022`) on everything sent, and taken for what is passed on |
 | Blocking | servers with every name below theirs: not heard, told or asked |
+| Reports | what other servers report of somebody or something here (`Flag`), read with `reportOf`; sending them isn't built |
 | Reading | what is public, by whoever asks, or with `requiresSignedReads` only by servers that sign for it and aren't blocked |
 | Moving | an actor here to another server or from one, its followers with it (`Move`), where both addresses say so |
 | Going | a deleted actor is announced, answers `410`, and its identifier is never given again |

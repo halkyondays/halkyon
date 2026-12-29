@@ -362,6 +362,38 @@ final class DatabaseFederationStore
   ];
 
   @override
+  Future<List<FollowerOfSome>> followersOfSome(
+    FederationContext context,
+    Set<String> identifiers, {
+    required int limit,
+    Uri? after,
+  }) async => [
+    for (final [document, follows] in await _query(
+      context,
+      '''
+SELECT a."document", array_agg(f."identifier")
+FROM "activitypub_follower" f
+JOIN "activitypub_remote_actor" a ON a."id" = f."remoteActorId"
+WHERE f."identifier" = ANY(@identifiers) AND f."isAccepted"
+  AND (@after::text IS NULL OR a."uri" > @after)
+GROUP BY a."id"
+ORDER BY a."uri"
+LIMIT @limit
+''',
+      {
+        'identifiers': [...identifiers],
+        'after': after?.toString(),
+        'limit': limit,
+      },
+    ))
+      if (RemoteActor.parse(
+            jsonDecode(document! as String) as Map<String, Object?>,
+          )
+          case final actor?)
+        (actor: actor, follows: {...(follows! as List).cast<String>()}),
+  ];
+
+  @override
   Future<int> followerCount(FederationContext context, String identifier) =>
       ActivityPubFollower.db.count(
         context.session,

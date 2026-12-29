@@ -36,6 +36,21 @@ final class const ReceivedActivity({
   String get type => activity.type;
 }
 
+/// What another server reports to whoever moderates this one (`Flag`): in
+/// its own words or its people's, which nothing proves.
+typedef Report = ({
+  /// The local actors reported, by their identifiers.
+  Set<String> actors,
+
+  /// The IDs of the local objects reported, as `FederationAddresses.object`
+  /// was given them.
+  Set<String> objects,
+
+  /// Why, as plain text: whoever shows it as HTML escapes it. Empty for
+  /// nothing said.
+  String text,
+});
+
 /// The host's own handling of an activity. What it writes through [context]
 /// holds together with the activity's being noted as received; where it
 /// throws, the sender is told to try again.

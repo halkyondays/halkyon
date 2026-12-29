@@ -267,6 +267,39 @@ void main() {
           );
         });
 
+        test('of several are listed by who, a page at a time', () async {
+          final bob = _actor('two.example');
+          final cem = _actor('two.example', name: 'cem');
+          await followedBy('ada', bob);
+          await followedBy('ada-s-set', bob);
+          await followedBy('grace', bob);
+          await followedBy('ada-s-set', cem);
+          await followedBy('ada', _actor('three.example'), isAccepted: false);
+          Future<Map<Uri, Set<String>>> page({
+            int limit = 50,
+            Uri? after,
+          }) async => {
+            for (final (:actor, :follows) in await store.followersOfSome(
+              context,
+              {'ada', 'ada-s-set'},
+              limit: limit,
+              after: after,
+            ))
+              actor.id: follows,
+          };
+
+          expect(await page(limit: 1), {
+            bob.id: {'ada', 'ada-s-set'},
+          });
+          expect(await page(after: bob.id), {
+            cem.id: {'ada-s-set'},
+          });
+          expect(
+            await store.followersOfSome(context, const {}, limit: 50),
+            isEmpty,
+          );
+        });
+
         test('of a local actor, saved again: replaced', () async {
           final bob = _actor('two.example');
           await store.saveRemoteActor(context, bob, fetchedAt: _now);

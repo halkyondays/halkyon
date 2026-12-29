@@ -54,6 +54,18 @@ final class const FederationAddresses(
     };
   }
 
+  /// The ID of the object of this server at [uri], as [object] was given it;
+  /// null for anything else.
+  String? objectAt(Uri uri) {
+    if (!isSameOrigin(uri, origin) || uri.hasQuery || uri.hasFragment) {
+      return null;
+    }
+    return switch (uri.pathSegments) {
+      ['ap', 'objects', ...final id] when id.isNotEmpty => id.join('/'),
+      _ => null,
+    };
+  }
+
   Uri _of(String identifier, String part) {
     final actor = this.actor(identifier);
     return actor.replace(path: '${actor.path}/$part');

@@ -12,7 +12,8 @@ export 'src/activitypub/documents.dart';
 export 'src/activitypub/federation_client.dart'
     show FetchException, FetchFailure;
 export 'src/activitypub/federation_server.dart';
-export 'src/activitypub/inbox.dart' show ActivityListener, ReceivedActivity;
+export 'src/activitypub/inbox.dart'
+    show ActivityListener, ReceivedActivity, Report;
 export 'src/activitypub/local_actors.dart';
 export 'src/activitypub/outbox.dart'
     show Audience, maxDeliveryAttempts, maxDeliveryDelay;

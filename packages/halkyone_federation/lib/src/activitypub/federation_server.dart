@@ -317,6 +317,20 @@ final class FederationServer<C>({
     after: after,
   );
 
+  /// Who follows any of [identifiers], such as all that are one person's,
+  /// each once, by address, at most [limit] after [after].
+  Future<List<FollowerOfSome>> followersOfSome(
+    C context,
+    Set<String> identifiers, {
+    int limit = 50,
+    Uri? after,
+  }) => _store.followersOfSome(
+    context,
+    identifiers,
+    limit: limit,
+    after: after,
+  );
+
   /// Lets [remote], who asked to, follow [identifier].
   Future<void> acceptFollower(C context, String identifier, Uri remote) =>
       _follows.answer(context, identifier, remote, isAccepted: true);
@@ -336,6 +350,37 @@ final class FederationServer<C>({
   /// [FetchException].
   Future<RemoteActor> remoteActor(C context, Uri id) =>
       _remoteActors.actor(context, id);
+
+  /// The actor at [id] as this server last read it, asking nobody; null
+  /// where it doesn't know it (any more).
+  Future<RemoteActor?> knownActor(C context, Uri id) async =>
+      (await _store.remoteActor(context, id))?.actor;
+
+  /// What [received] reports of this server; null where it is no `Flag`, and
+  /// where it names nothing here. Whether what it names is there, and still
+  /// public, is the host's to see.
+  Report? reportOf(ReceivedActivity received) {
+    if (received.type != 'Flag') {
+      return null;
+    }
+    final activity = received.activity;
+    final reported = activity.uris('object');
+    final actors = {
+      for (final uri in reported) ?addresses.identifierAt(uri),
+    };
+    final objects = {
+      for (final uri in reported) ?addresses.objectAt(uri),
+    };
+    if (actors.isEmpty && objects.isEmpty) {
+      return null;
+    }
+    return (
+      actors: actors,
+      objects: objects,
+      // Mastodon and Misskey write it in one, Lemmy in the other.
+      text: (activity.text('content') ?? activity.text('summary') ?? '').trim(),
+    );
+  }
 
   /// The actor of another server a person names, `@ada@example.org`; null
   /// for what is no such name. Throws a [FetchException].

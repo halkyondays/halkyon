@@ -87,6 +87,7 @@ final class TestServer(
           'Announce',
           'Create',
           'Delete',
+          'Flag',
           'Like',
           'Move',
           'Undo',

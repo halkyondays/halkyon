@@ -1021,6 +1021,93 @@ void main() {
       expect((await network.send(request)).status, 202);
     });
 
+    timed('who follows several here is listed once, with all of them, and '
+        'known without asking', () async {
+      await bobFollowsAda();
+      final grace = await one.person('grace', bobKeys);
+      await two.server.follow('app', bob, one.actor(grace));
+      await two.deliver();
+      final asked = network.sent.length;
+      final found = await one.server.followersOfSome('app', {ada, grace});
+      expect(found.single.actor.id, two.actor(bob));
+      expect(found.single.follows, {ada, grace});
+      expect(await one.server.followersOfSome('app', {'id-eve'}), isEmpty);
+      expect(
+        await one.server.followersOfSome('app', {ada}, after: two.actor(bob)),
+        isEmpty,
+      );
+      expect(
+        (await one.server.knownActor('app', two.actor(bob)))?.username,
+        'bob',
+      );
+      expect(
+        await one.server.knownActor('app', two.actor('id-nobody')),
+        isNull,
+      );
+      expect(network.sent, hasLength(asked));
+    });
+
+    timed(
+      'a report names what is here alone, and only a Flag is one',
+      () async {
+        Future<ReceivedActivity> sent(Map<String, Object?> json) async {
+          one.heard.clear();
+          final answer = await network.send(
+            signedPost(
+              one.server.addresses.sharedInbox,
+              {
+                'id': 'https://two.example/${json['type']}/${json.hashCode}',
+                'actor': '${two.actor(bob)}',
+                ...json,
+              },
+              keyId: two.server.addresses.rsaKey(bob),
+              key: RsaKeyPair.fromPem(bobKeys.rsaPem),
+            ),
+          );
+          expect(answer.status, 202);
+          return one.heard.single;
+        }
+
+        final everything = [
+          '${one.actor(ada)}',
+          '${one.server.addresses.object('notes/1')}',
+          'https://three.example/ap/actors/$ada',
+          '${one.actor(ada)}/followers',
+        ];
+        final report = one.server.reportOf(
+          await sent({
+            'type': 'Flag',
+            'object': everything,
+            'content': ' <b>Spam</b> ',
+          }),
+        )!;
+        expect(report.actors, {ada});
+        expect(report.objects, {'notes/1'});
+        expect(report.text, '<b>Spam</b>', reason: 'as it was said');
+        final lemmys = one.server.reportOf(
+          await sent({
+            'type': 'Flag',
+            'object': everything[1],
+            'summary': 'Off topic',
+          }),
+        )!;
+        expect(lemmys.actors, isEmpty);
+        expect(lemmys.text, 'Off topic');
+        expect(
+          one.server.reportOf(
+            await sent({'type': 'Flag', 'object': everything[2]}),
+          ),
+          isNull,
+        );
+        expect(
+          one.server.reportOf(
+            await sent({'type': 'Like', 'object': everything[1]}),
+          ),
+          isNull,
+        );
+      },
+    );
+
     test('a block holds for every name below, and no other', () {
       Set<String> names(String host) =>
           blockableNames(Uri.parse('https://$host/x'));

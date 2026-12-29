@@ -28,6 +28,10 @@ final class const Follow({
   required final bool isAccepted,
 });
 
+/// An actor of another server with the local ones it follows, by their
+/// identifiers.
+typedef FollowerOfSome = ({RemoteActor actor, Set<String> follows});
+
 /// An activity a local actor sent.
 @immutable
 final class const OutgoingActivity({
@@ -124,6 +128,15 @@ abstract interface class FederationStore<C>() {
   Future<void> forgetRemoteActor(C context, Uri id);
 
   // Who follows local actors.
+
+  /// Who follows any of [identifiers], accepted, each once with all of them
+  /// it follows, by address, at most [limit] after [after].
+  Future<List<FollowerOfSome>> followersOfSome(
+    C context,
+    Set<String> identifiers, {
+    required int limit,
+    Uri? after,
+  });
 
   /// The follow of [identifier] by [remote]; null for none.
   Future<Follow?> follower(C context, String identifier, Uri remote);
