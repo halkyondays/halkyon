@@ -16,6 +16,10 @@ dependencies:
   # repository's shared packages.
   halkyone_base_server:
     path: ../../../packages/halkyone_base_server
+  # People and published studysets followed from other servers, over ActivityPub
+  # (ADR 0050): a Serverpod module of its own.
+  halkyone_federation_server:
+    path: ../../../packages/halkyone_federation_server
   # The sync engine's spaces kept in step with the module's shared spaces.
   halkyone_sync_server:
     path: ../../../packages/halkyone_sync_server
@@ -29,6 +33,9 @@ dependencies:
 dev_dependencies:
   # Time in tests that wait on timers (looking again for LanguageTool's languages).
   fake_async: ^1.3.3
+  # Another server, in memory, for the tests of federation.
+  halkyone_federation:
+    path: ../../../packages/halkyone_federation
   serverpod_test: 4.2.0
   test: ^1.25.5
 

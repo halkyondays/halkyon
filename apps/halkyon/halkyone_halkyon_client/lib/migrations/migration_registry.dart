@@ -7,6 +7,7 @@ import 'package:serverpod_database/serverpod_database.dart';
 part '20261221000452595-initial/migration.dart';
 part '20261221020443011-passkeys/migration.dart';
 part '20261221141317307-course-archived/migration.dart';
+part '20261229223230227-federation/migration.dart';
 
 /// Migration registry for the client-side database.
 class MigrationRegistry {
@@ -16,6 +17,7 @@ class MigrationRegistry {
     _Migration20261221000452595_initial(),
     _Migration20261221020443011_passkeys(),
     _Migration20261221141317307_course_archived(),
+    _Migration20261229223230227_federation(),
   ];
 
   /// List of all client-side database migration versions.

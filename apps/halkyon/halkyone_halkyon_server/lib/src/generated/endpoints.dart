@@ -11,6 +11,8 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:halkyone_base_server/halkyone_base_server.dart' as _ix7z5lt9;
+import 'package:halkyone_federation_server/halkyone_federation_server.dart'
+    as _iw5jq04i;
 import 'package:halkyone_halkyon_server/src/generated/discussion/discussion_target.dart'
     as _istq9rq1;
 import 'package:halkyone_halkyon_server/src/generated/explore/copy_report.dart'
@@ -33,6 +35,7 @@ import '../dictionary/dictionary_endpoint.dart' as _ilgtwlto;
 import '../discussion/discussion_endpoint.dart' as _ienplr78;
 import '../explore/explore_endpoint.dart' as _i897jtwc;
 import '../explore/learning_count_endpoint.dart' as _is6pj3q5;
+import '../federation/federation_endpoint.dart' as _ihnvbhu3;
 import '../feedback/feedback_endpoint.dart' as _i3n4p88h;
 import '../grammar/grammar_endpoint.dart' as _icdgmtmg;
 import '../instance/instance_endpoint.dart' as _i3g8bfc2;
@@ -44,6 +47,8 @@ class Endpoints extends _is.EndpointDispatch {
   void initializeEndpoints(_is.Server server) {
     initializeOwnEndpoints(server);
     modules['halkyone_base'] = _ix7z5lt9.Endpoints()
+      ..initializeOwnEndpoints(server);
+    modules['halkyone_federation'] = _iw5jq04i.Endpoints()
       ..initializeOwnEndpoints(server);
     modules['serverpod_auth_idp'] = _iais.Endpoints()
       ..initializeOwnEndpoints(server);
@@ -96,6 +101,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'learningCount',
+          null,
+        ),
+      'federation': _ihnvbhu3.FederationEndpoint()
+        ..initialize(
+          server,
+          'federation',
           null,
         ),
       'feedback': _i3n4p88h.FeedbackEndpoint()
@@ -1075,6 +1086,43 @@ class Endpoints extends _is.EndpointDispatch {
                       .reportCopies(
                         session,
                         params['copies'],
+                      ),
+        ),
+      },
+    );
+    connectors['federation'] = _is.EndpointConnector(
+      name: 'federation',
+      endpoint: endpoints['federation']!,
+      methodConnectors: {
+        'choice': _is.MethodConnector(
+          name: 'choice',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['federation'] as _ihnvbhu3.FederationEndpoint)
+                      .choice(session),
+        ),
+        'choose': _is.MethodConnector(
+          name: 'choose',
+          params: {
+            'isOn': _is.ParameterDescription(
+              name: 'isOn',
+              type: _is.getType<bool>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['federation'] as _ihnvbhu3.FederationEndpoint)
+                      .choose(
+                        session,
+                        params['isOn'],
                       ),
         ),
       },

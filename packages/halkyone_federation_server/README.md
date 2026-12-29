@@ -2,7 +2,7 @@
 
 [`halkyone_federation`](../halkyone_federation/README.md) for a Serverpod server: its
 tables, its web routes and the worker that delivers. It depends on nothing else of
-Halkyon's, and no app includes it yet.
+Halkyon's. Halkyon's own server includes it: `apps/halkyon/halkyone_halkyon_server/lib/src/federation/`.
 
 ## Including it
 

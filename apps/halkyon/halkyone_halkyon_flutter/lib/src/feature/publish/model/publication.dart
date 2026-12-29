@@ -14,6 +14,12 @@ final class const Publication({
   /// Where others find it.
   required final String location,
 
+  /// Its page on the web (`https://halkyon.eu/s/japanese-m3p9`), and what it
+  /// is followed by from Mastodon and the like (`@japanese-m3p9@halkyon.eu`);
+  /// null while its author isn't visible in the fediverse.
+  final String? pageUrl,
+  final String? followAt,
+
   /// Its releases, the newest first.
   final List<Release> releases = const [],
 
@@ -36,6 +42,8 @@ final class const Publication({
     publicId,
     slug,
     location,
+    pageUrl,
+    followAt,
     releases,
     withdrawn,
     learners,

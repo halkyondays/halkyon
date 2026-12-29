@@ -25,6 +25,8 @@ abstract class Publication
     required this.studysetId,
     required this.slug,
     required this.location,
+    this.pageUrl,
+    this.followAt,
     required this.releases,
     required this.withdrawn,
     this.learners,
@@ -35,6 +37,8 @@ abstract class Publication
     required _is.UuidValue studysetId,
     required String slug,
     required String location,
+    String? pageUrl,
+    String? followAt,
     required List<_ia42v78b.ReleaseInfo> releases,
     required bool withdrawn,
     int? learners,
@@ -50,6 +54,8 @@ abstract class Publication
       ),
       slug: jsonSerialization['slug'] as String,
       location: jsonSerialization['location'] as String,
+      pageUrl: jsonSerialization['pageUrl'] as String?,
+      followAt: jsonSerialization['followAt'] as String?,
       releases: _ig104ati.Protocol().deserialize<List<_ia42v78b.ReleaseInfo>>(
         jsonSerialization['releases'],
       ),
@@ -70,6 +76,14 @@ abstract class Publication
   /// Where it is (`halkyon.eu/@ada/japanese`).
   String location;
 
+  /// Its page on the web, for good (`https://halkyon.li/s/japanese-x7k2`),
+  /// and what others follow it as from other servers
+  /// (`@japanese-x7k2@halkyon.li`): null while its author hasn't switched
+  /// that on (ADR 0050), and where the instance doesn't federate.
+  String? pageUrl;
+
+  String? followAt;
+
   List<_ia42v78b.ReleaseInfo> releases;
 
   /// Whether its author took it off Explore.
@@ -87,6 +101,8 @@ abstract class Publication
     _is.UuidValue? studysetId,
     String? slug,
     String? location,
+    String? pageUrl,
+    String? followAt,
     List<_ia42v78b.ReleaseInfo>? releases,
     bool? withdrawn,
     int? learners,
@@ -99,6 +115,8 @@ abstract class Publication
       'studysetId': studysetId.toJson(),
       'slug': slug,
       'location': location,
+      if (pageUrl != null) 'pageUrl': pageUrl,
+      if (followAt != null) 'followAt': followAt,
       'releases': releases.toJson(valueToJson: (v) => v.toJson()),
       'withdrawn': withdrawn,
       if (learners != null) 'learners': learners,
@@ -113,6 +131,8 @@ abstract class Publication
       'studysetId': studysetId.toJson(),
       'slug': slug,
       'location': location,
+      if (pageUrl != null) 'pageUrl': pageUrl,
+      if (followAt != null) 'followAt': followAt,
       'releases': releases.toJson(valueToJson: (v) => v.toJsonForProtocol()),
       'withdrawn': withdrawn,
       if (learners != null) 'learners': learners,
@@ -133,6 +153,8 @@ class _PublicationImpl extends Publication {
     required _is.UuidValue studysetId,
     required String slug,
     required String location,
+    String? pageUrl,
+    String? followAt,
     required List<_ia42v78b.ReleaseInfo> releases,
     required bool withdrawn,
     int? learners,
@@ -141,6 +163,8 @@ class _PublicationImpl extends Publication {
          studysetId: studysetId,
          slug: slug,
          location: location,
+         pageUrl: pageUrl,
+         followAt: followAt,
          releases: releases,
          withdrawn: withdrawn,
          learners: learners,
@@ -155,6 +179,8 @@ class _PublicationImpl extends Publication {
     _is.UuidValue? studysetId,
     String? slug,
     String? location,
+    Object? pageUrl = _Undefined,
+    Object? followAt = _Undefined,
     List<_ia42v78b.ReleaseInfo>? releases,
     bool? withdrawn,
     Object? learners = _Undefined,
@@ -164,6 +190,8 @@ class _PublicationImpl extends Publication {
       studysetId: studysetId ?? this.studysetId,
       slug: slug ?? this.slug,
       location: location ?? this.location,
+      pageUrl: pageUrl is String? ? pageUrl : this.pageUrl,
+      followAt: followAt is String? ? followAt : this.followAt,
       releases: releases ?? this.releases.map((e0) => e0.copyWith()).toList(),
       withdrawn: withdrawn ?? this.withdrawn,
       learners: learners is int? ? learners : this.learners,

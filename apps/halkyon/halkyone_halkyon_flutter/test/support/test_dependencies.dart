@@ -70,6 +70,8 @@ import 'package:halkyone_halkyon_flutter/src/feature/explore/data/explore_reposi
 import 'package:halkyone_halkyon_flutter/src/feature/explore/data/published_files.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/export/data/export_archive.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/export/data/export_file.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/federation/data/federation_gateway.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/federation/data/federation_repository.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/geo_map/data/geo_map_repository.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/jellyfin/data/book_uses.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/jellyfin/data/jellyfin_books.dart';
@@ -100,6 +102,7 @@ import 'fake_device_dictionaries.dart';
 import 'fake_dictionary_gateway.dart';
 import 'fake_discussion_gateway.dart';
 import 'fake_explore_gateway.dart';
+import 'fake_federation_gateway.dart';
 import 'fake_file_saver.dart';
 import 'fake_grammar_gateway.dart';
 import 'fake_jellyfin.dart';
@@ -177,6 +180,7 @@ Dependencies testDependencies({
   FeedbackWriteGateway? feedbackWriteGateway,
   FeedbackServerGateway? feedbackServerGateway,
   FeedbackEnvelopes? feedbackEnvelopes,
+  FederationGateway? federationGateway,
   DiscussionGateway? discussionGateway,
   SharedSpaceGateway? sharedSpaces,
   SharedKeys? sharedKeys,
@@ -481,6 +485,9 @@ Dependencies testDependencies({
               paths,
               assets,
               feedbackEnvelopes ?? FakeFeedbackEnvelopes(),
+            ),
+            federation: FederationRepository(
+              federationGateway ?? FakeFederationGateway(),
             ),
             discussions: DiscussionRepository(
               discussionGateway ?? FakeDiscussionGateway(),

@@ -47,6 +47,8 @@ import 'package:halkyone_halkyon_server/src/generated/explore/release_content.da
     as _ibpjx70l;
 import 'package:halkyone_halkyon_server/src/generated/explore/release_part.dart'
     as _ig961eti;
+import 'package:halkyone_halkyon_server/src/generated/federation/federation_choice.dart'
+    as _ii6l2351;
 import 'package:halkyone_halkyon_server/src/generated/feedback/feedback_view.dart'
     as _ioiu4wfw;
 import 'package:halkyone_halkyon_server/src/generated/future_calls.dart'
@@ -210,6 +212,8 @@ class TestEndpoints {
 
   late final _LearningCountEndpoint learningCount;
 
+  late final _FederationEndpoint federation;
+
   late final _FeedbackEndpoint feedback;
 
   late final _InboxEndpoint inbox;
@@ -253,6 +257,10 @@ class _InternalTestEndpoints extends TestEndpoints
       serializationManager,
     );
     learningCount = _LearningCountEndpoint(
+      endpoints,
+      serializationManager,
+    );
+    federation = _FederationEndpoint(
       endpoints,
       serializationManager,
     );
@@ -1559,6 +1567,74 @@ class _LearningCountEndpoint {
           _localUniqueSession,
           _localCallContext.arguments,
         ) as _ida.Future<bool>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+}
+
+class _FederationEndpoint {
+  _FederationEndpoint(
+    this._endpointDispatch,
+    this._serializationManager,
+  );
+
+  final _is.EndpointDispatch _endpointDispatch;
+
+  final _is.SerializationManager _serializationManager;
+
+  _ida.Future<_ii6l2351.FederationChoice> choice(
+    _ist.TestSessionBuilder sessionBuilder,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'federation',
+            method: 'choice',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'federation',
+          methodName: 'choice',
+          parameters: _ist.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<_ii6l2351.FederationChoice>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_ii6l2351.FederationChoice> choose(
+    _ist.TestSessionBuilder sessionBuilder,
+    bool isOn,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'federation',
+            method: 'choose',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'federation',
+          methodName: 'choose',
+          parameters: _ist.testObjectToJson({'isOn': isOn}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<_ii6l2351.FederationChoice>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

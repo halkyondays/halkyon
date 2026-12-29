@@ -14,6 +14,8 @@ import 'dart:async' as _ida;
 import 'dart:typed_data' as _idt;
 
 import 'package:halkyone_base_client/halkyone_base_client.dart' as _i4gzqx1y;
+import 'package:halkyone_federation_client/halkyone_federation_client.dart'
+    as _icj1q64o;
 import 'package:halkyone_halkyon_client/src/protocol/asset/file_usage.dart'
     as _i6tcistr;
 import 'package:halkyone_halkyon_client/src/protocol/auth/device.dart'
@@ -46,6 +48,8 @@ import 'package:halkyone_halkyon_client/src/protocol/explore/release_content.dar
     as _iru5rglj;
 import 'package:halkyone_halkyon_client/src/protocol/explore/release_part.dart'
     as _iyj0dtd0;
+import 'package:halkyone_halkyon_client/src/protocol/federation/federation_choice.dart'
+    as _iepyqjcc;
 import 'package:halkyone_halkyon_client/src/protocol/feedback/feedback_view.dart'
     as _iu9rhxob;
 import 'package:halkyone_halkyon_client/src/protocol/grammar/grammar_check.dart'
@@ -696,6 +700,39 @@ class EndpointLearningCount extends _isc.EndpointRef {
       );
 }
 
+/// Whether the caller and the studysets they published can be followed from
+/// other servers and have pages everyone can read (ADR 0050). Off until
+/// they switch it on, and only where the instance federates.
+/// {@category Endpoint}
+class EndpointFederation extends _isc.EndpointRef {
+  EndpointFederation(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'federation';
+
+  /// Whether the instance offers it, and whether the caller switched it on.
+  _ida.Future<_iepyqjcc.FederationChoice> choice() =>
+      caller.callServerEndpoint<_iepyqjcc.FederationChoice>(
+        'federation',
+        'choice',
+        {},
+      );
+
+  /// Switches it on ([isOn]) or off. On fixes the caller's handle, as other
+  /// servers know them by it. Off hides them and their studysets from the
+  /// web and from other servers, and keeps their followers for when it is
+  /// switched on again; what other servers have already, they keep. Throws
+  /// [NotFoundException] where the instance doesn't federate (`federation`)
+  /// and where the caller has no profile (`profile`); switching it off
+  /// always goes.
+  _ida.Future<_iepyqjcc.FederationChoice> choose(bool isOn) =>
+      caller.callServerEndpoint<_iepyqjcc.FederationChoice>(
+        'federation',
+        'choose',
+        {'isOn': isOn},
+      );
+}
+
 /// The reports and suggestions on a published studyset (ADR 0005, rule 6),
 /// for everyone signed in to read: they are public, but for those its author
 /// hid. Writing them is the sync engine's: each person writes in their own
@@ -1012,6 +1049,8 @@ class Modules {
 
   late final _i4gzqx1y.Caller base = _i4gzqx1y.Caller(_client);
 
+  late final _icj1q64o.Caller federation = _icj1q64o.Caller(_client);
+
   late final _iaic.Caller serverpod_auth_idp = _iaic.Caller(_client);
 
   late final _ipulbpi2.Caller offline_sync = _ipulbpi2.Caller(_client);
@@ -1061,6 +1100,8 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointLearningCount learningCount = EndpointLearningCount(this);
 
+  late final EndpointFederation federation = EndpointFederation(this);
+
   late final EndpointFeedback feedback = EndpointFeedback(this);
 
   late final EndpointInbox inbox = EndpointInbox(this);
@@ -1082,6 +1123,7 @@ class Client extends _isc.ServerpodClientShared {
     'discussion': discussion,
     'explore': explore,
     'learningCount': learningCount,
+    'federation': federation,
     'feedback': feedback,
     'inbox': inbox,
     'grammar': grammar,
@@ -1092,6 +1134,7 @@ class Client extends _isc.ServerpodClientShared {
   @override
   Map<String, _isc.ModuleEndpointCaller> get moduleLookup => {
     'base': modules.base,
+    'federation': modules.federation,
     'serverpod_auth_idp': modules.serverpod_auth_idp,
     'offline_sync': modules.offline_sync,
     'serverpod_auth_core': modules.serverpod_auth_core,

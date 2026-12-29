@@ -43,6 +43,9 @@ learningCount:
   - counted:
   - setCounted:
   - reportCopies:
+federation:
+  - choice:
+  - choose:
 feedback:
   - threadsOf:
   - threadsInSpace:

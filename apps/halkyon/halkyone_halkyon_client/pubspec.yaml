@@ -10,6 +10,8 @@ dependencies:
   # The client side of halkyone_base (ADR 0014), as the server's.
   halkyone_base_client:
     path: ../../../packages/halkyone_base_client
+  halkyone_federation_client:
+    path: ../../../packages/halkyone_federation_client
   serverpod_auth_idp_client: 4.2.0
   serverpod_client: 4.2.0
   serverpod_offline_sync_client: 4.2.0

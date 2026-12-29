@@ -10,6 +10,12 @@ fields:
   slug: String
   ### Where it is (`halkyon.eu/@ada/japanese`).
   location: String
+  ### Its page on the web, for good (`https://halkyon.li/s/japanese-x7k2`),
+  ### and what others follow it as from other servers
+  ### (`@japanese-x7k2@halkyon.li`): null while its author hasn't switched
+  ### that on (ADR 0050), and where the instance doesn't federate.
+  pageUrl: String?
+  followAt: String?
   releases: List<ReleaseInfo>
   ### Whether its author took it off Explore.
   withdrawn: bool

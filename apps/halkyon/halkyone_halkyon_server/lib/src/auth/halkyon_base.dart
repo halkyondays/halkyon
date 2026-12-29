@@ -33,24 +33,31 @@ const AndroidApp _androidApp = (
 /// sync engine ([SyncSpaceGrants], ADR 0044). The server sets it up before
 /// it starts (`server.dart`),
 /// and so do tests that delete people or read profiles.
-HalkyonBase halkyonBase({HoldsRegister accounts = const HoldsRegister()}) =>
-    HalkyonBase(
-      app: 'halkyon',
-      appName: 'Halkyon',
-      upstreamSourceCodeUrl: upstreamSourceCodeUrl,
-      minimumAppBuild: minimumAppBuild,
-      deletePersonData: const [deleteHalkyonData],
-      profilePageNote: (
-        english: 'On Halkyon, a spaced-repetition learning app:',
-        german: 'Auf Halkyon, einer Lern-App mit verteilter Wiederholung:',
-        link: Uri.parse('https://halkyon.app/learn'),
-      ),
-      privacyPagePoints: _privacyPagePoints,
-      accounts: accounts,
-      androidApp: _androidApp,
-      files: halkyonFiles,
-      spaces: SyncSpaceGrants(),
-    );
+///
+/// Where it [federates] with other servers, its privacy page says so.
+HalkyonBase halkyonBase({
+  HoldsRegister accounts = const HoldsRegister(),
+  bool federates = false,
+}) => HalkyonBase(
+  app: 'halkyon',
+  appName: 'Halkyon',
+  upstreamSourceCodeUrl: upstreamSourceCodeUrl,
+  minimumAppBuild: minimumAppBuild,
+  deletePersonData: const [deleteHalkyonData],
+  profilePageNote: (
+    english: 'On Halkyon, a spaced-repetition learning app:',
+    german: 'Auf Halkyon, einer Lern-App mit verteilter Wiederholung:',
+    link: Uri.parse('https://halkyon.app/learn'),
+  ),
+  privacyPagePoints: [
+    ..._privacyPagePoints,
+    if (federates) _federationPoint,
+  ],
+  accounts: accounts,
+  androidApp: _androidApp,
+  files: halkyonFiles,
+  spaces: SyncSpaceGrants(),
+);
 
 /// Learn's part in the instance's accounts (ADR 0016), from the operator's
 /// [environment]: it holds the register, telling the members
@@ -67,6 +74,30 @@ HoldsRegister halkyonAccounts([Map<String, String>? environment]) =>
         'the other services in INSTANCE_MEMBERS.',
       ),
     };
+
+/// What the privacy page says where the instance federates (ADR 0050): what
+/// everyone sees of who switched it on, and what is kept of people elsewhere.
+const PrivacyPagePoint _federationPoint = (
+  english:
+      'While “Visible in the fediverse” is on, everyone can see your profile '
+      'and the pages of your published studysets (title, description, licence '
+      'and how much each holds, never its flashcards), and people on Mastodon '
+      'and other services can follow you and them. Those services are sent '
+      'your releases, keep copies the instance has no hold on, and are asked '
+      'to delete them when you delete your account. Of people elsewhere who '
+      'follow somebody here, the instance keeps their public profile and whom '
+      'they follow.',
+  german:
+      'Solange „Im Fediverse sichtbar“ an ist, sehen alle dein Profil und die '
+      'Seiten deiner veröffentlichten Lernsets (Titel, Beschreibung, Lizenz '
+      'und wie viel jedes enthält, nie seine Karteikarten), und Personen auf '
+      'Mastodon und anderen Diensten können dir und ihnen folgen. Diese '
+      'Dienste bekommen deine Veröffentlichungen, bewahren Kopien auf, über '
+      'die die Instanz nicht verfügt, und werden gebeten, sie zu löschen, wenn '
+      'du dein Konto löschst. Von Personen anderswo, die jemandem hier '
+      'folgen, bewahrt die Instanz ihr öffentliches Profil auf und wem sie '
+      'folgen.',
+);
 
 /// What the instance's privacy page says of Learn's data (ADR 0019, point 4,
 /// and ADR 0021, D39): what a private studyset shows the instance, what is

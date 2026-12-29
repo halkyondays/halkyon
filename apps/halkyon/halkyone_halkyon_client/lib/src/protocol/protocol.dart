@@ -12,6 +12,8 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:halkyone_base_client/halkyone_base_client.dart' as _i4gzqx1y;
+import 'package:halkyone_federation_client/halkyone_federation_client.dart'
+    as _icj1q64o;
 import 'package:halkyone_halkyon_client/src/protocol/auth/device.dart'
     as _ioon5cqa;
 import 'package:halkyone_halkyon_client/src/protocol/dictionary/device_dictionary_file.dart'
@@ -79,6 +81,7 @@ import 'explore/published_file_match.dart' as _iknl1rxs;
 import 'explore/release_content.dart' as _ievpeb4f;
 import 'explore/release_item.dart' as _iaswq7ap;
 import 'explore/release_part.dart' as _i0tkr6he;
+import 'federation/federation_choice.dart' as _iyirvfl2;
 import 'feedback/feedback_decision.dart' as _idsmz0xa;
 import 'feedback/feedback_message.dart' as _iqqrr7at;
 import 'feedback/feedback_message_view.dart' as _inlv2ksv;
@@ -148,6 +151,7 @@ export 'explore/published_file_match.dart';
 export 'explore/release_content.dart';
 export 'explore/release_item.dart';
 export 'explore/release_part.dart';
+export 'federation/federation_choice.dart';
 export 'feedback/feedback_decision.dart';
 export 'feedback/feedback_message.dart';
 export 'feedback/feedback_message_view.dart';
@@ -233,6 +237,7 @@ class Protocol extends _isd.DatabaseSerializationManager
           _isc.getType<_ievpeb4f.ReleaseContent>,
           _isc.getType<_iaswq7ap.ReleaseItem>,
           _isc.getType<_i0tkr6he.ReleasePart>,
+          _isc.getType<_iyirvfl2.FederationChoice>,
           _isc.getType<_idsmz0xa.FeedbackDecision>,
           _isc.getType<_iqqrr7at.FeedbackMessage>,
           _isc.getType<_inlv2ksv.FeedbackMessageView>,
@@ -302,6 +307,7 @@ class Protocol extends _isd.DatabaseSerializationManager
           _isc.getType<_ievpeb4f.ReleaseContent?>,
           _isc.getType<_iaswq7ap.ReleaseItem?>,
           _isc.getType<_i0tkr6he.ReleasePart?>,
+          _isc.getType<_iyirvfl2.FederationChoice?>,
           _isc.getType<_idsmz0xa.FeedbackDecision?>,
           _isc.getType<_iqqrr7at.FeedbackMessage?>,
           _isc.getType<_inlv2ksv.FeedbackMessageView?>,
@@ -365,6 +371,7 @@ class Protocol extends _isd.DatabaseSerializationManager
         ],
         modules: const [
           _i4gzqx1y.Protocol.new,
+          _icj1q64o.Protocol.new,
           _iaic.Protocol.new,
           _ipulbpi2.Protocol.new,
           _iacc.Protocol.new,
@@ -406,6 +413,7 @@ class Protocol extends _isd.DatabaseSerializationManager
           'ReleaseContent',
           'ReleaseItem',
           'ReleasePart',
+          'FederationChoice',
           'FeedbackDecision',
           'FeedbackMessage',
           'FeedbackMessageView',
@@ -446,6 +454,10 @@ class Protocol extends _isd.DatabaseSerializationManager
     ..._ownTableDefinitions,
     ..._i4gzqx1y.Protocol() is _isd.DatabaseSerializationManager
         ? (_i4gzqx1y.Protocol() as _isd.DatabaseSerializationManager)
+              .getOwnTableDefinitions()
+        : [],
+    ..._icj1q64o.Protocol() is _isd.DatabaseSerializationManager
+        ? (_icj1q64o.Protocol() as _isd.DatabaseSerializationManager)
               .getOwnTableDefinitions()
         : [],
     ..._iaic.Protocol() is _isd.DatabaseSerializationManager
@@ -3560,6 +3572,9 @@ class Protocol extends _isd.DatabaseSerializationManager
     if (t == _i0tkr6he.ReleasePart) {
       return _i0tkr6he.ReleasePart.fromJson(data) as T;
     }
+    if (t == _iyirvfl2.FederationChoice) {
+      return _iyirvfl2.FederationChoice.fromJson(data) as T;
+    }
     if (t == _idsmz0xa.FeedbackDecision) {
       return _idsmz0xa.FeedbackDecision.fromJson(data) as T;
     }
@@ -3799,6 +3814,10 @@ class Protocol extends _isd.DatabaseSerializationManager
     }
     if (t == _isc.getType<_i0tkr6he.ReleasePart?>()) {
       return (data != null ? _i0tkr6he.ReleasePart.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_iyirvfl2.FederationChoice?>()) {
+      return (data != null ? _iyirvfl2.FederationChoice.fromJson(data) : null)
+          as T;
     }
     if (t == _isc.getType<_idsmz0xa.FeedbackDecision?>()) {
       return (data != null ? _idsmz0xa.FeedbackDecision.fromJson(data) : null)
@@ -4133,6 +4152,7 @@ class Protocol extends _isd.DatabaseSerializationManager
       _ievpeb4f.ReleaseContent => 'ReleaseContent',
       _iaswq7ap.ReleaseItem => 'ReleaseItem',
       _i0tkr6he.ReleasePart => 'ReleasePart',
+      _iyirvfl2.FederationChoice => 'FederationChoice',
       _idsmz0xa.FeedbackDecision => 'FeedbackDecision',
       _iqqrr7at.FeedbackMessage => 'FeedbackMessage',
       _inlv2ksv.FeedbackMessageView => 'FeedbackMessageView',
@@ -4255,6 +4275,8 @@ class Protocol extends _isd.DatabaseSerializationManager
         return 'ReleaseItem';
       case _i0tkr6he.ReleasePart():
         return 'ReleasePart';
+      case _iyirvfl2.FederationChoice():
+        return 'FederationChoice';
       case _idsmz0xa.FeedbackDecision():
         return 'FeedbackDecision';
       case _iqqrr7at.FeedbackMessage():
@@ -4325,6 +4347,12 @@ class Protocol extends _isd.DatabaseSerializationManager
     className = _i4gzqx1y.Protocol().getClassNameForObject(data);
     if (className != null) {
       return className.contains('.') ? className : 'halkyone_base.$className';
+    }
+    className = _icj1q64o.Protocol().getClassNameForObject(data);
+    if (className != null) {
+      return className.contains('.')
+          ? className
+          : 'halkyone_federation.$className';
     }
     className = _iaic.Protocol().getClassNameForObject(data);
     if (className != null) {
@@ -4461,6 +4489,9 @@ class Protocol extends _isd.DatabaseSerializationManager
     if (dataClassName == 'ReleasePart') {
       return deserialize<_i0tkr6he.ReleasePart>(data['data']);
     }
+    if (dataClassName == 'FederationChoice') {
+      return deserialize<_iyirvfl2.FederationChoice>(data['data']);
+    }
     if (dataClassName == 'FeedbackDecision') {
       return deserialize<_idsmz0xa.FeedbackDecision>(data['data']);
     }
@@ -4566,6 +4597,12 @@ class Protocol extends _isd.DatabaseSerializationManager
         'className': dataClassName.substring(14),
       });
     }
+    if (dataClassName.startsWith('halkyone_federation.')) {
+      return _icj1q64o.Protocol().deserializeByClassName({
+        ...data,
+        'className': dataClassName.substring(20),
+      });
+    }
     if (dataClassName.startsWith('serverpod_auth_idp.')) {
       return _iaic.Protocol().deserializeByClassName({
         ...data,
@@ -4589,6 +4626,7 @@ class Protocol extends _isd.DatabaseSerializationManager
 
   void _registerHostProtocols() {
     _i4gzqx1y.Protocol().registerHostProtocol('halkyone_halkyon', this);
+    _icj1q64o.Protocol().registerHostProtocol('halkyone_halkyon', this);
     _iaic.Protocol().registerHostProtocol('halkyone_halkyon', this);
     _ipulbpi2.Protocol().registerHostProtocol('halkyone_halkyon', this);
     _iacc.Protocol().registerHostProtocol('halkyone_halkyon', this);
@@ -4598,6 +4636,15 @@ class Protocol extends _isd.DatabaseSerializationManager
   _isd.Table? getTableForType(Type t) {
     {
       var protocol = _i4gzqx1y.Protocol();
+      var table = protocol is _isd.DatabaseSerializationManager
+          ? (protocol as _isd.DatabaseSerializationManager).getTableForType(t)
+          : null;
+      if (table != null) {
+        return table;
+      }
+    }
+    {
+      var protocol = _icj1q64o.Protocol();
       var table = protocol is _isd.DatabaseSerializationManager
           ? (protocol as _isd.DatabaseSerializationManager).getTableForType(t)
           : null;
@@ -4722,6 +4769,9 @@ class Protocol extends _isd.DatabaseSerializationManager
     }
     try {
       return _i4gzqx1y.Protocol().mapRecordToJson(record);
+    } catch (_) {}
+    try {
+      return _icj1q64o.Protocol().mapRecordToJson(record);
     } catch (_) {}
     try {
       return _iaic.Protocol().mapRecordToJson(record);

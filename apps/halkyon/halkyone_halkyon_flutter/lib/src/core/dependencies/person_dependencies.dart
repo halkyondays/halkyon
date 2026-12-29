@@ -22,6 +22,7 @@ import 'package:halkyone_halkyon_flutter/src/feature/assistant/data/conversation
 import 'package:halkyone_halkyon_flutter/src/feature/card/data/card_drafts.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/discussion/data/discussion_repository.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/explore/data/explore_repository.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/federation/data/federation_repository.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/jellyfin/data/book_uses.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/jellyfin/data/jellyfin_books.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/learning_path/data/learning_path_deletions.dart';
@@ -159,6 +160,9 @@ class PersonDependencies({
   /// Reports and suggestions on published studysets and within shared ones.
   required final FeedbackRepository feedback,
 
+  /// Whether the person is visible in the fediverse.
+  required final FederationRepository federation,
+
   /// Published studysets' discussions.
   required final DiscussionRepository discussions,
 
@@ -242,6 +246,7 @@ class PersonDependencies({
       publishing: publishing,
       explore: explore,
       feedback: feedback,
+      federation: federation,
       discussions: discussions,
       grammar: grammar,
       sharedSpaces: sharedSpaces,

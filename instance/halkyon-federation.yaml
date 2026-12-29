@@ -1,0 +1,11 @@
+# Halkyon in the fediverse, over ActivityPub (Halkyon's ADR 0050): with halkyon.yaml.
+# People who switch it on, and the studysets they published, can then be followed from
+# Mastodon and the like, and each such studyset has a page on the web. HALKYON_FEDERATION_KEY
+# seals the keys they sign with: at least 32 random characters, kept for good. The
+# instance's domain can't change any more once anyone follows somebody here.
+
+services:
+  halkyon-server:
+    environment:
+      FEDERATION: "on"
+      SERVERPOD_PASSWORD_federationKey: ${HALKYON_FEDERATION_KEY:?no HALKYON_FEDERATION_KEY in .env}

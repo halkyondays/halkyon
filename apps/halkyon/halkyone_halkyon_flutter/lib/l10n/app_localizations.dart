@@ -9867,6 +9867,18 @@ abstract class AppLocalizations {
   /// **'Address copied.'**
   String get publishLocationCopied;
 
+  /// No description provided for @publishPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page on the web'**
+  String get publishPage;
+
+  /// No description provided for @publishFollowAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow from Mastodon and the like'**
+  String get publishFollowAt;
+
   /// No description provided for @publishedField.
   ///
   /// In en, this message translates to:
@@ -10268,6 +10280,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Explore shows how many people on this instance learn a published studyset: those who chose this and studied it on 3 or more days in the last 30, rounded, from 5 on. Nothing about you is shown, and nothing leaves the instance.'**
   String get settingsCountLearningSubtitle;
+
+  /// No description provided for @fediverseVisible.
+  ///
+  /// In en, this message translates to:
+  /// **'Visible in the fediverse'**
+  String get fediverseVisible;
+
+  /// No description provided for @fediverseHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'People on Mastodon and other services can follow you and the studysets you publish, and get a post about each release. Everyone can open your studysets\' pages on the web: title, description and how much they hold, never the flashcards. Switched off, all of it is hidden and your followers are kept for when you switch it on again. What other services got already, they may keep.'**
+  String get fediverseHelp;
+
+  /// No description provided for @fediverseNeedsProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a public profile first.'**
+  String get fediverseNeedsProfile;
+
+  /// No description provided for @fediverseAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Visible in the fediverse?'**
+  String get fediverseAskTitle;
+
+  /// No description provided for @fediverseAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone will be able to see your profile and the pages of the studysets you published, and people on other services can follow them. Your handle can\'t be changed any more. You can switch this off at any time, but copies on other services may stay.'**
+  String get fediverseAsk;
+
+  /// No description provided for @fediverseAskConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Make visible'**
+  String get fediverseAskConfirm;
+
+  /// No description provided for @fediverseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach your instance. Try again.'**
+  String get fediverseFailed;
 
   /// No description provided for @exploreLearners.
   ///

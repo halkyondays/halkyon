@@ -1,0 +1,10 @@
+### Whether a person and their published studysets can be followed from other
+### servers (ADR 0050), as their settings show it.
+class: FederationChoice
+fields:
+  ### Whether this instance federates at all, as its operator decides.
+  offered: bool
+  ### Whether the person switched it on.
+  isOn: bool
+  ### What others find them by (`@ada@halkyon.li`); null without a profile.
+  address: String?

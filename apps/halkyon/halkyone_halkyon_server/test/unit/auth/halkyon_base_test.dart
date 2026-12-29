@@ -8,6 +8,18 @@ void main() {
     expect(halkyonBase().app, 'halkyon');
   });
 
+  test('the privacy page tells of the fediverse where the instance federates, '
+      'and only there', () {
+    bool tells(HalkyonBase base) => base.privacyPagePoints.any(
+      (point) =>
+          point.english.contains('Mastodon') &&
+          point.german.contains('Mastodon'),
+    );
+
+    expect(tells(halkyonBase()), isFalse);
+    expect(tells(halkyonBase(federates: true)), isTrue);
+  });
+
   group("Learn's part in the instance's accounts (ADR 0016)", () {
     test('is the register, telling the members the operator names', () {
       final accounts = halkyonAccounts(const {

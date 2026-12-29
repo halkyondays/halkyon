@@ -43,6 +43,7 @@ export 'src/auth/identified.dart';
 export 'src/auth/scopes.dart';
 export 'src/common/network.dart';
 export 'src/common/short_code.dart';
+export 'src/common/web_page.dart';
 export 'src/files/file_limits.dart'
     show FileLimits, Room, checkRoom, effectiveLimit, fileLimits, roomOf;
 export 'src/files/file_pruning.dart'

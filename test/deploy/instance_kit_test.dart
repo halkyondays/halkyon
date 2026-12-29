@@ -239,11 +239,33 @@ void main() {
     });
   }
 
+  test("Halkyon's site hands what other servers of the fediverse ask to its "
+      'web server, an account site WebFinger too', () {
+    final site = File('$kit/caddy/halkyon.caddy').readAsStringSync();
+    final pages = RegExp('@pages path (.+)').firstMatch(site)!.group(1)!;
+    expect(
+      pages.split(' '),
+      containsAll(['/s/*', '/ap/*', '/.well-known/nodeinfo', '/nodeinfo/*']),
+    );
+    final profile = RegExp('@profile path (.+)').firstMatch(site)!.group(1)!;
+    expect(profile.split(' '), contains('/.well-known/webfinger'));
+    expect(
+      site.indexOf('handle @profile'),
+      lessThan(site.indexOf('respond 404')),
+      reason: 'an account site answers nothing after that',
+    );
+  });
+
   test("the sidecars hand their app's server settings it reads", () {
     for (final (file, app, settings) in [
       ('languagetool.yaml', 'halkyon', {'LANGUAGETOOL_URL'}),
       ('jellyfin.yaml', 'halkyon', {'JELLYFIN_URL'}),
       ('halkyon-web.yaml', 'halkyon', {'WEB_APP_ORIGIN'}),
+      (
+        'halkyon-federation.yaml',
+        'halkyon',
+        {'FEDERATION', 'SERVERPOD_PASSWORD_federationKey'},
+      ),
       ('myrmex-web.yaml', 'myrmex', {'WEB_APP_ORIGIN'}),
       (
         'maps.yaml',

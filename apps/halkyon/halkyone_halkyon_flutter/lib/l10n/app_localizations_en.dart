@@ -6316,6 +6316,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get publishLocationCopied => 'Address copied.';
 
   @override
+  String get publishPage => 'Page on the web';
+
+  @override
+  String get publishFollowAt => 'Follow from Mastodon and the like';
+
+  @override
   String get publishedField => 'Release';
 
   @override
@@ -6567,6 +6573,29 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsCountLearningSubtitle =>
       'Explore shows how many people on this instance learn a published studyset: those who chose this and studied it on 3 or more days in the last 30, rounded, from 5 on. Nothing about you is shown, and nothing leaves the instance.';
+
+  @override
+  String get fediverseVisible => 'Visible in the fediverse';
+
+  @override
+  String get fediverseHelp =>
+      'People on Mastodon and other services can follow you and the studysets you publish, and get a post about each release. Everyone can open your studysets\' pages on the web: title, description and how much they hold, never the flashcards. Switched off, all of it is hidden and your followers are kept for when you switch it on again. What other services got already, they may keep.';
+
+  @override
+  String get fediverseNeedsProfile => 'Needs a public profile first.';
+
+  @override
+  String get fediverseAskTitle => 'Visible in the fediverse?';
+
+  @override
+  String get fediverseAsk =>
+      'Everyone will be able to see your profile and the pages of the studysets you published, and people on other services can follow them. Your handle can\'t be changed any more. You can switch this off at any time, but copies on other services may stay.';
+
+  @override
+  String get fediverseAskConfirm => 'Make visible';
+
+  @override
+  String get fediverseFailed => 'Couldn\'t reach your instance. Try again.';
 
   @override
   String exploreLearners(int count) {

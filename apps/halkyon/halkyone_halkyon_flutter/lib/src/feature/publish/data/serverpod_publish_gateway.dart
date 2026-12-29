@@ -107,6 +107,8 @@ class ServerpodPublishGateway(final protocol.Client _client)
     publicId: publication.publicId.uuid,
     slug: publication.slug,
     location: publication.location,
+    pageUrl: publication.pageUrl,
+    followAt: publication.followAt,
     releases: [
       for (final release in publication.releases)
         Release(

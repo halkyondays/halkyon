@@ -670,7 +670,7 @@ class const _Status({required final Publication? publication})
     final theme = Theme.of(context);
     final publication = this.publication;
     final latest = publication?.latest;
-    return ListTile(
+    final status = ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Icon(switch (publication) {
         Publication(withdrawn: true) => LucideIcons.eyeOff,
@@ -691,23 +691,49 @@ class const _Status({required final Publication? publication})
               publication.location,
               style: theme.textTheme.bodySmall,
             ),
-      trailing: publication == null
-          ? null
-          : IconButton(
-              tooltip: l10n.publishCopyLocation,
-              icon: const Icon(LucideIcons.copy),
-              onPressed: () async {
-                final messenger = ScaffoldMessenger.of(context);
-                await Clipboard.setData(
-                  ClipboardData(text: publication.location),
-                );
-                messenger
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    SnackBar(content: Text(l10n.publishLocationCopied)),
-                  );
-              },
+      trailing: publication == null ? null : _CopyAddress(publication.location),
+    );
+    if (publication == null || publication.pageUrl == null) {
+      return status;
+    }
+    return Column(
+      children: [
+        status,
+        for (final (icon, title, address) in [
+          (LucideIcons.link, l10n.publishPage, publication.pageUrl),
+          (LucideIcons.rss, l10n.publishFollowAt, publication.followAt),
+        ])
+          if (address != null)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(icon),
+              title: Text(title),
+              subtitle: SelectableText(
+                address,
+                style: theme.textTheme.bodySmall,
+              ),
+              trailing: _CopyAddress(address),
             ),
+      ],
+    );
+  }
+}
+
+/// Copies [address], and says so.
+class const _CopyAddress(final String address) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return IconButton(
+      tooltip: l10n.publishCopyLocation,
+      icon: const Icon(LucideIcons.copy),
+      onPressed: () async {
+        final messenger = ScaffoldMessenger.of(context);
+        await Clipboard.setData(ClipboardData(text: address));
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l10n.publishLocationCopied)));
+      },
     );
   }
 }

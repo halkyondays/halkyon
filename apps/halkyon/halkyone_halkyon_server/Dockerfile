@@ -17,6 +17,8 @@ COPY apps/halkyon/halkyone_halkyon_server apps/halkyon/halkyone_halkyon_server
 COPY packages/halkyone_base_server packages/halkyone_base_server
 COPY packages/halkyone_base_client packages/halkyone_base_client
 COPY packages/halkyone_core packages/halkyone_core
+COPY packages/halkyone_federation packages/halkyone_federation
+COPY packages/halkyone_federation_server packages/halkyone_federation_server
 COPY packages/halkyone_sync_server packages/halkyone_sync_server
 COPY packages/halkyone_llm packages/halkyone_llm
 # The page the app on Linux opens for a passkey (ADR 0077, D11), compiled below.
@@ -31,7 +33,7 @@ COPY packages/halkyone_passkey_page packages/halkyone_passkey_page
 # (SRP's two halves, held to each other), and pub resolves every member's dev
 # dependencies; the server never imports it. Everything else stays as the
 # repository has it, above all the dependency overrides.
-RUN sh tool/workspace_only.sh apps/halkyon/halkyone_halkyon_server packages/halkyone_base_server packages/halkyone_base_client packages/halkyone_core packages/halkyone_sync_server packages/halkyone_llm packages/halkyone_passkey_page
+RUN sh tool/workspace_only.sh apps/halkyon/halkyone_halkyon_server packages/halkyone_base_server packages/halkyone_base_client packages/halkyone_core packages/halkyone_federation packages/halkyone_federation_server packages/halkyone_sync_server packages/halkyone_llm packages/halkyone_passkey_page
 RUN dart pub get
 # tool/src/passkey_page.dart's compile, into the folder the server serves it from.
 RUN dart compile js packages/halkyone_passkey_page/web/main.dart -o apps/halkyon/halkyone_halkyon_server/web/passkey/page.js -O2 --no-source-maps

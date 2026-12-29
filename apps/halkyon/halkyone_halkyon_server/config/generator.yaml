@@ -11,3 +11,6 @@ modules:
   # What every Halkyon server has (ADR 0014): `client.modules.base` in the app.
   halkyone_base:
     nickname: base
+  # Federation over ActivityPub, which an operator switches on (`FEDERATION`).
+  halkyone_federation:
+    nickname: federation

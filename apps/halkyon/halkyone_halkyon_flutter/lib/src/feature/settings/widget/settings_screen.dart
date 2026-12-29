@@ -11,6 +11,8 @@ import 'package:halkyone_halkyon_flutter/src/feature/assistant/data/settings_own
 import 'package:halkyone_halkyon_flutter/src/feature/assistant/widget/assistant_settings_card.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/dictionary/widget/device_dictionary_widgets.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/export/widget/export_library.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/federation/bloc/federation_bloc.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/federation/widget/fediverse_switch.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/jellyfin/widget/jellyfin_settings_card.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pomodoro/widget/pomodoro_profiles_sheet.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/practice/widget/practice_link_card.dart';
@@ -160,16 +162,26 @@ class const _Version() extends StatelessWidget {
   }
 }
 
-/// What the person shares of their learning: whether it counts in Explore's
-/// "learn this here", which nobody does unless they choose to.
+/// What the person shares: whether their learning counts in Explore's "learn
+/// this here", and whether they are visible in the fediverse, where the
+/// instance offers that. Nobody shares either unless they choose to.
 class const _PrivacyCard() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return BlocProvider(
-      create: (context) =>
-          PrivacySettingsBloc(PersonDependencies.of(context).settings)
-            ..add(const PrivacySettingsEventStarted()),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (context) =>
+              PrivacySettingsBloc(PersonDependencies.of(context).settings)
+                ..add(const PrivacySettingsEventStarted()),
+        ),
+        BlocProvider(
+          create: (context) =>
+              FederationBloc(PersonDependencies.of(context).federation)
+                ..add(const FederationEventStarted()),
+        ),
+      ],
       child: BlocBuilder<PrivacySettingsBloc, bool?>(
         builder: (context, counted) => SectionCard(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -183,6 +195,12 @@ class const _PrivacyCard() extends StatelessWidget {
                     name: l10n.settingsCountLearning,
                     text: l10n.settingsCountLearningSubtitle,
                   ),
+                  if (context
+                      .watch<FederationBloc>()
+                      .state
+                      .visibility
+                      .isOffered)
+                    (name: l10n.fediverseVisible, text: l10n.fediverseHelp),
                 ],
               ),
               SwitchListTile(
@@ -195,6 +213,7 @@ class const _PrivacyCard() extends StatelessWidget {
                         PrivacySettingsEventCountingChosen(on),
                       ),
               ),
+              const FediverseSwitch(),
             ],
           ),
         ),

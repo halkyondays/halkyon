@@ -2,7 +2,12 @@ import 'dart:convert';
 
 import 'package:clock/clock.dart';
 import 'package:halkyone_base_server/base.dart';
+import 'package:halkyone_federation_server/federation.dart'
+    show HalkyoneFederation;
 import 'package:halkyone_halkyon_server/src/explore/learner_count.dart';
+import 'package:halkyone_halkyon_server/src/federation/announcements.dart';
+import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
+import 'package:halkyone_halkyon_server/src/federation/public_studysets.dart';
 import 'package:halkyone_halkyon_server/src/feedback/feedback_gather.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:halkyone_halkyon_server/src/publish/published_files.dart';
@@ -411,6 +416,9 @@ class PublishEndpoint extends Endpoint {
         };
 
     try {
+      if (existing != null) {
+        await prepareAnnouncement(session, existing);
+      }
       final parts = partsOf({
         for (final MapEntry(key: path, value: read) in content.files.entries)
           if (!path.startsWith('files/')) path: utf8.decode(await read()),
@@ -496,12 +504,19 @@ class PublishEndpoint extends Endpoint {
         );
         // Every studyset in it has its address from its first release on
         // (ADR 0065, D5).
-        await recordParts(
+        final changed = await recordParts(
           session,
           published: published,
           version: version,
           parts: parts,
           description: shown,
+          transaction: transaction,
+        );
+        await announceRelease(
+          session,
+          published: published,
+          version: version,
+          changed: changed,
           transaction: transaction,
         );
         return published;
@@ -667,13 +682,31 @@ class PublishEndpoint extends Endpoint {
       orderBy: (t) => t.version.desc(),
     );
     final tags = await releaseTagsByVersion(session, published.id!);
+    final domain = accountDomain(session.serverpod);
+    // What everyone may see of it, where its author switched that on.
+    final isPublic =
+        federatesOn(session.serverpod) &&
+        published.withdrawnAt == null &&
+        await federates(session, published.authUserId);
+    // SELECT … FROM "published_part"
+    //   WHERE "authUserId" = $1 AND "studysetId" = $2
+    final name = !isPublic
+        ? null
+        : (await PublishedPart.db.findFirstRow(
+            session,
+            where: (t) =>
+                t.authUserId.equals(published.authUserId) &
+                t.studysetId.equals(published.studysetId),
+          ))?.name;
     return Publication(
       publicId: published.publicId,
       studysetId: published.studysetId,
       slug: published.slug,
-      location:
-          '${accountDomain(Serverpod.instance)}/@${profile?.handle}/'
-          '${published.slug}',
+      location: '$domain/@${profile?.handle}/${published.slug}',
+      pageUrl: name == null
+          ? null
+          : '${studysetPageUrl(HalkyoneFederation.of(session.serverpod).addresses.origin, name)}',
+      followAt: name == null ? null : '@$name@$domain',
       releases: [
         for (final release in releases)
           releaseInfoOf(release, tags[release.version] ?? const []),

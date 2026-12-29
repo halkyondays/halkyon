@@ -5,6 +5,9 @@ import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_halkyon_server/src/auth/halkyon_base.dart';
 import 'package:halkyone_halkyon_server/src/dictionary/device_dictionaries.dart';
 import 'package:halkyone_halkyon_server/src/dictionary/dictionary_loader.dart';
+import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
+import 'package:halkyone_halkyon_server/src/federation/halkyon_federation.dart';
+import 'package:halkyone_halkyon_server/src/federation/studyset_page.dart';
 import 'package:halkyone_halkyon_server/src/generated/serverpod.dart';
 import 'package:halkyone_halkyon_server/src/grammar/grammar_checking.dart';
 import 'package:halkyone_halkyon_server/src/instance/jellyfin_suggestion.dart';
@@ -36,7 +39,10 @@ Serverpod halkyonPod(
   // deletion, the pruning, the instance's basics, set up for Learn.
   // Learn holds the instance's register of accounts (ADR 0016), telling the
   // instance's other services when one goes.
-  HalkyonBase.configure(pod, halkyonBase(accounts: halkyonAccounts()));
+  HalkyonBase.configure(
+    pod,
+    halkyonBase(accounts: halkyonAccounts(), federates: federatesOn(pod)),
+  );
   pod
     // Token managers validate and issue authentication keys (halkyone_base's
     // auth_config.dart); people sign in with the module's own ways, a
@@ -68,6 +74,11 @@ Future<void> run(List<String> args) async {
   // The pages of links to join a shared studyset, `/join/<token>` (Halkyon's
   // ADR 0044, D39).
   addJoinPageRoute(pod);
+  // What other servers ask over ActivityPub, where the operator switched
+  // that on (ADR 0050), and the pages of the studysets whose authors did,
+  // `/s/<name>` (ADR 0065, D5).
+  setUpFederation(pod);
+  addStudysetPageRoute(pod);
   // Profile pages, `/@handle`, which profile links link back to (ADR 0011),
   // halkyone_base's since profiles are the instance's register's (ADR 0016).
   addProfilePageRoute(pod);
@@ -76,6 +87,8 @@ Future<void> run(List<String> args) async {
 
   // Start the server.
   await pod.start();
+  startFederation(pod);
+  unawaited(forgetTheGone(pod));
 
   // Whether a Jellyfin server answers where the instance would suggest one
   // (decided 2026-10-13), so instance.info() can name it from the first ask.

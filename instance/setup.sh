@@ -113,6 +113,12 @@ ${APP}_WEB_ORIGIN=https://$web"
       if yes "  Grammar checks for Halkyon (LanguageTool, some 2 GB of memory)?" n; then
         wiring="$wiring:languagetool.yaml"
       fi
+      if yes "  Let people be followed from Mastodon and the like, each if they choose to?
+  (The domain can't change any more once somebody is.)" n; then
+        wiring="$wiring:halkyon-federation.yaml"
+        settings="$settings
+HALKYON_FEDERATION_KEY=$(hex)"
+      fi
       if yes "  Jellyfin, whose films and series Halkyon suggests?" n; then
         need jellyfin "  Jellyfin's domain"
         need media "  the folder of media on this host"

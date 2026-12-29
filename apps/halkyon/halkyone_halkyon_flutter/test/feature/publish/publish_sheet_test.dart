@@ -184,6 +184,46 @@ void main() {
     expect(find.text('Publish v2'), findsOneWidget);
   });
 
+  testWidgets('its page on the web and what it is followed by show once its '
+      'author is visible in the fediverse, and only then', (tester) async {
+    stored('japanese', 'Japanese', license: 'CC-BY-4.0');
+    Publication published({String? pageUrl, String? followAt}) => Publication(
+      publicId: 'p',
+      slug: 'japanese',
+      location: 'halkyon.eu/@ada/japanese',
+      pageUrl: pageUrl,
+      followAt: followAt,
+      releases: [
+        Release(
+          version: 1,
+          releasedAt: DateTime.utc(2026, 10, 2),
+          license: 'CC-BY-4.0',
+        ),
+      ],
+    );
+
+    publishing = FakePublishGateway(publications: {'japanese': published()});
+    await showStudyset(tester, 'japanese');
+    await openSheet(tester);
+    expect(find.text('halkyon.eu/@ada/japanese'), findsOneWidget);
+    expect(find.text('Page on the web'), findsNothing);
+    expect(find.text('Follow from Mastodon and the like'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    publishing = FakePublishGateway(
+      publications: {
+        'japanese': published(
+          pageUrl: 'https://halkyon.eu/s/japanese-m3p9',
+          followAt: '@japanese-m3p9@halkyon.eu',
+        ),
+      },
+    );
+    await showStudyset(tester, 'japanese');
+    await openSheet(tester);
+    expect(find.text('https://halkyon.eu/s/japanese-m3p9'), findsOneWidget);
+    expect(find.text('@japanese-m3p9@halkyon.eu'), findsOneWidget);
+  });
+
   testWidgets('a published studyset shows a globe, its releases and where '
       'it is', (tester) async {
     stored('japanese', 'Japanese', license: 'CC-BY-NC-ND-4.0');

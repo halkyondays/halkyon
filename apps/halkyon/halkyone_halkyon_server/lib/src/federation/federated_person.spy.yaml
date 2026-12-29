@@ -1,0 +1,26 @@
+### A person who chose that they and their published studysets can be followed
+### from other servers, over ActivityPub (ADR 0050). Kept once chosen, as
+### [actorId] is what other servers know them by for good; [pausedAt] says
+### whether they switched it off since. Server only.
+class: FederatedPerson
+serverOnly: true
+table: federated_person
+fields:
+  ### The person: the AuthUser's id.
+  authUserId: UuidValue
+  ### What other servers know them by, for good (`/ap/actors/<id>`): made
+  ### here, so that it tells nobody the person's own id.
+  actorId: UuidValue
+  ### When they first chose it, in UTC.
+  since: DateTime
+  ### When they switched it off, in UTC; null while it is on. Nothing of
+  ### theirs is shown to other servers or on the web meanwhile, and their
+  ### followers are kept for when they switch it on again.
+  pausedAt: DateTime?
+indexes:
+  federated_person_person_idx:
+    fields: authUserId
+    unique: true
+  federated_person_actor_idx:
+    fields: actorId
+    unique: true

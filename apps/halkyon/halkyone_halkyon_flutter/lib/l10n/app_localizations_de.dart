@@ -6370,6 +6370,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get publishLocationCopied => 'Adresse kopiert.';
 
   @override
+  String get publishPage => 'Seite im Web';
+
+  @override
+  String get publishFollowAt => 'Von Mastodon und anderen aus folgen';
+
+  @override
   String get publishedField => 'Veröffentlichung';
 
   @override
@@ -6626,6 +6632,30 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get settingsCountLearningSubtitle =>
       'Entdecken zeigt, wie viele auf dieser Instanz ein veröffentlichtes Lernset lernen: Personen, die das gewählt und es in den letzten 30 Tagen an 3 oder mehr Tagen gelernt haben, gerundet, ab 5. Nichts über dich wird gezeigt, und nichts verlässt die Instanz.';
+
+  @override
+  String get fediverseVisible => 'Im Fediverse sichtbar';
+
+  @override
+  String get fediverseHelp =>
+      'Personen auf Mastodon und anderen Diensten können dir und den Lernsets folgen, die du veröffentlichst, und bekommen zu jeder Veröffentlichung einen Beitrag. Alle können die Seiten deiner Lernsets im Web öffnen: Titel, Beschreibung und wie viel sie enthalten, nie die Karteikarten. Ausgeschaltet ist das alles verborgen, und wer dir folgt, bleibt dir erhalten, bis du es wieder einschaltest. Was andere Dienste schon bekommen haben, behalten sie vielleicht.';
+
+  @override
+  String get fediverseNeedsProfile => 'Braucht zuerst ein öffentliches Profil.';
+
+  @override
+  String get fediverseAskTitle => 'Im Fediverse sichtbar sein?';
+
+  @override
+  String get fediverseAsk =>
+      'Alle können dann dein Profil und die Seiten der Lernsets sehen, die du veröffentlicht hast, und Personen auf anderen Diensten können ihnen folgen. Dein Handle lässt sich danach nicht mehr ändern. Du kannst das jederzeit ausschalten, aber Kopien auf anderen Diensten bleiben vielleicht.';
+
+  @override
+  String get fediverseAskConfirm => 'Sichtbar machen';
+
+  @override
+  String get fediverseFailed =>
+      'Deine Instanz war nicht erreichbar. Versuche es noch einmal.';
 
   @override
   String exploreLearners(int count) {
