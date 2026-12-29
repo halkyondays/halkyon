@@ -184,6 +184,33 @@ final class FederationServer<C>({
     await _identities.of(context, identifier);
   }
 
+  /// Gives the local actor [identifier], or this server's own
+  /// ([instanceIdentifier]), new keys in place of those it has: where
+  /// somebody else may have got hold of them, or where they can't be read
+  /// any more. Its followers stay and are told. Throws a [StateError] where
+  /// it has no keys yet, or is deleted.
+  ///
+  /// Other servers read the new keys once something signed with them comes
+  /// that the old ones don't fit. Until a server does, it still believes the
+  /// old ones. Making keys takes a second or more.
+  Future<void> replaceKeys(C context, String identifier) async {
+    if (identifier != instanceIdentifier) {
+      _checkIdentifier(identifier);
+    }
+    await _store.atomically(context, (context) async {
+      await _identities.replace(context, identifier);
+      if (identifier != instanceIdentifier &&
+          await _actors.byIdentifier(context, identifier) != null) {
+        await updateActor(context, identifier);
+      }
+    });
+  }
+
+  /// Everyone here who has keys, this server's own actor
+  /// ([instanceIdentifier]) among them, but for those deleted: whom
+  /// [replaceKeys] is for once the store's keys are lost or known to others.
+  Future<Set<String>> actorsWithKeys(C context) => _store.identifiers(context);
+
   /// Tells everyone who knows the local actor [identifier] that it changed.
   Future<void> updateActor(C context, String identifier) async {
     final actor = await _actors.byIdentifier(context, identifier);

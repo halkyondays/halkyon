@@ -25,7 +25,8 @@ abstract final class HalkyoneFederation {
   /// The actors' private keys are kept sealed under the password
   /// `federationKey` (`SERVERPOD_PASSWORD_federationKey`), 32 characters or
   /// more; throws a [StateError] without one. Without the same one later,
-  /// the actors can't sign, and other servers refuse what they send.
+  /// the actors can't sign until each was given new keys
+  /// (`FederationServer.replaceKeys`).
   static FederationServer<FederationContext> configure(
     Serverpod pod, {
     required Uri origin,

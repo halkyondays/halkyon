@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:clock/clock.dart';
 import 'package:crypto/crypto.dart' as crypto;
@@ -98,21 +99,14 @@ final class DatabaseFederationStore
     String identifier,
     ActorKeys keys,
   ) async {
+    final sealed = await _sealed(identifier, keys);
     await FederationIdentity.db.insert(
       context.session,
       [
         FederationIdentity(
           identifier: identifier,
-          rsaKey: await _sealing.seal(
-            utf8.encode(keys.rsaPem),
-            identifier: identifier,
-            kind: _rsa,
-          ),
-          ed25519Key: await _sealing.seal(
-            keys.ed25519Seed,
-            identifier: identifier,
-            kind: _ed25519,
-          ),
+          rsaKey: sealed.rsa,
+          ed25519Key: sealed.ed25519,
           createdAt: clock.now(),
         ),
       ],
@@ -121,6 +115,53 @@ final class DatabaseFederationStore
     );
     return (await identity(context, identifier))!;
   }
+
+  Future<({ByteData rsa, ByteData ed25519})> _sealed(
+    String identifier,
+    ActorKeys keys,
+  ) async => (
+    rsa: await _sealing.seal(
+      utf8.encode(keys.rsaPem),
+      identifier: identifier,
+      kind: _rsa,
+    ),
+    ed25519: await _sealing.seal(
+      keys.ed25519Seed,
+      identifier: identifier,
+      kind: _ed25519,
+    ),
+  );
+
+  @override
+  Future<bool> replaceKeys(
+    FederationContext context,
+    String identifier,
+    ActorKeys keys,
+  ) async {
+    final sealed = await _sealed(identifier, keys);
+    // UPDATE "federation_identity" SET "rsaKey" = $1, "ed25519Key" = $2
+    //   WHERE "identifier" = $3 AND "deletedAt" IS NULL
+    final replaced = await FederationIdentity.db.updateWhere(
+      context.session,
+      columnValues: (t) => [
+        t.rsaKey(sealed.rsa),
+        t.ed25519Key(sealed.ed25519),
+      ],
+      where: (t) => t.identifier.equals(identifier) & t.deletedAt.equals(null),
+      transaction: context.transaction,
+    );
+    return replaced.isNotEmpty;
+  }
+
+  @override
+  Future<Set<String>> identifiers(FederationContext context) async => {
+    for (final row in await FederationIdentity.db.find(
+      context.session,
+      where: (t) => t.deletedAt.equals(null),
+      transaction: context.transaction,
+    ))
+      row.identifier,
+  };
 
   @override
   Future<void> deleteIdentity(

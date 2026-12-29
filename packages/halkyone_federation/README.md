@@ -103,6 +103,10 @@ and `hashtags`, and `posts.addressedHere` says which local actors it names.
   server.
 - **The first activity of an actor makes its keys**, a second or more of RSA:
   `prepareActor` does so beforehand.
+- **Keys that are lost or that somebody else got hold of are replaced**: `replaceKeys` gives
+  one actor new ones, without reading the old, and tells its followers, who stay.
+  `actorsWithKeys` lists everyone it may be needed for, the server's own actor among them.
+  A server that hears nothing from the actor goes on believing the old keys for a while.
 - **`SafeTransport` reaches public addresses over HTTPS on port 443 alone**, checked and
   held to after the name is looked up, so that nobody makes the server ask its own
   network. A transport of one's own must do the same.

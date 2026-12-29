@@ -91,6 +91,14 @@ abstract interface class FederationStore<C>() {
     ActorKeys keys,
   );
 
+  /// Gives [identifier] [keys] in place of those it has, which need not be
+  /// readable any more. Whether it did: not where it has none, and not where
+  /// it is deleted.
+  Future<bool> replaceKeys(C context, String identifier, ActorKeys keys);
+
+  /// Every identifier that has an identity and isn't deleted.
+  Future<Set<String>> identifiers(C context);
+
   /// Marks [identifier] deleted, for good, and forgets its follows and what
   /// it sent, all but [last], the activity telling others.
   Future<void> deleteIdentity(

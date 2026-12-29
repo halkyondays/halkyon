@@ -12,7 +12,8 @@ Halkyon's, and no app includes it yet.
    `create-migration`.
 2. Set the password `federationKey` (`SERVERPOD_PASSWORD_federationKey`), at least 32
    random characters. The actors' private keys are sealed under it. **Back it up with the
-   database**: without it the actors can't sign any more, and other servers refuse them.
+   database**: without it nothing can be sent until every actor has new keys
+   ([Lost or stolen keys](#lost-or-stolen-keys)).
 3. In `server.dart`:
 
 ```dart
@@ -80,6 +81,21 @@ domain, its `/.well-known/webfinger` leads there too.
 
 When a person goes, call `deleteActor` in the same transaction as their deletion: other
 servers are told, and asked to delete what they have.
+
+## Lost or stolen keys
+
+Where `federationKey` is lost, set a new one. Where it, or an actor's own key, may be in
+somebody else's hands, set a new one too. Then give everyone new keys, once:
+
+```dart
+final context = session.federation();
+for (final identifier in await federation.actorsWithKeys(context)) {
+  await federation.replaceKeys(context, identifier); // a second or more each
+}
+```
+
+The followers stay and are told. Changing `federationKey` alone replaces nothing: the old
+keys then can't be opened, and nothing goes out until they are replaced.
 
 ## Tables
 

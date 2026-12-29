@@ -36,6 +36,14 @@ final class Identities<C>({
     );
   }
 
+  /// Gives [identifier] new keys in place of those it has, never reading
+  /// them. Throws a [StateError] where it has none, or is deleted.
+  Future<void> replace(C context, String identifier) async {
+    if (!await _store.replaceKeys(context, identifier, await _newKeys())) {
+      throw StateError('The actor $identifier has no keys to replace.');
+    }
+  }
+
   /// Whether [identifier] was an actor and is deleted.
   Future<bool> isDeleted(C context, String identifier) async =>
       (await _store.identity(context, identifier))?.isDeleted ?? false;

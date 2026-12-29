@@ -91,6 +91,25 @@ final class MemoryFederationStore<C>() implements FederationStore<C> {
   ) async => _identities[identifier] ??= (keys: keys, isDeleted: false);
 
   @override
+  Future<bool> replaceKeys(
+    C context,
+    String identifier,
+    ActorKeys keys,
+  ) async {
+    if (_identities[identifier] case null || (isDeleted: true, keys: _)) {
+      return false;
+    }
+    _identities[identifier] = (keys: keys, isDeleted: false);
+    return true;
+  }
+
+  @override
+  Future<Set<String>> identifiers(C context) async => {
+    for (final MapEntry(:key, :value) in _identities.entries)
+      if (!value.isDeleted) key,
+  };
+
+  @override
   Future<void> deleteIdentity(
     C context,
     String identifier, {

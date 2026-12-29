@@ -121,6 +121,46 @@ void main() {
           },
         );
 
+        test('are replaced though the old ones no longer open', () async {
+          await store.addIdentity(context, 'ada', _keys);
+          final now = DatabaseFederationStore(KeySealing('b' * 32));
+          await expectLater(now.identity(context, 'ada'), throwsStateError);
+          final ActorKeys keys = (
+            rsaPem: 'new',
+            ed25519Seed: Uint8List.fromList(List.filled(32, 8)),
+          );
+          expect(await now.replaceKeys(context, 'ada', keys), isTrue);
+          final identity = (await now.identity(context, 'ada'))!;
+          expect(identity.keys?.rsaPem, 'new');
+          expect(identity.keys?.ed25519Seed, keys.ed25519Seed);
+        });
+
+        test('are replaced for nobody else, new or deleted', () async {
+          await store.addIdentity(context, 'ada', _keys);
+          await store.addIdentity(context, 'bob', _keys);
+          await store.addOutgoing(
+            context,
+            _activity('last', isPublic: false),
+            targets: [inbox],
+            now: _now,
+          );
+          await store.deleteIdentity(context, 'ada', last: 'last');
+          final ActorKeys keys = (
+            rsaPem: 'new',
+            ed25519Seed: _keys.ed25519Seed,
+          );
+          expect(await store.replaceKeys(context, 'ada', keys), isFalse);
+          expect(await store.replaceKeys(context, 'eve', keys), isFalse);
+          expect(await store.identity(context, 'eve'), isNull);
+          for (final other in ['ada', 'bob']) {
+            expect(
+              (await store.identity(context, other))!.keys?.rsaPem,
+              _keys.rsaPem,
+            );
+          }
+          expect(await store.identifiers(context), {'bob'});
+        });
+
         test('made twice at once: the first stay', () async {
           final made = await Future.wait([
             for (var i = 0; i < 5; i++)
