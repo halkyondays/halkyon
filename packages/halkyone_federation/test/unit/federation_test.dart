@@ -877,6 +877,22 @@ void main() {
       );
     });
 
+    timed('nobody is told the numbers of who follows whom where the actor '
+        'keeps them', () async {
+      Future<Object?> told(String of) async => jsonOf(
+        await one.get('/ap/actors/$ada/$of'),
+      )['totalItems'];
+      expect(await told('followers'), 0);
+      expect(await told('following'), 0);
+      one.people.actors[ada] = LocalActor(
+        identifier: ada,
+        username: 'ada',
+        tellsCounts: false,
+      );
+      expect(await told('followers'), isNull);
+      expect(await told('following'), isNull);
+    });
+
     timed('the outbox shows what is public, the newest first', () async {
       for (var i = 0; i < 25; i++) {
         await post('$i');

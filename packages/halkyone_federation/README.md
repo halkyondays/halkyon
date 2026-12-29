@@ -101,6 +101,8 @@ and `hashtags`, and `posts.addressedHere` says which local actors it names.
 - **Only `ReceivedActivity.object` is to be believed**, not what else an activity
   carries. Where it is null, `FederationServer.fetch` reads the object from its own
   server.
+- **Followers are counted for everyone** in an actor's `followers` and `following`, though
+  never listed, unless its `LocalActor.tellsCounts` is false.
 - **The first activity of an actor makes its keys**, a second or more of RSA:
   `prepareActor` does so beforehand.
 - **Keys that are lost or that somebody else got hold of are replaced**: `replaceKeys` gives

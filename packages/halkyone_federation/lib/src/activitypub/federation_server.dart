@@ -631,14 +631,18 @@ final class FederationServer<C>({
         return _document(
           _collection(
             addresses.followers(identifier),
-            await _store.followerCount(context, identifier),
+            actor.tellsCounts
+                ? await _store.followerCount(context, identifier)
+                : null,
           ),
         );
       case ['following']:
         return _document(
           _collection(
             addresses.following(identifier),
-            await _store.followingCount(context, identifier),
+            actor.tellsCounts
+                ? await _store.followingCount(context, identifier)
+                : null,
           ),
         );
       case ['outbox']:
@@ -684,11 +688,11 @@ final class FederationServer<C>({
     });
   }
 
-  static Map<String, Object?> _collection(Uri id, int count) => {
+  static Map<String, Object?> _collection(Uri id, int? count) => {
     '@context': activityStreamsContext,
     'id': '$id',
     'type': 'OrderedCollection',
-    'totalItems': count,
+    'totalItems': ?count,
   };
 
   Future<Map<String, Object?>> _instanceActor(C context) => _actorDocument(

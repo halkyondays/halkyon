@@ -51,6 +51,9 @@ final class const LocalActor({
   /// Whether other servers may suggest it to people.
   final bool isDiscoverable = false,
 
+  /// Whether others are told how many follow it, and how many it follows.
+  final bool tellsCounts = true,
+
   /// Its other addresses. One that moves here must be among them before it
   /// does: that is how others know that both are the same person's.
   final Set<Uri> alsoKnownAs = const {},
