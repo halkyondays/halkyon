@@ -139,6 +139,17 @@ jobs:
             echo "$name=$value" >> "$GITHUB_ENV"
           done
 
+      # The web apps compile, as a release builds their pages (tool/src/release/builder.dart),
+      # to WebAssembly and JavaScript: the checks below build none whole. Before them, as it
+      # takes minutes.
+      - name: Web apps
+        if: steps.release.outputs.quick != 'true'
+        run: |
+          for app in halkyon myrmex; do
+            (cd "apps/$app/halkyone_${app}_flutter" &&
+              flutter build web --release --wasm --no-web-resources-cdn --no-source-maps)
+          done
+
       # The browser tests too, in Chrome and Firefox (Halkyon's ADR 0046, D23): the
       # browsers, sodium.js's toolchain and SQLite's are downloaded into ~/.cache/halkyon-web/,
       # sodium.js and sqlite3.wasm built once per pin.
