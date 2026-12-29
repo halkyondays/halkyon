@@ -178,6 +178,16 @@ final class FederationServer<C>({
     );
   }
 
+  /// The public activity of a local actor at [uri], which [publish] returned,
+  /// as it is sent; null for none.
+  Future<Map<String, Object?>?> activityAt(C context, Uri uri) async =>
+      switch (uri.pathSegments) {
+        ['ap', 'activities', final id]
+            when isSameOrigin(uri, addresses.origin) =>
+          (await _store.publicActivity(context, id))?.json,
+        _ => null,
+      };
+
   /// Makes the keys of [identifier] unless it has some.
   Future<void> prepareActor(C context, String identifier) async {
     _checkIdentifier(identifier);

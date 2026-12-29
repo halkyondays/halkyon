@@ -13,7 +13,7 @@ Serverpod.
 |---|---|
 | Being found | WebFinger (names on a domain of their own, if wanted), NodeInfo 2.0 and 2.1, actors, their outbox with what is public, how many follow them (never who) |
 | Following | `Follow`, `Accept`, `Reject`, `Undo`, both ways, with approval where the host asks for it |
-| Posting | notes, replies, mentions, hashtags, attachments, likes and boosts, changing and taking them back (`FederationServer.posts`), without writing ActivityStreams |
+| Posting | notes, replies, mentions, hashtags, attachments, likes and boosts, changing and taking them back (`FederationServer.posts`), without writing ActivityStreams; threads in groups, as Lemmy has them ([FEP-1b12](https://w3id.org/fep/1b12)) |
 | Sending | any activity, to followers and to single actors, a server's shared inbox once; tried ten times over about two days; what is about one thing in order |
 | Taking in | activities whose sender is proven, each once, handed to the host's listeners |
 | Proofs | HTTP signatures both as Mastodon's draft ("cavage") and as RFC 9421, whichever the other server knows; object proofs (FEP-8b32, `eddsa-jcs-2022`) on everything sent, and taken for what is passed on |
@@ -71,6 +71,12 @@ servers and belongs outside a transaction. `documentOf` gives the JSON that
 `LocalActors.object` answers for a public note. Mastodon tells somebody of a reply only
 where it mentions them too. Keep the address `like` and `boost` return: taking them back
 needs it.
+
+A thread in a group, a `Group` among the host's actors, begins with a note of the type
+`NoteType.page` with a `title`; it and its replies name the `group`. The group then passes on
+to its followers whatever happens in it, here or elsewhere, with `posts.passOn`: the JSON of
+`server.activityAt` for what a local actor did, `received.activity.json` for anybody else.
+Mastodon looks only at boosts, so the group boosts what begins a thread as well.
 
 On the way in, `received.object` has `html('content')`, `time('published')`, `mentions`
 and `hashtags`, and `posts.addressedHere` says which local actors it names.

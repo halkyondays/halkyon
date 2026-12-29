@@ -245,6 +245,62 @@ void main() {
       );
     });
 
+    timed(
+      'in a group reach who follows the group, as they were sent',
+      () async {
+        final group = await one.person('trees', bobKeys);
+        await two.server.follow('app', bob, one.actor(group));
+        await settle([one, two]);
+        final posts = one.server.posts;
+        final page = Note(
+          id: '1',
+          type: NoteType.page,
+          title: 'Which <oak> is this?',
+          group: one.actor(group),
+          publishedAt: start,
+          text: const NoteText(html: '<p>It is tall.</p>'),
+        );
+        final created = await posts.post(
+          'app',
+          sender: ada,
+          note: page,
+          audience: const Audience.public(),
+        );
+        // Nobody follows its writer: only the group's followers hear of it.
+        await settle([one, two]);
+        expect(two.heard, isEmpty);
+
+        final activity = (await one.server.activityAt('app', created))!;
+        await posts.passOn('app', sender: group, activity: activity);
+        await settle([one, two]);
+        final heard = two.heard.single;
+        expect(heard.type, 'Announce');
+        expect(heard.senderId, one.actor(group));
+        final inner = heard.activity.objects('object').single;
+        expect(inner.json, activity);
+        final object = inner.objects('object').single;
+        expect(object.type, 'Page');
+        expect(object.text('name'), 'Which <oak> is this?');
+        expect(object.uri('audience'), one.actor(group));
+        expect(object.uris('cc'), contains(one.actor(group)));
+        expect(one.server.posts.addressedHere(object), {group});
+      },
+    );
+
+    timed('to some alone are given to nobody to pass on', () async {
+      final activity = await one.server.posts.post(
+        'app',
+        sender: ada,
+        note: reply(),
+        audience: Audience.only({two.actor(bob)}),
+      );
+      expect(await one.server.activityAt('app', activity), isNull);
+      expect(
+        await one.server.activityAt('app', two.server.addresses.object('1')),
+        isNull,
+      );
+    });
+
     timed('likes and boosts, and taking them back', () async {
       final posts = one.server.posts;
       final object = Uri.parse('https://two.example/ap/objects/9');

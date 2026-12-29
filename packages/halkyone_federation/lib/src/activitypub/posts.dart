@@ -42,6 +42,16 @@ final class const Attachment({
   final int? height,
 });
 
+/// What a [Note] is to other software.
+enum NoteType(final String name) {
+  /// A post or a reply, shown as it is.
+  note('Note'),
+
+  /// What begins a thread in a group and has a title, as Lemmy, Mbin and
+  /// PieFed list it. Mastodon shows its title and a link to its page.
+  page('Page'),
+}
+
 /// A post, as most of the fediverse knows it.
 @immutable
 final class const Note({
@@ -66,11 +76,20 @@ final class const Note({
 
   /// The language it is in, `en`.
   final String? language,
+  final NoteType type = NoteType.note,
+
+  /// Its title, as plain text; a [NoteType.page] needs one.
+  final String? title,
+
+  /// The group it is posted in, here or elsewhere, which passes it on to who
+  /// follows the group (FEP-1b12, `Posts.passOn`).
+  final Uri? group,
 }) {
   /// Whom it is sent to for what it says.
   Set<Uri> get _concerned => {
     for (final mention in text.mentions) mention.actor,
     ?inReplyTo?.author,
+    ?group,
   };
 }
 
@@ -228,13 +247,15 @@ final class Posts<C>({
     return {
       '@context': const [activityStreamsContext, _terms],
       'id': '${_addresses.object(note.id)}',
-      'type': 'Note',
+      'type': note.type.name,
       'attributedTo': '${_addresses.actor(sender)}',
       ..._audienceOf(note, audience).addressing(_addresses.followers(sender)),
       'published': timestamp(note.publishedAt),
       if (note.editedAt case final at?) 'updated': timestamp(at),
       if (note.inReplyTo case (:final object, author: _))
         'inReplyTo': '$object',
+      'name': ?note.title,
+      if (note.group case final group?) 'audience': '$group',
       'summary': note.warning == null ? null : _escaped(note.warning!),
       'sensitive': note.warning != null,
       'content': html,
@@ -380,6 +401,25 @@ final class Posts<C>({
     audience: Audience.public(actors: {author}),
   );
 
+  /// Has the group [sender] pass [activity], another actor's and as that one
+  /// sent it, on to its followers: how a thread in a group, its replies and
+  /// what becomes of them reach everyone following the group (FEP-1b12, as
+  /// Lemmy does). Mastodon looks only at what is [boost]ed, so a group boosts
+  /// what begins a thread too.
+  Future<Uri> passOn(
+    C context, {
+    required String sender,
+    required Map<String, Object?> activity,
+  }) => _outbox.publish(
+    context,
+    sender: sender,
+    type: 'Announce',
+    object: activity,
+    audience: const Audience.public(),
+    // In the order it happened to what it is about.
+    orderingKey: uriOf(activity['object'])?.toString(),
+  );
+
   Future<Uri> _undo(
     C context,
     String type, {
@@ -408,6 +448,7 @@ final class Posts<C>({
     for (final uri in [
       ...object.uris('to'),
       ...object.uris('cc'),
+      ...object.uris('audience'),
       ...object.mentions,
     ])
       ?_addresses.identifierAt(uri),
