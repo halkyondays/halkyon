@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer';
 
 import 'package:equatable/equatable.dart';
@@ -12,7 +13,11 @@ import 'package:halkyone_halkyon_flutter/src/feature/explore/model/explore_study
 class ExploreBloc(final ExploreRepository _explore)
     extends Bloc<ExploreEvent, ExploreState> {
   this : super(const ExploreState()) {
-    on<ExploreEventFiltered>(_onFiltered);
+    on<ExploreEventFiltered>((event, emit) => _list(emit, event.filter));
+    on<ExploreEventPlaceChosen>(
+      (event, emit) =>
+          _list(emit, state.filter, isElsewhere: event.isElsewhere),
+    );
     on<ExploreEventMoreRequested>(_onMore);
     on<ExploreEventAddRequested>(_onAdd);
     on<ExploreEventSought>(_onSought);
@@ -22,26 +27,32 @@ class ExploreBloc(final ExploreRepository _explore)
   /// newer one is dropped.
   var _query = 0;
 
-  Future<void> _onFiltered(
-    ExploreEventFiltered event,
+  /// Lists what answers [filter] here, or [isElsewhere], on other instances;
+  /// where it did last unless given.
+  Future<void> _list(
     Emitter<ExploreState> emit,
-  ) async {
+    ExploreFilter filter, {
+    bool? isElsewhere,
+  }) async {
     final query = ++_query;
     emit(
       state.copyWith(
         status: ExploreStatus.loading,
-        filter: event.filter,
+        filter: filter,
+        isElsewhere: isElsewhere,
         studysets: const [],
         hasMore: false,
+        loadingMore: false,
       ),
     );
     try {
-      final (copies, held, (:page, :hasMore), licenses) = await (
+      final (copies, held, (:page, :next), licenses, index) = await (
         _explore.copies(),
         _explore.held(),
-        _explore.list(event.filter),
+        _page(0),
         // Asked once, until an answer names some.
         state.licenses.isEmpty ? _licenses() : Future.value(state.licenses),
+        state.index == null ? _index() : Future.value(state.index),
       ).wait;
       if (query != _query) {
         return;
@@ -50,17 +61,65 @@ class ExploreBloc(final ExploreRepository _explore)
         state.copyWith(
           status: ExploreStatus.ready,
           studysets: page,
-          hasMore: hasMore,
+          hasMore: next != null,
           copies: copies,
           held: held,
           licenses: licenses,
+          index: index,
         ),
       );
+      _next = next ?? 0;
     } on Object catch (error) {
       log('Reading Explore failed', name: 'Explore', error: error);
       if (query == _query) {
-        emit(state.copyWith(status: ExploreStatus.unreachable));
+        emit(
+          state.copyWith(
+            status: _isTooOften(error)
+                ? ExploreStatus.tooOften
+                : ExploreStatus.unreachable,
+          ),
+        );
       }
+    }
+  }
+
+  /// Where the next page begins.
+  var _next = 0;
+
+  /// The page from [offset] on of what the state asks for, where it does.
+  Future<({List<ExploreStudyset> page, int? next})> _page(int offset) async {
+    if (state.isElsewhere) {
+      return await _explore.searchElsewhere(state.filter, offset: offset);
+    }
+    final (:page, :hasMore) = await _explore.list(
+      state.filter,
+      offset: offset,
+    );
+    return (page: page, next: hasMore ? offset + page.length : null);
+  }
+
+  /// Whether [error] is that of several asked for at once, each of which
+  /// may have failed, or one, saying the person searched too often.
+  static bool _isTooOften(Object error) => switch (error) {
+    ParallelWaitError(:final errors) => _errorsOf(errors).any(_isTooOften),
+    AsyncError(:final error) => _isTooOften(error),
+    FindRefused(problem: FindProblem.tooOften) => true,
+    _ => false,
+  };
+
+  static List<Object> _errorsOf(Object? errors) => switch (errors) {
+    (final a, final b, final c, final d, final e) => [?a, ?b, ?c, ?d, ?e],
+    _ => const [],
+  };
+
+  /// The index that finds studysets of other instances; null for none, and
+  /// for an instance that can't say, from before there was one.
+  Future<String?> _index() async {
+    try {
+      return await _explore.index();
+    } on Object catch (error) {
+      log('Asking for the index failed', name: 'Explore', error: error);
+      return null;
     }
   }
 
@@ -88,17 +147,15 @@ class ExploreBloc(final ExploreRepository _explore)
     final query = _query;
     emit(state.copyWith(loadingMore: true));
     try {
-      final (:page, :hasMore) = await _explore.list(
-        state.filter,
-        offset: state.studysets.length,
-      );
+      final (:page, :next) = await _page(_next);
       if (query != _query) {
         return;
       }
+      _next = next ?? 0;
       emit(
         state.copyWith(
           studysets: [...state.studysets, ...page],
-          hasMore: hasMore,
+          hasMore: next != null,
           loadingMore: false,
         ),
       );
@@ -216,6 +273,9 @@ enum ExploreStatus() {
   loading,
   ready,
   unreachable,
+
+  /// The person searched other instances more than they may in an hour.
+  tooOften,
 }
 
 /// What a request came to, said once.
@@ -265,7 +325,8 @@ final class const ExploreNotGivenOut() extends ExploreOutcome;
 /// Writing the copy on this device failed.
 final class const ExploreNotWritten() extends ExploreOutcome;
 
-/// Explore as its screen shows it: the [filter] and what answers it, a
+/// Explore as its screen shows it: the [filter] and what answers it, on the
+/// person's instance or, [isElsewhere], on others as the [index] knows, a
 /// page at a time, which of them the person has a copy of ([copies], by
 /// public id, the copy's top studyset), which studysets are in their
 /// library ([held]: one of theirs Explore lists opens rather than being
@@ -275,6 +336,10 @@ final class const ExploreNotWritten() extends ExploreOutcome;
 final class const ExploreState({
   final ExploreStatus status = ExploreStatus.loading,
   final ExploreFilter filter = const ExploreFilter(),
+
+  /// The index that finds studysets of other instances; null for none.
+  final String? index,
+  final bool isElsewhere = false,
 
   /// The licences in use on Explore, to narrow to one of.
   final List<String> licenses = const [],
@@ -300,6 +365,8 @@ final class const ExploreState({
   ExploreState copyWith({
     ExploreStatus? status,
     ExploreFilter? filter,
+    String? index,
+    bool? isElsewhere,
     List<String>? licenses,
     List<ExploreStudyset>? studysets,
     bool? hasMore,
@@ -312,6 +379,8 @@ final class const ExploreState({
   }) => ExploreState(
     status: status ?? this.status,
     filter: filter ?? this.filter,
+    index: index ?? this.index,
+    isElsewhere: isElsewhere ?? this.isElsewhere,
     licenses: licenses ?? this.licenses,
     studysets: studysets ?? this.studysets,
     hasMore: hasMore ?? this.hasMore,
@@ -327,6 +396,8 @@ final class const ExploreState({
   List<Object?> get props => [
     status,
     filter,
+    index,
+    isElsewhere,
     licenses,
     studysets,
     hasMore,
@@ -350,6 +421,14 @@ final class const ExploreEventFiltered(final ExploreFilter filter)
     extends ExploreEvent {
   @override
   List<Object?> get props => [filter];
+}
+
+/// The person looks among the studysets of their own instance, or
+/// [isElsewhere] among those of others.
+final class const ExploreEventPlaceChosen({required final bool isElsewhere})
+    extends ExploreEvent {
+  @override
+  List<Object?> get props => [isElsewhere];
 }
 
 /// The person asks for the next page.

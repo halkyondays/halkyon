@@ -6483,6 +6483,28 @@ class AppLocalizationsDe extends AppLocalizations {
   String get exploreNothingMatches => 'Nichts Veröffentlichtes passt dazu.';
 
   @override
+  String get explorePlaceHere => 'Diese Instanz';
+
+  @override
+  String get explorePlaceElsewhere => 'Andere Instanzen';
+
+  @override
+  String exploreIndexIntro(String index) {
+    return 'Gefunden von $index. Dort wird bekannt, wonach gesucht wird, aber nicht, wer sucht.';
+  }
+
+  @override
+  String get exploreIndexEmpty => 'Das Verzeichnis kennt noch keine Lernsets.';
+
+  @override
+  String get exploreIndexNothingMatches =>
+      'Nichts, was das Verzeichnis kennt, passt dazu.';
+
+  @override
+  String get exploreIndexUnreachable =>
+      'Andere Instanzen lassen sich gerade nicht durchsuchen.';
+
+  @override
   String exploreBy(String author) {
     return 'von $author';
   }

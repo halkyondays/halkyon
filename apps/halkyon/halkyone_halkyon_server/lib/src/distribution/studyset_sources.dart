@@ -79,6 +79,12 @@ final class StudysetSources {
     if (sums case final sums?) sums.host,
   };
 
+  /// The index that is searched for studysets of other instances: the first
+  /// named; null for none, and where nothing is got from others.
+  String? get searched => hosts.isEmpty
+      ? null
+      : hosts.where((host) => host != direct).firstOrNull ?? sums?.host;
+
   /// Puts [sources] in place of the operator's on [pod]: tests do.
   static void use(Serverpod pod, StudysetSources sources) =>
       _onPod[pod] = sources;
@@ -137,6 +143,31 @@ final class SourceClient {
       );
       return null;
     }
+  }
+
+  /// What the index [StudysetSources.searched] finds for [query]
+  /// (`searchIndex`), but for what is of servers an operator blocked; throws
+  /// a [SourceException].
+  Future<({List<ListedStudyset> studysets, int? next})> search(
+    Session session,
+    String index,
+    Map<String, String> query, {
+    required int offset,
+  }) async {
+    final found = await searchIndex(_transport, index, query, offset: offset);
+    final blocked = {
+      // SELECT … FROM "halkyone_federation_blocked_domain"
+      for (final each in await FederationBlockedDomain.db.find(session))
+        each.domain,
+    };
+    return (
+      studysets: [
+        for (final studyset in found.studysets)
+          if (!blockableNames(studyset.address.page).any(blocked.contains))
+            studyset,
+      ],
+      next: found.next,
+    );
   }
 
   /// Has the indexes look at [address] anew, published here: they ask this

@@ -113,6 +113,8 @@ class _ExploreState() extends State<_Explore> {
                         licenses: state.licenses,
                         onChanged: _filter,
                       ),
+                      if (state.index case final index?)
+                        _Place(index: index, isElsewhere: state.isElsewhere),
                       // A long list's way back up, as the Jellyfin
                       // screens have it (the developer's, 2 Dec 2026); it
                       // stands above the navigation bar by itself.
@@ -128,6 +130,50 @@ class _ExploreState() extends State<_Explore> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Whether to look on the person's instance or on others, which the [index]
+/// knows of, and what that one learns.
+class const _Place({
+  required final String index,
+  required final bool isElsewhere,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SegmentedButton<bool>(
+            segments: [
+              ButtonSegment(value: false, label: Text(l10n.explorePlaceHere)),
+              ButtonSegment(
+                value: true,
+                label: Text(l10n.explorePlaceElsewhere),
+              ),
+            ],
+            selected: {isElsewhere},
+            showSelectedIcon: false,
+            onSelectionChanged: (chosen) => context.read<ExploreBloc>().add(
+              ExploreEventPlaceChosen(isElsewhere: chosen.single),
+            ),
+          ),
+          if (isElsewhere) ...[
+            const SizedBox(height: 4),
+            Text(
+              l10n.exploreIndexIntro(index),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -487,16 +533,25 @@ class const _Results({
         child: AppLoadingIndicator(),
       ),
       ExploreState(status: ExploreStatus.unreachable) => message(
-        l10n.exploreUnreachable,
+        state.isElsewhere
+            ? l10n.exploreIndexUnreachable
+            : l10n.exploreUnreachable,
         action: FilledButton.tonal(
           onPressed: () => send(ExploreEventFiltered(state.filter)),
           child: Text(l10n.exploreRetry),
         ),
       ),
+      ExploreState(status: ExploreStatus.tooOften) => message(
+        l10n.exploreFindTooOften,
+      ),
       ExploreState(studysets: [], filter: ExploreFilter(isEmpty: true)) =>
-        message(l10n.exploreEmpty),
+        message(
+          state.isElsewhere ? l10n.exploreIndexEmpty : l10n.exploreEmpty,
+        ),
       ExploreState(studysets: []) => message(
-        l10n.exploreNothingMatches,
+        state.isElsewhere
+            ? l10n.exploreIndexNothingMatches
+            : l10n.exploreNothingMatches,
         action: TextButton(
           onPressed: () => send(const ExploreEventFiltered(ExploreFilter())),
           child: Text(l10n.exploreClearFilters),
@@ -590,7 +645,12 @@ class const _ExploreCard({
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => showExploreSummary(context, studyset),
+        // Of one the index listed, its own instance says the rest.
+        onTap: () => state.isElsewhere
+            ? context.read<ExploreBloc>().add(
+                ExploreEventSought(address: studyset.location),
+              )
+            : showExploreSummary(context, studyset),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

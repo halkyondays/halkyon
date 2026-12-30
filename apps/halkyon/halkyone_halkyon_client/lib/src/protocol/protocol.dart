@@ -91,6 +91,7 @@ import 'discussion/discussion_view.dart' as _ixby8mme;
 import 'distribution/elsewhere_refusal.dart' as _i6lm7j02;
 import 'distribution/elsewhere_refused_exception.dart' as _iyxv63f5;
 import 'explore/copy_report.dart' as _i1e7dzqy;
+import 'explore/elsewhere_page.dart' as _iezocqml;
 import 'explore/explore_entry.dart' as _iaxdli27;
 import 'explore/explore_query.dart' as _ibl9h9o9;
 import 'explore/published_file_match.dart' as _iknl1rxs;
@@ -178,6 +179,7 @@ export 'discussion/discussion_view.dart';
 export 'distribution/elsewhere_refusal.dart';
 export 'distribution/elsewhere_refused_exception.dart';
 export 'explore/copy_report.dart';
+export 'explore/elsewhere_page.dart';
 export 'explore/explore_entry.dart';
 export 'explore/explore_query.dart';
 export 'explore/published_file_match.dart';
@@ -281,6 +283,7 @@ class Protocol extends _isd.DatabaseSerializationManager
           _isc.getType<_i6lm7j02.ElsewhereRefusal>,
           _isc.getType<_iyxv63f5.ElsewhereRefusedException>,
           _isc.getType<_i1e7dzqy.CopyReport>,
+          _isc.getType<_iezocqml.ElsewherePage>,
           _isc.getType<_iaxdli27.ExploreEntry>,
           _isc.getType<_ibl9h9o9.ExploreQuery>,
           _isc.getType<_iknl1rxs.PublishedFileMatch>,
@@ -368,6 +371,7 @@ class Protocol extends _isd.DatabaseSerializationManager
           _isc.getType<_i6lm7j02.ElsewhereRefusal?>,
           _isc.getType<_iyxv63f5.ElsewhereRefusedException?>,
           _isc.getType<_i1e7dzqy.CopyReport?>,
+          _isc.getType<_iezocqml.ElsewherePage?>,
           _isc.getType<_iaxdli27.ExploreEntry?>,
           _isc.getType<_ibl9h9o9.ExploreQuery?>,
           _isc.getType<_iknl1rxs.PublishedFileMatch?>,
@@ -427,6 +431,7 @@ class Protocol extends _isd.DatabaseSerializationManager
           _isc.getType<List<String>>,
           _isc.getType<List<_ii4hopsr.DictionaryCredit>>,
           _isc.getType<List<_ifltqotq.DiscussionPostView>>,
+          _isc.getType<List<_iaxdli27.ExploreEntry>>,
           _isc.getType<List<_iaswq7ap.ReleaseItem>>,
           _isc.getType<List<_iqzt3358.ReportedStudyset>>,
           _isc.getType<List<_iclerblb.FeedReply>>,
@@ -502,6 +507,7 @@ class Protocol extends _isd.DatabaseSerializationManager
           'ElsewhereRefusal',
           'ElsewhereRefusedException',
           'CopyReport',
+          'ElsewherePage',
           'ExploreEntry',
           'ExploreQuery',
           'PublishedFileMatch',
@@ -3670,6 +3676,9 @@ class Protocol extends _isd.DatabaseSerializationManager
     if (t == _i1e7dzqy.CopyReport) {
       return _i1e7dzqy.CopyReport.fromJson(data) as T;
     }
+    if (t == _iezocqml.ElsewherePage) {
+      return _iezocqml.ElsewherePage.fromJson(data) as T;
+    }
     if (t == _iaxdli27.ExploreEntry) {
       return _iaxdli27.ExploreEntry.fromJson(data) as T;
     }
@@ -3966,6 +3975,10 @@ class Protocol extends _isd.DatabaseSerializationManager
     if (t == _isc.getType<_i1e7dzqy.CopyReport?>()) {
       return (data != null ? _i1e7dzqy.CopyReport.fromJson(data) : null) as T;
     }
+    if (t == _isc.getType<_iezocqml.ElsewherePage?>()) {
+      return (data != null ? _iezocqml.ElsewherePage.fromJson(data) : null)
+          as T;
+    }
     if (t == _isc.getType<_iaxdli27.ExploreEntry?>()) {
       return (data != null ? _iaxdli27.ExploreEntry.fromJson(data) : null) as T;
     }
@@ -4186,6 +4199,12 @@ class Protocol extends _isd.DatabaseSerializationManager
     if (t == List<_ifltqotq.DiscussionPostView>) {
       return (data as List)
               .map((e) => deserialize<_ifltqotq.DiscussionPostView>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_iaxdli27.ExploreEntry>) {
+      return (data as List)
+              .map((e) => deserialize<_iaxdli27.ExploreEntry>(e))
               .toList()
           as T;
     }
@@ -4441,6 +4460,7 @@ class Protocol extends _isd.DatabaseSerializationManager
       _i6lm7j02.ElsewhereRefusal => 'ElsewhereRefusal',
       _iyxv63f5.ElsewhereRefusedException => 'ElsewhereRefusedException',
       _i1e7dzqy.CopyReport => 'CopyReport',
+      _iezocqml.ElsewherePage => 'ElsewherePage',
       _iaxdli27.ExploreEntry => 'ExploreEntry',
       _ibl9h9o9.ExploreQuery => 'ExploreQuery',
       _iknl1rxs.PublishedFileMatch => 'PublishedFileMatch',
@@ -4577,6 +4597,8 @@ class Protocol extends _isd.DatabaseSerializationManager
         return 'ElsewhereRefusedException';
       case _i1e7dzqy.CopyReport():
         return 'CopyReport';
+      case _iezocqml.ElsewherePage():
+        return 'ElsewherePage';
       case _iaxdli27.ExploreEntry():
         return 'ExploreEntry';
       case _ibl9h9o9.ExploreQuery():
@@ -4820,6 +4842,9 @@ class Protocol extends _isd.DatabaseSerializationManager
     }
     if (dataClassName == 'CopyReport') {
       return deserialize<_i1e7dzqy.CopyReport>(data['data']);
+    }
+    if (dataClassName == 'ElsewherePage') {
+      return deserialize<_iezocqml.ElsewherePage>(data['data']);
     }
     if (dataClassName == 'ExploreEntry') {
       return deserialize<_iaxdli27.ExploreEntry>(data['data']);

@@ -80,6 +80,32 @@ class FakeExploreGateway({
       ..sort();
   }
 
+  /// The index the instance asks, and what it lists, two to a page; and what
+  /// it was asked for.
+  String? indexAsked;
+  List<ExploreStudyset> indexed = const [];
+  final asksElsewhere = <({ExploreFilter filter, int offset})>[];
+  Exception? failElsewhere;
+
+  @override
+  Future<String?> index() async => indexAsked;
+
+  @override
+  Future<({List<ExploreStudyset> page, int? next})> searchElsewhere(
+    ExploreFilter filter, {
+    int offset = 0,
+  }) async {
+    asksElsewhere.add((filter: filter, offset: offset));
+    if (fail ?? failElsewhere case final error?) {
+      throw error;
+    }
+    final next = offset + pageSize;
+    return (
+      page: indexed.skip(offset).take(pageSize).toList(),
+      next: next < indexed.length ? next : null,
+    );
+  }
+
   @override
   Future<List<ExploreStudyset>> entries(List<String> publicIds) async {
     if (fail case final error?) {

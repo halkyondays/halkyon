@@ -722,6 +722,190 @@ void main() {
         });
       });
 
+      group('Searching the index', () {
+        late List<Uri> searched;
+        late Object? answer;
+        late int status;
+
+        /// What an index lists of [address], by default as it should.
+        Map<String, Object?> listed(
+          String address, {
+          String title = 'Nihongo',
+        }) => {
+          'address': address,
+          'title': title,
+          'author': {'address': 'emi@other.example', 'name': 'Emi'},
+          'version': 2,
+          'releasedAt': '2026-12-02T00:00:00.000Z',
+          'frontLanguage': 'ja',
+          'license': 'CC-BY-4.0',
+          'counts': {
+            'studysets': 1,
+            'cards': 3,
+            'notes': 0,
+            'paths': 0,
+            'pdfs': 0,
+          },
+        };
+
+        Future<ElsewherePage> search({
+          ExploreQuery? query,
+          UuidValue? by,
+        }) => endpoints.explore.elsewhere(
+          signedIn(by ?? ada),
+          query ?? ExploreQuery(text: '', offset: 0),
+        );
+
+        Matcher refused(ElsewhereRefusal reason) => throwsA(
+          isA<ElsewhereRefusedException>().having(
+            (it) => it.reason,
+            'reason',
+            reason,
+          ),
+        );
+
+        setUp(() {
+          StudysetSources.use(
+            pod,
+            StudysetSources.from('index.example,direct'),
+          );
+          searched = [];
+          status = 200;
+          answer = {
+            'total': 1,
+            'studysets': [listed('${_Other.address}')],
+          };
+          network.hosts['index.example'] = (request) async {
+            if (request.uri.path != '/search/v1') {
+              return HttpAnswer(404);
+            }
+            searched.add(request.uri);
+            return HttpAnswer(status, body: utf8.encode(jsonEncode(answer)));
+          };
+        });
+
+        test('finds studysets of other instances, for who then asks for one '
+            'to add', () async {
+          final page = await search(
+            query: ExploreQuery(
+              text: ' nihon & go ',
+              frontLanguage: 'ja',
+              backLanguage: 'no language',
+              withCards: true,
+              withPdfs: true,
+              adaptable: true,
+              license: 'CC-BY-4.0',
+              offset: 0,
+            ),
+          );
+          expect(searched.single.path, '/search/v1');
+          expect(searched.single.queryParameters, {
+            'q': 'nihon & go',
+            'front': 'ja',
+            'with': 'cards,pdfs',
+            'adaptable': '1',
+            'license': 'CC-BY-4.0',
+          });
+          final found = page.studysets.single;
+          expect(found.title, 'Nihongo');
+          expect(found.location, '${_Other.address}');
+          expect(found.elsewhere, 'other.example');
+          expect(found.handle, 'emi@other.example');
+          expect(found.cardCount, 3);
+          expect(page.next, isNull);
+          // The index alone was asked, and nothing is kept of what it said.
+          expect(other.asked, isEmpty);
+          expect(await ElsewhereStudyset.db.count(session), 0);
+
+          other.release(1);
+          final had = await endpoints.explore.find(
+            signedIn(ada),
+            found.location,
+            fresh: true,
+          );
+          expect(had.publicId, found.publicId);
+          expect(had.version, 1);
+        });
+
+        test('goes on where it left off, whatever was left out', () async {
+          answer = {
+            'total': 5,
+            'studysets': [
+              listed('${_Other.address}'),
+              // One of this instance's, in Explore already.
+              listed('halkyon.example/s/japanese-x7k2'),
+              {'title': 'Nothing of the kind'},
+            ],
+          };
+          final page = await search();
+          expect(page.studysets, hasLength(1));
+          expect(page.next, 3);
+          await search(query: ExploreQuery(text: '', offset: 3));
+          expect(searched.last.queryParameters, {'offset': '3'});
+        });
+
+        test('leaves out servers an operator blocked, and those below '
+            'them', () async {
+          answer = {
+            'total': 2,
+            'studysets': [
+              listed('${_Other.address}'),
+              listed('sub.bad.example/s/x-ab23'),
+            ],
+          };
+          await FederationBlockedDomain.db.insertRow(
+            session,
+            FederationBlockedDomain(
+              domain: 'bad.example',
+              createdAt: DateTime.now().toUtc(),
+            ),
+          );
+          final page = await search();
+          expect(page.studysets.map((each) => each.elsewhere), [
+            'other.example',
+          ]);
+        });
+
+        test('is only for who signed in, where the operator names an '
+            'index', () async {
+          expect(await endpoints.explore.index(signedIn(ada)), 'index.example');
+          await expectLater(
+            endpoints.explore.elsewhere(
+              sessionBuilder,
+              ExploreQuery(text: '', offset: 0),
+            ),
+            throwsA(isA<ServerpodUnauthenticatedException>()),
+          );
+          await expectLater(
+            endpoints.explore.index(sessionBuilder),
+            throwsA(isA<ServerpodUnauthenticatedException>()),
+          );
+          for (final sources in [null, 'direct', 'off']) {
+            StudysetSources.use(pod, StudysetSources.from(sources));
+            expect(await endpoints.explore.index(signedIn(ada)), isNull);
+            await expectLater(search(), refused(ElsewhereRefusal.notOffered));
+          }
+          expect(searched, isEmpty);
+        });
+
+        test('says so where the index does not answer, or something '
+            'else', () async {
+          answer = ['Hello'];
+          await expectLater(search(), refused(ElsewhereRefusal.notReached));
+          status = 500;
+          await expectLater(search(), refused(ElsewhereRefusal.notReached));
+          network.hosts.remove('index.example');
+          await expectLater(search(), refused(ElsewhereRefusal.notReached));
+        });
+
+        test('has an end for who asks for more than anybody needs', () async {
+          for (var i = 0; i < 600; i++) {
+            await search();
+          }
+          await expectLater(search(), refused(ElsewhereRefusal.tooOften));
+        });
+      });
+
       group('A studyset of another instance', () {
         test("is in nobody's Explore, though somebody asked for it", () async {
           other.release(1);

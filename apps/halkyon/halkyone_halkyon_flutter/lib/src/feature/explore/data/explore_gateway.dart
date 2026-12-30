@@ -47,6 +47,19 @@ abstract interface class ExploreGateway() {
   /// first, [offset] of them skipped.
   Future<List<ExploreStudyset>> list(ExploreFilter filter, {int offset = 0});
 
+  /// The index that finds studysets of other instances
+  /// (`index.example.org`); null where the instance asks none.
+  Future<String?> index();
+
+  /// Some of the studysets of other instances answering [filter] that the
+  /// [index] knows, from [offset] on, without their descriptions, and where
+  /// the next ones begin, null for no more. [find] has each whole. Throws a
+  /// [FindRefused].
+  Future<({List<ExploreStudyset> page, int? next})> searchElsewhere(
+    ExploreFilter filter, {
+    int offset = 0,
+  });
+
   /// The licences the latest releases of what Explore lists have, each
   /// once, in order (the developer's decision of 17 Nov 2026).
   Future<List<String>> licenses();

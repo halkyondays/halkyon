@@ -7,8 +7,11 @@ import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_halkyon_distribution/halkyone_halkyon_distribution.dart';
 import 'package:halkyone_halkyon_server/src/distribution/elsewhere.dart';
 import 'package:halkyone_halkyon_server/src/distribution/release_serving.dart';
+import 'package:halkyone_halkyon_server/src/distribution/studyset_sources.dart';
 import 'package:halkyone_halkyon_server/src/explore/learner_count.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_studysets.dart';
+import 'package:halkyone_halkyon_server/src/federation/rich_html.dart'
+    show firstCharacters;
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:halkyone_halkyon_server/src/publish/release_repository.dart';
 import 'package:halkyone_halkyon_server/src/publish/release_tags.dart';
@@ -25,6 +28,20 @@ const releasePartMost = 500;
 
 /// The most published studysets [ExploreEndpoint.entries] answers at once.
 const maxEntriesAsked = 200;
+
+/// The longest text the index is asked for, in characters.
+const maxIndexSearch = 200;
+
+/// How often somebody searches the index in an hour, each pause in typing one
+/// search.
+final _indexSearches = DatabaseRateLimiter(
+  RateLimiterConfig(
+    domain: 'index_search',
+    source: 'per_person',
+    maxAttempts: 600,
+    timeframe: const Duration(hours: 1),
+  ),
+);
 
 /// A language as a studyset names it (BCP 47, `ja`, `en-GB`).
 final _language = RegExp(r'^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$');
@@ -44,8 +61,10 @@ final _sha256 = RegExp(r'^[0-9a-f]{64}$');
 /// takes from it stays theirs alone. A studyset its author withdrew is
 /// neither listed nor given out.
 ///
-/// Studysets of other instances are found by their address alone ([find]),
-/// never listed: that somebody here learns one is nobody else's business.
+/// Studysets of other instances are never among them: that somebody here
+/// learns one is nobody else's business. They are found by their address
+/// ([find]), and in the index the operator names, which says what it knows
+/// whoever learns it ([elsewhere]).
 class ExploreEndpoint extends Endpoint {
   @override
   bool get requireLogin => true;
@@ -254,6 +273,87 @@ class ExploreEndpoint extends Endpoint {
       pathCount: about.counts.paths,
       pdfCount: about.counts.pdfs,
     );
+  }
+
+  /// The index [elsewhere] searches (`index.example.org`); null for none.
+  Future<String?> index(Session session) async =>
+      StudysetSources.of(session.serverpod).searched;
+
+  /// A page of the studysets of other instances answering [query] that the
+  /// index knows, the newest release first. This instance asks it, which
+  /// learns what is looked for but not by whom. Each is only the index's
+  /// word: [find] asks its own instance, and has to before it is given out
+  /// here. Throws an [ElsewhereRefusedException].
+  Future<ElsewherePage> elsewhere(Session session, ExploreQuery query) async {
+    final index = StudysetSources.of(session.serverpod).searched;
+    if (index == null) {
+      throw ElsewhereRefusedException(reason: ElsewhereRefusal.notOffered);
+    }
+    if (!await _indexSearches.tryRecordAttempt(
+      session,
+      key: session.authenticated!.authUserId.uuid,
+    )) {
+      throw ElsewhereRefusedException(reason: ElsewhereRefusal.tooOften);
+    }
+    final kinds = [
+      if (query.withCards) 'cards',
+      if (query.withNotes) 'notes',
+      if (query.withPaths) 'paths',
+      if (query.withPdfs) 'pdfs',
+    ];
+    final text = query.text.trim();
+    try {
+      final found = await SourceClient.of(session.serverpod).search(
+        session,
+        index,
+        {
+          if (text.isNotEmpty) 'q': firstCharacters(text, maxIndexSearch),
+          if (query.frontLanguage case final front?
+              when _language.hasMatch(front))
+            'front': front,
+          if (query.backLanguage case final back? when _language.hasMatch(back))
+            'back': back,
+          if (kinds.isNotEmpty) 'with': kinds.join(','),
+          if (query.license case final license? when license.isNotEmpty)
+            'license': firstCharacters(license, maxIndexSearch),
+          if (query.adaptable) 'adaptable': '1',
+          if (query.commercial) 'commercial': '1',
+        },
+        offset: max(0, query.offset),
+      );
+      final here = hostHere(session.serverpod);
+      return ElsewherePage(
+        studysets: [
+          for (final each in found.studysets)
+            // This instance's own are in [list].
+            if (each.address.host != here)
+              ExploreEntry(
+                publicId: UuidValue.fromString(each.address.id),
+                location: '${each.address}',
+                elsewhere: each.address.host,
+                handle: each.author.address,
+                displayName: each.author.name,
+                version: each.version,
+                releasedAt: each.releasedAt,
+                notes: '',
+                title: each.title,
+                secondaryTitle: each.secondaryTitle,
+                frontLanguage: each.frontLanguage,
+                backLanguage: each.backLanguage,
+                license: each.license,
+                studysetCount: each.counts.studysets,
+                cardCount: each.counts.cards,
+                noteCount: each.counts.notes,
+                pathCount: each.counts.paths,
+                pdfCount: each.counts.pdfs,
+              ),
+        ],
+        next: found.next,
+      );
+    } on SourceException catch (error) {
+      session.log('The index: $error', level: LogLevel.debug);
+      throw ElsewhereRefusedException(reason: ElsewhereRefusal.notReached);
+    }
   }
 
   /// Release [version] of the published studyset [publicId], else its

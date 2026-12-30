@@ -97,6 +97,7 @@ import 'distribution/elsewhere_studyset.dart' as _izcigfkx;
 import 'distribution/release_contents.dart' as _itmasfhp;
 import 'explore/copy_report.dart' as _i1e7dzqy;
 import 'explore/counted_learner.dart' as _iyckmb26;
+import 'explore/elsewhere_page.dart' as _iezocqml;
 import 'explore/explore_entry.dart' as _iaxdli27;
 import 'explore/explore_query.dart' as _ibl9h9o9;
 import 'explore/learning_copy.dart' as _ip8uabek;
@@ -208,6 +209,7 @@ export 'distribution/elsewhere_studyset.dart';
 export 'distribution/release_contents.dart';
 export 'explore/copy_report.dart';
 export 'explore/counted_learner.dart';
+export 'explore/elsewhere_page.dart';
 export 'explore/explore_entry.dart';
 export 'explore/explore_query.dart';
 export 'explore/learning_copy.dart';
@@ -334,6 +336,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_itmasfhp.ReleaseContents>,
           _is.getType<_i1e7dzqy.CopyReport>,
           _is.getType<_iyckmb26.CountedLearner>,
+          _is.getType<_iezocqml.ElsewherePage>,
           _is.getType<_iaxdli27.ExploreEntry>,
           _is.getType<_ibl9h9o9.ExploreQuery>,
           _is.getType<_ip8uabek.LearningCopy>,
@@ -445,6 +448,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_itmasfhp.ReleaseContents?>,
           _is.getType<_i1e7dzqy.CopyReport?>,
           _is.getType<_iyckmb26.CountedLearner?>,
+          _is.getType<_iezocqml.ElsewherePage?>,
           _is.getType<_iaxdli27.ExploreEntry?>,
           _is.getType<_ibl9h9o9.ExploreQuery?>,
           _is.getType<_ip8uabek.LearningCopy?>,
@@ -522,6 +526,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<List<String>>,
           _is.getType<List<_ii4hopsr.DictionaryCredit>>,
           _is.getType<List<_ifltqotq.DiscussionPostView>>,
+          _is.getType<List<_iaxdli27.ExploreEntry>>,
           _is.getType<List<_iaswq7ap.ReleaseItem>>,
           _is.getType<List<_iqzt3358.ReportedStudyset>>,
           _is.getType<Map<String, String>>,
@@ -605,6 +610,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'ReleaseContents',
           'CopyReport',
           'CountedLearner',
+          'ElsewherePage',
           'ExploreEntry',
           'ExploreQuery',
           'LearningCopy',
@@ -6605,6 +6611,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _iyckmb26.CountedLearner) {
       return _iyckmb26.CountedLearner.fromJson(data) as T;
     }
+    if (t == _iezocqml.ElsewherePage) {
+      return _iezocqml.ElsewherePage.fromJson(data) as T;
+    }
     if (t == _iaxdli27.ExploreEntry) {
       return _iaxdli27.ExploreEntry.fromJson(data) as T;
     }
@@ -6979,6 +6988,10 @@ class Protocol extends _is.DatabaseSerializationManager
       return (data != null ? _iyckmb26.CountedLearner.fromJson(data) : null)
           as T;
     }
+    if (t == _is.getType<_iezocqml.ElsewherePage?>()) {
+      return (data != null ? _iezocqml.ElsewherePage.fromJson(data) : null)
+          as T;
+    }
     if (t == _is.getType<_iaxdli27.ExploreEntry?>()) {
       return (data != null ? _iaxdli27.ExploreEntry.fromJson(data) : null) as T;
     }
@@ -7266,6 +7279,12 @@ class Protocol extends _is.DatabaseSerializationManager
               .toList()
           as T;
     }
+    if (t == List<_iaxdli27.ExploreEntry>) {
+      return (data as List)
+              .map((e) => deserialize<_iaxdli27.ExploreEntry>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_iaswq7ap.ReleaseItem>) {
       return (data as List)
               .map((e) => deserialize<_iaswq7ap.ReleaseItem>(e))
@@ -7529,6 +7548,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _itmasfhp.ReleaseContents => 'ReleaseContents',
       _i1e7dzqy.CopyReport => 'CopyReport',
       _iyckmb26.CountedLearner => 'CountedLearner',
+      _iezocqml.ElsewherePage => 'ElsewherePage',
       _iaxdli27.ExploreEntry => 'ExploreEntry',
       _ibl9h9o9.ExploreQuery => 'ExploreQuery',
       _ip8uabek.LearningCopy => 'LearningCopy',
@@ -7695,6 +7715,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'CopyReport';
       case _iyckmb26.CountedLearner():
         return 'CountedLearner';
+      case _iezocqml.ElsewherePage():
+        return 'ElsewherePage';
       case _iaxdli27.ExploreEntry():
         return 'ExploreEntry';
       case _ibl9h9o9.ExploreQuery():
@@ -7996,6 +8018,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'CountedLearner') {
       return deserialize<_iyckmb26.CountedLearner>(data['data']);
+    }
+    if (dataClassName == 'ElsewherePage') {
+      return deserialize<_iezocqml.ElsewherePage>(data['data']);
     }
     if (dataClassName == 'ExploreEntry') {
       return deserialize<_iaxdli27.ExploreEntry>(data['data']);

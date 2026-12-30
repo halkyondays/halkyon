@@ -96,7 +96,8 @@ typedef ReleaseCounts = ({
   int pdfs,
 });
 
-Map<String, Object?> _countsToJson(ReleaseCounts counts) => {
+/// [counts] as JSON.
+Map<String, Object?> countsToJson(ReleaseCounts counts) => {
   'studysets': counts.studysets,
   'cards': counts.cards,
   'notes': counts.notes,
@@ -104,7 +105,9 @@ Map<String, Object?> _countsToJson(ReleaseCounts counts) => {
   'pdfs': counts.pdfs,
 };
 
-ReleaseCounts _counts(Object? json) => switch (json) {
+/// What [json] counts, as [countsToJson] wrote it; throws a [FormatException]
+/// for anything else.
+ReleaseCounts countsFrom(Object? json) => switch (json) {
   {
     'studysets': final int studysets,
     'cards': final int cards,
@@ -202,7 +205,7 @@ final class const ListedRelease({
           for (final tag in tags)
             if (tag case final String name) name,
         ],
-        counts: _counts(counts),
+        counts: countsFrom(counts),
       ),
     _ => throw const FormatException('No release'),
   };
@@ -213,7 +216,7 @@ final class const ListedRelease({
     'license': license,
     'notes': notes,
     'tags': tags,
-    'counts': _countsToJson(counts),
+    'counts': countsToJson(counts),
   };
 }
 
@@ -268,7 +271,7 @@ final class const ReleaseAbout({
           notes: notes,
           title: title,
           license: license,
-          counts: _counts(counts),
+          counts: countsFrom(counts),
           secondaryTitle: maybe('secondaryTitle'),
           description: maybe('description'),
           frontLanguage: maybe('frontLanguage'),
@@ -292,7 +295,7 @@ final class const ReleaseAbout({
         'backLanguage': ?backLanguage,
         'basedOn': ?basedOn,
         'colorName': ?colorName,
-        'counts': _countsToJson(counts),
+        'counts': countsToJson(counts),
         'description': ?description,
         'format': releaseFormat,
         'frontLanguage': ?frontLanguage,

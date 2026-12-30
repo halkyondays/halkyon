@@ -6428,6 +6428,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exploreNothingMatches => 'Nothing published here matches.';
 
   @override
+  String get explorePlaceHere => 'This instance';
+
+  @override
+  String get explorePlaceElsewhere => 'Other instances';
+
+  @override
+  String exploreIndexIntro(String index) {
+    return 'Found by $index. It learns what is looked for, not who is looking.';
+  }
+
+  @override
+  String get exploreIndexEmpty => 'The index doesn\'t know any studysets yet.';
+
+  @override
+  String get exploreIndexNothingMatches => 'Nothing the index knows matches.';
+
+  @override
+  String get exploreIndexUnreachable =>
+      'Other instances can\'t be searched right now.';
+
+  @override
   String exploreBy(String author) {
     return 'by $author';
   }

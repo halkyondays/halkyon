@@ -95,24 +95,18 @@ final class FoundStudyset({
         !(query.isCommercial && license.contains('-NC-'));
   }
 
-  Map<String, Object?> toJson() => {
-    'address': '${about.address}',
-    'title': about.title,
-    'secondaryTitle': ?about.secondaryTitle,
-    'author': {'address': author.address, 'name': author.name},
-    'version': about.version,
-    'releasedAt': listedAt.toUtc().toIso8601String(),
-    'frontLanguage': ?about.frontLanguage,
-    'backLanguage': ?about.backLanguage,
-    'license': about.license,
-    'counts': {
-      'studysets': about.counts.studysets,
-      'cards': about.counts.cards,
-      'notes': about.counts.notes,
-      'paths': about.counts.paths,
-      'pdfs': about.counts.pdfs,
-    },
-  };
+  Map<String, Object?> toJson() => ListedStudyset(
+    address: about.address,
+    title: about.title,
+    secondaryTitle: about.secondaryTitle,
+    author: author,
+    version: about.version,
+    releasedAt: listedAt,
+    frontLanguage: about.frontLanguage,
+    backLanguage: about.backLanguage,
+    license: about.license,
+    counts: about.counts,
+  ).toJson();
 }
 
 /// A page of what a search found, and how many there are in all.

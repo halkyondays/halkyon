@@ -36,6 +36,8 @@ explore:
   - filesWithPrefix:
   - entries:
   - find:
+  - index:
+  - elsewhere:
   - release:
   - releases:
   - releasePart:

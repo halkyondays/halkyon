@@ -37,6 +37,8 @@ import 'package:halkyone_halkyon_server/src/generated/discussion/discussion_view
     as _ip30m5tn;
 import 'package:halkyone_halkyon_server/src/generated/explore/copy_report.dart'
     as _igcr7hxr;
+import 'package:halkyone_halkyon_server/src/generated/explore/elsewhere_page.dart'
+    as _i5qbkqad;
 import 'package:halkyone_halkyon_server/src/generated/explore/explore_entry.dart'
     as _i7bfuvnb;
 import 'package:halkyone_halkyon_server/src/generated/explore/explore_query.dart'
@@ -1405,6 +1407,61 @@ class _ExploreEndpoint {
           _localUniqueSession,
           _localCallContext.arguments,
         ) as _ida.Future<_i7bfuvnb.ExploreEntry>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<String?> index(_ist.TestSessionBuilder sessionBuilder) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'explore',
+            method: 'index',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'explore',
+          methodName: 'index',
+          parameters: _ist.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<String?>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_i5qbkqad.ElsewherePage> elsewhere(
+    _ist.TestSessionBuilder sessionBuilder,
+    _ilqe38ec.ExploreQuery query,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'explore',
+            method: 'elsewhere',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'explore',
+          methodName: 'elsewhere',
+          parameters: _ist.testObjectToJson({'query': query}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<_i5qbkqad.ElsewherePage>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

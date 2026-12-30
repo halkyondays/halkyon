@@ -188,6 +188,98 @@ void main() {
     expect(find.text('Japanese'), findsNothing);
   });
 
+  group('On other instances', () {
+    /// What an index lists: no more than its first lines.
+    FakeExploreGateway withIndex() {
+      final whole = published(
+        'Nihongo',
+        publicId: '7b1f9d9e-0000-5000-8000-000000000001',
+        handle: 'emi@other.example',
+        elsewhere: 'other.example',
+      );
+      return FakeExploreGateway(
+          published: [published('Japanese')],
+          releases: [release(whole.publicId, 'Nihongo')],
+        )
+        ..indexAsked = 'index.example'
+        ..indexed = [
+          whole,
+          for (final title in ['Bunpou', 'Kanji'])
+            published(title, publicId: title, elsewhere: 'other.example'),
+        ]
+        ..elsewhere[whole.location] = whole;
+    }
+
+    testWidgets('nothing is offered where the instance asks no index', (
+      tester,
+    ) async {
+      await showExplore(
+        tester,
+        FakeExploreGateway(published: [published('Japanese')]),
+      );
+      expect(find.text('Other instances'), findsNothing);
+    });
+
+    testWidgets('one is found through the index once chosen, page by page, '
+        'opens as its instance has it, and is added', (tester) async {
+      final explore = withIndex();
+      await showExplore(tester, explore);
+      expect(explore.asksElsewhere, isEmpty);
+
+      await tester.tap(find.text('Other instances'));
+      await tester.pumpAndSettle();
+      expect(find.text('Japanese'), findsNothing);
+      expect(find.text('Nihongo'), findsOneWidget);
+      expect(find.textContaining('Found by index.example.'), findsOneWidget);
+
+      await tester.tap(find.text('Show more'));
+      await tester.pumpAndSettle();
+      expect(explore.asksElsewhere.last.offset, 2);
+      expect(find.text('Kanji'), findsOneWidget);
+      expect(find.text('Show more'), findsNothing);
+
+      expect(explore.sought, isEmpty);
+      await tester.tap(find.text('Nihongo'));
+      await tester.pumpAndSettle();
+      expect(explore.sought.single, (
+        'other.example/s/japanese-x7k2',
+        fresh: true,
+      ));
+      expect(find.byType(SheetScaffold), findsOneWidget);
+      await tester.tap(find.text('Add to library'));
+      await tester.pumpAndSettle();
+      expect(explore.sought.last, (
+        'other.example/s/japanese-x7k2',
+        fresh: false,
+      ));
+      expect(find.text('In library'), findsOneWidget);
+
+      await tester.tap(find.text('This instance'));
+      await tester.pumpAndSettle();
+      expect(find.text('Japanese'), findsOneWidget);
+      expect(find.text('Nihongo'), findsNothing);
+    });
+
+    testWidgets('says so where the index does not answer, or was asked too '
+        'often', (tester) async {
+      final explore = withIndex()..failElsewhere = const InstanceUnreachable();
+      await showExplore(tester, explore);
+      await tester.tap(find.text('Other instances'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text("Other instances can't be searched right now."),
+        findsOneWidget,
+      );
+      explore.failElsewhere = const FindRefused(FindProblem.tooOften);
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Too many attempts. Try again in an hour.'),
+        findsOneWidget,
+      );
+    });
+  });
+
   testWidgets('the languages stand side by side, but for a narrow window', (
     tester,
   ) async {

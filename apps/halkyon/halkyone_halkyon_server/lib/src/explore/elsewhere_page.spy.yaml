@@ -1,0 +1,7 @@
+### Some of the published studysets of other instances that an index lists.
+class: ElsewherePage
+fields:
+  ### Without their descriptions, which `find` gives with the rest.
+  studysets: List<ExploreEntry>
+  ### The offset the next ones are at; null for no more.
+  next: int?

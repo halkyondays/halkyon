@@ -955,6 +955,35 @@ class Endpoints extends _is.EndpointDispatch {
                     fresh: params['fresh'],
                   ),
         ),
+        'index': _is.MethodConnector(
+          name: 'index',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['explore'] as _i897jtwc.ExploreEndpoint)
+                  .index(session),
+        ),
+        'elsewhere': _is.MethodConnector(
+          name: 'elsewhere',
+          params: {
+            'query': _is.ParameterDescription(
+              name: 'query',
+              type: _is.getType<_ilqe38ec.ExploreQuery>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['explore'] as _i897jtwc.ExploreEndpoint).elsewhere(
+                    session,
+                    params['query'],
+                  ),
+        ),
         'release': _is.MethodConnector(
           name: 'release',
           params: {

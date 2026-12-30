@@ -42,6 +42,16 @@ void main() {
     expect('${sources.sums}', 'sums.example+$key');
     expect(sources.indexes, {'index.halky.one', 'sums.example'});
     expect(StudysetSources.from(null).indexes, isEmpty);
+    expect(sources.searched, 'index.halky.one');
+    expect(StudysetSources.from(null).searched, isNull);
+    expect(
+      StudysetSources.from(null, sums: 'sums.example+$key').searched,
+      'sums.example',
+    );
+    expect(
+      StudysetSources.from('off', sums: 'sums.example+$key').searched,
+      isNull,
+    );
     for (final wrong in ['on', 'sums.example', 'sums.example+x', key]) {
       expect(
         () => StudysetSources.from(null, sums: wrong),

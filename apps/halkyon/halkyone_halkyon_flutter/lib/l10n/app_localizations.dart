@@ -10047,6 +10047,42 @@ abstract class AppLocalizations {
   /// **'Nothing published here matches.'**
   String get exploreNothingMatches;
 
+  /// No description provided for @explorePlaceHere.
+  ///
+  /// In en, this message translates to:
+  /// **'This instance'**
+  String get explorePlaceHere;
+
+  /// No description provided for @explorePlaceElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Other instances'**
+  String get explorePlaceElsewhere;
+
+  /// No description provided for @exploreIndexIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Found by {index}. It learns what is looked for, not who is looking.'**
+  String exploreIndexIntro(String index);
+
+  /// No description provided for @exploreIndexEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The index doesn\'t know any studysets yet.'**
+  String get exploreIndexEmpty;
+
+  /// No description provided for @exploreIndexNothingMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing the index knows matches.'**
+  String get exploreIndexNothingMatches;
+
+  /// No description provided for @exploreIndexUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Other instances can\'t be searched right now.'**
+  String get exploreIndexUnreachable;
+
   /// No description provided for @exploreBy.
   ///
   /// In en, this message translates to:

@@ -36,6 +36,16 @@ class ExploreRepository(
     return (page: page, hasMore: page.length >= _gateway.pageSize);
   }
 
+  /// The index that finds studysets of other instances; null where the
+  /// instance asks none.
+  Future<String?> index() => _gateway.index();
+
+  /// Studysets of other instances (see [ExploreGateway.searchElsewhere]).
+  Future<({List<ExploreStudyset> page, int? next})> searchElsewhere(
+    ExploreFilter filter, {
+    int offset = 0,
+  }) => _gateway.searchElsewhere(filter, offset: offset);
+
   /// The published studyset at [address], on the person's instance or
   /// another (see [ExploreGateway.find]), as it is now.
   Future<ExploreStudyset> find(String address) => _gateway.find(address);
@@ -155,6 +165,11 @@ class ExploreRepository(
     int? version,
     void Function(double done)? onProgress,
   }) async {
+    if (studyset.elsewhere != null) {
+      // The instance has only what it asked for by its address, which one
+      // an index listed may not be yet.
+      await _gateway.find(studyset.location, fresh: false);
+    }
     final release = await _gateway.release(
       studyset.publicId,
       version: version,

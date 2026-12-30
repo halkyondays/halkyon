@@ -21,24 +21,40 @@ class ServerpodExploreGateway(final protocol.Client _client)
     int offset = 0,
   }) => _asked(
     () async => [
-      for (final entry in await _client.explore.list(
-        protocol.ExploreQuery(
-          text: filter.text,
-          frontLanguage: filter.frontLanguage,
-          backLanguage: filter.backLanguage,
-          withCards: filter.kinds.contains(ContentKind.cards),
-          withNotes: filter.kinds.contains(ContentKind.notes),
-          withPaths: filter.kinds.contains(ContentKind.paths),
-          withPdfs: filter.kinds.contains(ContentKind.pdfs),
-          adaptable: filter.uses.contains(LicenseUse.adapt),
-          commercial: filter.uses.contains(LicenseUse.commercial),
-          license: filter.license,
-          offset: offset,
-        ),
-      ))
+      for (final entry in await _client.explore.list(_query(filter, offset)))
         _studyset(entry),
     ],
   );
+
+  static protocol.ExploreQuery _query(ExploreFilter filter, int offset) =>
+      protocol.ExploreQuery(
+        text: filter.text,
+        frontLanguage: filter.frontLanguage,
+        backLanguage: filter.backLanguage,
+        withCards: filter.kinds.contains(ContentKind.cards),
+        withNotes: filter.kinds.contains(ContentKind.notes),
+        withPaths: filter.kinds.contains(ContentKind.paths),
+        withPdfs: filter.kinds.contains(ContentKind.pdfs),
+        adaptable: filter.uses.contains(LicenseUse.adapt),
+        commercial: filter.uses.contains(LicenseUse.commercial),
+        license: filter.license,
+        offset: offset,
+      );
+
+  @override
+  Future<String?> index() => _asked(_client.explore.index);
+
+  @override
+  Future<({List<ExploreStudyset> page, int? next})> searchElsewhere(
+    ExploreFilter filter, {
+    int offset = 0,
+  }) => _asked(() async {
+    final found = await _client.explore.elsewhere(_query(filter, offset));
+    return (
+      page: [for (final entry in found.studysets) _studyset(entry)],
+      next: found.next,
+    );
+  });
 
   @override
   Future<List<String>> licenses() => _asked(_client.explore.licenses);

@@ -226,7 +226,8 @@ it in both settings: `HALKYON_STUDYSET_SOURCES=index.example.org,direct` asks it
 `HALKYON_STUDYSET_SUMS` takes its word on hashes, with the key `https://index.example.org/key`
 says. A release it contradicts is refused; while it can't say, the release is taken and the
 index asked again daily. It is told of what is released here by people who are visible, and
-never who asks for what.
+never who asks for what. People also search it from *Explore*, *Other instances*: this instance
+asks for them, so the index learns the words they look for, not who they are.
 
 ### An index of your own
 

@@ -38,6 +38,8 @@ import 'package:halkyone_halkyon_client/src/protocol/discussion/discussion_view.
     as _i75udtzj;
 import 'package:halkyone_halkyon_client/src/protocol/explore/copy_report.dart'
     as _icfsdxz3;
+import 'package:halkyone_halkyon_client/src/protocol/explore/elsewhere_page.dart'
+    as _iqkrzqfk;
 import 'package:halkyone_halkyon_client/src/protocol/explore/explore_entry.dart'
     as _ixtbgulh;
 import 'package:halkyone_halkyon_client/src/protocol/explore/explore_query.dart'
@@ -557,8 +559,10 @@ class EndpointDiscussion extends _isc.EndpointRef {
 /// takes from it stays theirs alone. A studyset its author withdrew is
 /// neither listed nor given out.
 ///
-/// Studysets of other instances are found by their address alone ([find]),
-/// never listed: that somebody here learns one is nobody else's business.
+/// Studysets of other instances are never among them: that somebody here
+/// learns one is nobody else's business. They are found by their address
+/// ([find]), and in the index the operator names, which says what it knows
+/// whoever learns it ([elsewhere]).
 /// {@category Endpoint}
 class EndpointExplore extends _isc.EndpointRef {
   EndpointExplore(_isc.EndpointCaller caller) : super(caller);
@@ -630,6 +634,26 @@ class EndpointExplore extends _isc.EndpointRef {
       'address': address,
       'fresh': fresh,
     },
+  );
+
+  /// The index [elsewhere] searches (`index.example.org`); null for none.
+  _ida.Future<String?> index() => caller.callServerEndpoint<String?>(
+    'explore',
+    'index',
+    {},
+  );
+
+  /// A page of the studysets of other instances answering [query] that the
+  /// index knows, the newest release first. This instance asks it, which
+  /// learns what is looked for but not by whom. Each is only the index's
+  /// word: [find] asks its own instance, and has to before it is given out
+  /// here. Throws an [ElsewhereRefusedException].
+  _ida.Future<_iqkrzqfk.ElsewherePage> elsewhere(
+    _i4nfswco.ExploreQuery query,
+  ) => caller.callServerEndpoint<_iqkrzqfk.ElsewherePage>(
+    'explore',
+    'elsewhere',
+    {'query': query},
   );
 
   /// Release [version] of the published studyset [publicId], else its
