@@ -1,0 +1,61 @@
+### A report or a suggestion between instances (ADR 0005, rule 6): by somebody
+### here on a studyset of another one, or by somebody there on one published
+### here. Each side keeps the whole thread and tells the other what its own
+### person said. Server only.
+class: ElsewhereFeedback
+serverOnly: true
+table: elsewhere_feedback
+fields:
+  ### A UUID v7, so ids count nothing; each side has its own.
+  id: UuidValue?, defaultPersist=random_v7
+  ### Whom of here it is of: who wrote it ([isMine]), else the author of the
+  ### studyset.
+  authUserId: UuidValue
+  isMine: bool
+  ### Its address, for good, on its writer's instance.
+  uri: String
+  ### The published studyset, as it is known here (its public id), where it
+  ### is (`halkyon.li/s/japanese-x7k2`), and its title then.
+  publicId: UuidValue
+  address: String
+  title: String
+  ### Who is at the other end: their actor's address, its server's domain,
+  ### what people know them by (`@emi@halkyon.li`) and what they call
+  ### themselves.
+  remote: String
+  host: String
+  name: String
+  displayName: String?
+  ### 'report' or 'suggestion', and what it says, as `FeedbackThread` has it.
+  kind: String
+  payload: String
+  createdAt: DateTime
+  ### What was replied, the oldest first, as JSON: each its `id`, whether
+  ### `fromAuthor`, its `payload` and when (`at`).
+  replies: String
+  ### What the author decided: 'open', 'closed', 'accepted' or 'declined';
+  ### whether they hid it; and when they decided last, known to their own
+  ### instance alone. In UTC.
+  status: String
+  hidden: bool
+  decidedAt: DateTime?
+  ### How often who is here said something, which is sent along, and the last
+  ### of the other side's that arrived: an older one arriving later is
+  ### nothing new.
+  said: int
+  heard: int
+  ### When something last happened, and when the other side last said something,
+  ### as it arrived here, null for never; in UTC.
+  activeAt: DateTime
+  newsAt: DateTime?
+indexes:
+  elsewhere_feedback_uri_idx:
+    fields: uri
+    unique: true
+  elsewhere_feedback_person_idx:
+    fields: authUserId
+  elsewhere_feedback_publication_idx:
+    fields: publicId
+  # What one server or somebody there sent lately.
+  elsewhere_feedback_host_idx:
+    fields: host, createdAt

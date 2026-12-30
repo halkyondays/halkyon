@@ -1087,6 +1087,107 @@ class EndpointFeed extends _isc.EndpointRef {
       );
 }
 
+/// Reports and suggestions between instances: the caller's on studysets of
+/// others, and what people there wrote on the caller's (ADR 0005, rule 6).
+/// Apart from [FeedbackEndpoint] and [InboxEndpoint], as both sides are told
+/// at once, not with a sync: an app that doesn't know so is shown none.
+/// Reading one is marked by [InboxEndpoint.markSeen], as any; those on one
+/// studyset are in [FeedbackEndpoint.threadsElsewhere].
+/// {@category Endpoint}
+class EndpointElsewhereFeedback extends _isc.EndpointRef {
+  EndpointElsewhereFeedback(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'elsewhereFeedback';
+
+  /// Whether the caller can write to the author of the studyset of another
+  /// instance known here as [publicId]: throws a [FeedRefusedException] where
+  /// not, before they have written anything.
+  _ida.Future<void> check(_isc.UuidValue publicId) =>
+      caller.callServerEndpoint<void>(
+        'elsewhereFeedback',
+        'check',
+        {'publicId': publicId},
+      );
+
+  /// Sends a thread of [kind] ('report' or 'suggestion') saying [payload], as
+  /// a `FeedbackThread` has it, to the author of the studyset known here as
+  /// [publicId]; returns its id. Throws a [FeedRefusedException].
+  _ida.Future<_isc.UuidValue> write(
+    _isc.UuidValue publicId,
+    String kind,
+    String payload,
+  ) => caller.callServerEndpoint<_isc.UuidValue>(
+    'elsewhereFeedback',
+    'write',
+    {
+      'publicId': publicId,
+      'kind': kind,
+      'payload': payload,
+    },
+  );
+
+  /// Replies [payload], as a `FeedbackMessage` has it, in the caller's thread
+  /// [threadId]. Throws a [NotFoundException] for one that isn't, or a
+  /// [FeedRefusedException].
+  _ida.Future<void> reply(
+    _isc.UuidValue threadId,
+    String payload,
+  ) => caller.callServerEndpoint<void>(
+    'elsewhereFeedback',
+    'reply',
+    {
+      'threadId': threadId,
+      'payload': payload,
+    },
+  );
+
+  /// Decides [decision], as a `FeedbackDecision` has it, on the thread
+  /// [threadId] on a studyset of the caller's; throws as [reply] does.
+  _ida.Future<void> decide(
+    _isc.UuidValue threadId,
+    String decision,
+  ) => caller.callServerEndpoint<void>(
+    'elsewhereFeedback',
+    'decide',
+    {
+      'threadId': threadId,
+      'decision': decision,
+    },
+  );
+
+  /// The threads the caller wrote and those on their studysets, the most
+  /// recently active first.
+  _ida.Future<List<_iu9rhxob.FeedbackView>> inbox() =>
+      caller.callServerEndpoint<List<_iu9rhxob.FeedbackView>>(
+        'elsewhereFeedback',
+        'inbox',
+        {},
+      );
+
+  /// How many of them have something new.
+  _ida.Future<int> unseen() => caller.callServerEndpoint<int>(
+    'elsewhereFeedback',
+    'unseen',
+    {},
+  );
+
+  /// The file [sha256] that the suggestion [threadId] on a studyset of the
+  /// caller's names, from its writer's instance. Throws a
+  /// [NotFoundException].
+  _ida.Future<_idt.ByteData> file(
+    _isc.UuidValue threadId,
+    String sha256,
+  ) => caller.callServerEndpoint<_idt.ByteData>(
+    'elsewhereFeedback',
+    'file',
+    {
+      'threadId': threadId,
+      'sha256': sha256,
+    },
+  );
+}
+
 /// The reports and suggestions on a published studyset (ADR 0005, rule 6),
 /// for everyone signed in to read: they are public, but for those its author
 /// hid. Writing them is the sync engine's: each person writes in their own
@@ -1105,6 +1206,18 @@ class EndpointFeedback extends _isc.EndpointRef {
   ) => caller.callServerEndpoint<List<_iu9rhxob.FeedbackView>>(
     'feedback',
     'threadsOf',
+    {'publicId': publicId},
+  );
+
+  /// The threads between instances on the studyset known here as [publicId]
+  /// the caller may see, likewise: what people elsewhere wrote on one
+  /// published here, or the caller on one of another instance. Apart from
+  /// [threadsOf], as `ElsewhereFeedbackEndpoint` says.
+  _ida.Future<List<_iu9rhxob.FeedbackView>> threadsElsewhere(
+    _isc.UuidValue publicId,
+  ) => caller.callServerEndpoint<List<_iu9rhxob.FeedbackView>>(
+    'feedback',
+    'threadsElsewhere',
     {'publicId': publicId},
   );
 
@@ -1181,7 +1294,7 @@ class EndpointInbox extends _isc.EndpointRef {
   /// Throws [NotFoundException] for a handle nobody has; at most 30 an hour
   /// with the caller's other answers about handles, as checking one
   /// (`ProfileRefusal.tooManyHandleChecks`). Somebody on another server
-  /// (`bob@mastodon.example`) who wrote in a discussion is blocked as a
+  /// (`bob@mastodon.example`) who wrote in a discussion, or to them, is blocked as a
   /// follower is, so doesn't follow the caller or their studysets either.
   _ida.Future<void> block(String handle) => caller.callServerEndpoint<void>(
     'inbox',
@@ -1463,6 +1576,9 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointFeed feed = EndpointFeed(this);
 
+  late final EndpointElsewhereFeedback elsewhereFeedback =
+      EndpointElsewhereFeedback(this);
+
   late final EndpointFeedback feedback = EndpointFeedback(this);
 
   late final EndpointInbox inbox = EndpointInbox(this);
@@ -1487,6 +1603,7 @@ class Client extends _isc.ServerpodClientShared {
     'federation': federation,
     'federationOperator': federationOperator,
     'feed': feed,
+    'elsewhereFeedback': elsewhereFeedback,
     'feedback': feedback,
     'inbox': inbox,
     'grammar': grammar,

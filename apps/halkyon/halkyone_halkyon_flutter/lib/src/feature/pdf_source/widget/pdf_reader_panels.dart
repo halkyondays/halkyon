@@ -549,9 +549,10 @@ class _CardsPanelState()
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
             onDuplicate: () => _duplicate(draft),
             onDelete: () => unawaited(_delete(draft)),
-            onSuggest: reachesAuthor(draft.content.published)
+            onSuggest: fromRelease(draft.content.published)
                 ? () => suggestToAuthor(
                     context,
+                    origin: draft.content.published!,
                     studysetId: widget.source.studysetId,
                     send: (feedback, body) => feedback.suggestCard(
                       draft.content.normalized,

@@ -194,9 +194,69 @@ class FakeFeedbackServerGateway({
   Future<List<String>> blockedPeople() async => [...blocked];
 
   @override
-  Future<Uint8List> file(String threadId, String sha256) async {
+  Future<Uint8List> file(
+    String threadId,
+    String sha256, {
+    bool elsewhere = false,
+  }) async {
     await _maybeFail();
     return files[sha256]!;
+  }
+
+  /// What was sent to authors on other instances, or by them: the threads,
+  /// replies and decisions, in order.
+  final sentElsewhere =
+      <({String publicId, FeedbackKind kind, Map<String, Object?> json})>[];
+  final repliesElsewhere = <({String threadId, Map<String, Object?> json})>[];
+  final decisionsElsewhere = <({String threadId, FeedbackDecision decision})>[];
+
+  /// The studysets whose authors were checked, and why nobody elsewhere is
+  /// reached: where set, all of it fails with it.
+  final checkedElsewhere = <String>[];
+  FeedbackProblem? problemElsewhere;
+
+  void _maybeRefuse() {
+    if (problemElsewhere case final problem?) {
+      throw FeedbackNotSent(problem);
+    }
+  }
+
+  @override
+  Future<void> checkElsewhere(String publicId) async {
+    checkedElsewhere.add(publicId);
+    _maybeRefuse();
+  }
+
+  @override
+  Future<void> writeElsewhere(
+    String publicId,
+    FeedbackKind kind,
+    ByteData payload,
+  ) async {
+    _maybeRefuse();
+    sentElsewhere.add((
+      publicId: publicId,
+      kind: kind,
+      json: FakeFeedbackWriteGateway._json(payload),
+    ));
+  }
+
+  @override
+  Future<void> replyElsewhere(String threadId, ByteData payload) async {
+    _maybeRefuse();
+    repliesElsewhere.add((
+      threadId: threadId,
+      json: FakeFeedbackWriteGateway._json(payload),
+    ));
+  }
+
+  @override
+  Future<void> decideElsewhere(
+    String threadId,
+    FeedbackDecision decision,
+  ) async {
+    _maybeRefuse();
+    decisionsElsewhere.add((threadId: threadId, decision: decision));
   }
 
   /// The files each draft brings, by its thread and their asset IDs.

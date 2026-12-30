@@ -1,6 +1,8 @@
 import 'package:clock/clock.dart';
 import 'package:halkyone_federation_server/federation.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
+import 'package:halkyone_halkyon_server/src/feedback/feedback_elsewhere.dart'
+    show feedbackWriterNamed;
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 
@@ -159,15 +161,21 @@ Future<void> blockRemote(
   }
 });
 
-/// Blocks for [person] who writes in discussions as [handle],
-/// `bob@mastodon.example`, or by their address where they have no name, as
-/// [blockFollowerOf] does. Throws a
-/// [NotFoundException] for somebody who wrote in none.
+/// Blocks for [person] who writes in discussions, or wrote them a report or a
+/// suggestion, as [handle], `bob@mastodon.example`, or by their address where
+/// they have no name, as [blockFollowerOf] does. Throws a [NotFoundException]
+/// for somebody who wrote neither.
 Future<void> blockWriterElsewhere(
   Session session,
   UuidValue person,
   String handle,
 ) async {
+  if (await feedbackWriterNamed(session, person, handle) case (
+    :final remote,
+    :final name,
+  )) {
+    return await blockRemote(session, person, remote, name);
+  }
   // SELECT … FROM "fediverse_post" WHERE "name" = $1 LIMIT 1
   final known = await FediversePost.db.findFirstRow(
     session,

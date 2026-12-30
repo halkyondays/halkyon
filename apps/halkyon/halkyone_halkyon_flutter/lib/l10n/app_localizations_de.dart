@@ -6716,7 +6716,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Entdecken zeigt, wie viele auf dieser Instanz ein veröffentlichtes Lernset lernen: Personen, die das gewählt und es in den letzten 30 Tagen an 3 oder mehr Tagen gelernt haben, gerundet, ab 5. Nichts über dich wird gezeigt, und nichts verlässt die Instanz.';
 
   @override
-  String get feedTitle => 'Gefolgt';
+  String get feedTitle => 'Folge ich';
 
   @override
   String get feedManage => 'Wem du folgst';
@@ -7145,6 +7145,40 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get inboxEmpty => 'Noch nichts.';
+
+  @override
+  String get feedbackSending => 'Wird gesendet …';
+
+  @override
+  String get feedbackNotVisible =>
+      'Das Original liegt auf einer anderen Instanz. Um dorthin zu schreiben, schalte zuerst unter Einstellungen, Privatsphäre „Im Fediverse sichtbar“ ein.';
+
+  @override
+  String get feedbackNotTakenElsewhere =>
+      'Von hier lässt sich nicht an das Original schreiben.';
+
+  @override
+  String get feedbackNotReached =>
+      'Die andere Instanz antwortet gerade nicht. Versuche es später noch einmal.';
+
+  @override
+  String get feedbackTooLong =>
+      'Das ist zu lang, um es an eine andere Instanz zu senden.';
+
+  @override
+  String get feedbackTooMany => 'Du kannst hier nicht mehr antworten.';
+
+  @override
+  String get feedbackTooOften =>
+      'Das war viel in einer Stunde. Versuche es später noch einmal.';
+
+  @override
+  String get feedbackOnlyYours =>
+      'Dieses Lernset liegt auf einer anderen Instanz. Du siehst hier, was du selbst gemeldet oder vorgeschlagen hast.';
+
+  @override
+  String get suggestIntroElsewhere =>
+      'Das Original liegt auf einer anderen Instanz. Dort sieht man es so, wie du es jetzt hast, neben der eigenen Fassung. Öffentlich: alle, die es dort lernen, lesen es, mit deinem Namen und deiner Adresse im Fediverse.';
 
   @override
   String get studysetFeedback => 'Meldungen und Vorschläge';

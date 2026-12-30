@@ -12,6 +12,8 @@ import 'package:halkyone_halkyon_server/src/explore/learner_count.dart';
 import 'package:halkyone_halkyon_server/src/federation/announcements.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_studysets.dart';
+import 'package:halkyone_halkyon_server/src/feedback/feedback_elsewhere.dart'
+    show creditsElsewhere;
 import 'package:halkyone_halkyon_server/src/feedback/feedback_gather.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:halkyone_halkyon_server/src/publish/published_files.dart';
@@ -540,8 +542,8 @@ class PublishEndpoint extends Endpoint {
 
   /// The writers of the suggestions the author of [published] accepted
   /// since its latest release (ADR 0005, rule 6), as git credits them:
-  /// `Co-authored-by: Name <handle@domain>`, each once, in the order
-  /// accepted.
+  /// `Co-authored-by: Name <handle@domain>`, each once, those on other
+  /// instances after those here, in the order accepted.
   Future<List<String>> _credits(
     Session session,
     PublishedStudyset published,
@@ -562,9 +564,6 @@ class PublishEndpoint extends Endpoint {
       ))
         if (thread.kind == 'suggestion' && thread.status == 'accepted') thread,
     ];
-    if (suggestions.isEmpty) {
-      return const [];
-    }
     // When each was accepted: the author's latest decision on it.
     // SELECT … FROM "feedback_decision" WHERE "threadId" = ANY($1)
     //   AND "decision" = 'accepted'
@@ -599,6 +598,17 @@ class PublishEndpoint extends Endpoint {
           'Co-authored-by: '
           '${writer.displayName.isEmpty ? writer.handle : writer.displayName} '
           '<${writer.handle}@$domain>';
+      if (!credits.contains(credit)) {
+        credits.add(credit);
+      }
+    }
+    final elsewhere = await creditsElsewhere(
+      session,
+      published.publicId,
+      since: since,
+    );
+    for (final (at: _, :credit)
+        in elsewhere..sort((a, b) => a.at.compareTo(b.at))) {
       if (!credits.contains(credit)) {
         credits.add(credit);
       }

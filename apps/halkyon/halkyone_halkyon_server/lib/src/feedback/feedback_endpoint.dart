@@ -5,6 +5,8 @@ import 'package:clock/clock.dart';
 import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_halkyon_server/src/asset/asset_endpoint.dart';
 import 'package:halkyone_halkyon_server/src/federation/followers.dart';
+import 'package:halkyone_halkyon_server/src/feedback/feedback_elsewhere.dart'
+    show feedbackElsewhere;
 import 'package:halkyone_halkyon_server/src/feedback/feedback_gather.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
@@ -31,6 +33,19 @@ class FeedbackEndpoint extends Endpoint {
     session,
     viewer: session.authenticated!.authUserId,
     publicIds: {publicId},
+  );
+
+  /// The threads between instances on the studyset known here as [publicId]
+  /// the caller may see, likewise: what people elsewhere wrote on one
+  /// published here, or the caller on one of another instance. Apart from
+  /// [threadsOf], as `ElsewhereFeedbackEndpoint` says.
+  Future<List<FeedbackView>> threadsElsewhere(
+    Session session,
+    UuidValue publicId,
+  ) => feedbackElsewhere(
+    session,
+    viewer: session.authenticated!.authUserId,
+    publicId: publicId,
   );
 
   /// The suggestions and reports within the shared space [space] (Halkyon's
@@ -244,7 +259,7 @@ class InboxEndpoint extends Endpoint {
   /// Throws [NotFoundException] for a handle nobody has; at most 30 an hour
   /// with the caller's other answers about handles, as checking one
   /// (`ProfileRefusal.tooManyHandleChecks`). Somebody on another server
-  /// (`bob@mastodon.example`) who wrote in a discussion is blocked as a
+  /// (`bob@mastodon.example`) who wrote in a discussion, or to them, is blocked as a
   /// follower is, so doesn't follow the caller or their studysets either.
   Future<void> block(Session session, String handle) async {
     final author = session.authenticated!.authUserId;

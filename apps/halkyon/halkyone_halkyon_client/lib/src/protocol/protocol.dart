@@ -118,6 +118,8 @@ import 'feedback/feedback_decision.dart' as _idsmz0xa;
 import 'feedback/feedback_message.dart' as _iqqrr7at;
 import 'feedback/feedback_message_view.dart' as _inlv2ksv;
 import 'feedback/feedback_person.dart' as _i8yyqgue;
+import 'feedback/feedback_refusal.dart' as _i1y328z5;
+import 'feedback/feedback_refused_exception.dart' as _igk7k73t;
 import 'feedback/feedback_thread.dart' as _ihfcaz5v;
 import 'feedback/feedback_view.dart' as _in90wtl8;
 import 'grammar/grammar_check.dart' as _i9fqesmy;
@@ -206,6 +208,8 @@ export 'feedback/feedback_decision.dart';
 export 'feedback/feedback_message.dart';
 export 'feedback/feedback_message_view.dart';
 export 'feedback/feedback_person.dart';
+export 'feedback/feedback_refusal.dart';
+export 'feedback/feedback_refused_exception.dart';
 export 'feedback/feedback_thread.dart';
 export 'feedback/feedback_view.dart';
 export 'grammar/grammar_check.dart';
@@ -310,6 +314,8 @@ class Protocol extends _isd.DatabaseSerializationManager
           _isc.getType<_iqqrr7at.FeedbackMessage>,
           _isc.getType<_inlv2ksv.FeedbackMessageView>,
           _isc.getType<_i8yyqgue.FeedbackPerson>,
+          _isc.getType<_i1y328z5.FeedbackRefusal>,
+          _isc.getType<_igk7k73t.FeedbackRefusedException>,
           _isc.getType<_ihfcaz5v.FeedbackThread>,
           _isc.getType<_in90wtl8.FeedbackView>,
           _isc.getType<_i9fqesmy.GrammarCheck>,
@@ -398,6 +404,8 @@ class Protocol extends _isd.DatabaseSerializationManager
           _isc.getType<_iqqrr7at.FeedbackMessage?>,
           _isc.getType<_inlv2ksv.FeedbackMessageView?>,
           _isc.getType<_i8yyqgue.FeedbackPerson?>,
+          _isc.getType<_i1y328z5.FeedbackRefusal?>,
+          _isc.getType<_igk7k73t.FeedbackRefusedException?>,
           _isc.getType<_ihfcaz5v.FeedbackThread?>,
           _isc.getType<_in90wtl8.FeedbackView?>,
           _isc.getType<_i9fqesmy.GrammarCheck?>,
@@ -534,6 +542,8 @@ class Protocol extends _isd.DatabaseSerializationManager
           'FeedbackMessage',
           'FeedbackMessageView',
           'FeedbackPerson',
+          'FeedbackRefusal',
+          'FeedbackRefusedException',
           'FeedbackThread',
           'FeedbackView',
           'GrammarCheck',
@@ -3757,6 +3767,12 @@ class Protocol extends _isd.DatabaseSerializationManager
     if (t == _i8yyqgue.FeedbackPerson) {
       return _i8yyqgue.FeedbackPerson.fromJson(data) as T;
     }
+    if (t == _i1y328z5.FeedbackRefusal) {
+      return _i1y328z5.FeedbackRefusal.fromJson(data) as T;
+    }
+    if (t == _igk7k73t.FeedbackRefusedException) {
+      return _igk7k73t.FeedbackRefusedException.fromJson(data) as T;
+    }
     if (t == _ihfcaz5v.FeedbackThread) {
       return _ihfcaz5v.FeedbackThread.fromJson(data) as T;
     }
@@ -4075,6 +4091,16 @@ class Protocol extends _isd.DatabaseSerializationManager
     }
     if (t == _isc.getType<_i8yyqgue.FeedbackPerson?>()) {
       return (data != null ? _i8yyqgue.FeedbackPerson.fromJson(data) : null)
+          as T;
+    }
+    if (t == _isc.getType<_i1y328z5.FeedbackRefusal?>()) {
+      return (data != null ? _i1y328z5.FeedbackRefusal.fromJson(data) : null)
+          as T;
+    }
+    if (t == _isc.getType<_igk7k73t.FeedbackRefusedException?>()) {
+      return (data != null
+              ? _igk7k73t.FeedbackRefusedException.fromJson(data)
+              : null)
           as T;
     }
     if (t == _isc.getType<_ihfcaz5v.FeedbackThread?>()) {
@@ -4487,6 +4513,8 @@ class Protocol extends _isd.DatabaseSerializationManager
       _iqqrr7at.FeedbackMessage => 'FeedbackMessage',
       _inlv2ksv.FeedbackMessageView => 'FeedbackMessageView',
       _i8yyqgue.FeedbackPerson => 'FeedbackPerson',
+      _i1y328z5.FeedbackRefusal => 'FeedbackRefusal',
+      _igk7k73t.FeedbackRefusedException => 'FeedbackRefusedException',
       _ihfcaz5v.FeedbackThread => 'FeedbackThread',
       _in90wtl8.FeedbackView => 'FeedbackView',
       _i9fqesmy.GrammarCheck => 'GrammarCheck',
@@ -4651,6 +4679,10 @@ class Protocol extends _isd.DatabaseSerializationManager
         return 'FeedbackMessageView';
       case _i8yyqgue.FeedbackPerson():
         return 'FeedbackPerson';
+      case _i1y328z5.FeedbackRefusal():
+        return 'FeedbackRefusal';
+      case _igk7k73t.FeedbackRefusedException():
+        return 'FeedbackRefusedException';
       case _ihfcaz5v.FeedbackThread():
         return 'FeedbackThread';
       case _in90wtl8.FeedbackView():
@@ -4923,6 +4955,12 @@ class Protocol extends _isd.DatabaseSerializationManager
     }
     if (dataClassName == 'FeedbackPerson') {
       return deserialize<_i8yyqgue.FeedbackPerson>(data['data']);
+    }
+    if (dataClassName == 'FeedbackRefusal') {
+      return deserialize<_i1y328z5.FeedbackRefusal>(data['data']);
+    }
+    if (dataClassName == 'FeedbackRefusedException') {
+      return deserialize<_igk7k73t.FeedbackRefusedException>(data['data']);
     }
     if (dataClassName == 'FeedbackThread') {
       return deserialize<_ihfcaz5v.FeedbackThread>(data['data']);

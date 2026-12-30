@@ -240,6 +240,8 @@ class TestEndpoints {
 
   late final _FeedEndpoint feed;
 
+  late final _ElsewhereFeedbackEndpoint elsewhereFeedback;
+
   late final _FeedbackEndpoint feedback;
 
   late final _InboxEndpoint inbox;
@@ -295,6 +297,10 @@ class _InternalTestEndpoints extends TestEndpoints
       serializationManager,
     );
     feed = _FeedEndpoint(
+      endpoints,
+      serializationManager,
+    );
+    elsewhereFeedback = _ElsewhereFeedbackEndpoint(
       endpoints,
       serializationManager,
     );
@@ -2529,6 +2535,234 @@ class _FeedEndpoint {
   }
 }
 
+class _ElsewhereFeedbackEndpoint {
+  _ElsewhereFeedbackEndpoint(
+    this._endpointDispatch,
+    this._serializationManager,
+  );
+
+  final _is.EndpointDispatch _endpointDispatch;
+
+  final _is.SerializationManager _serializationManager;
+
+  _ida.Future<void> check(
+    _ist.TestSessionBuilder sessionBuilder,
+    _is.UuidValue publicId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'elsewhereFeedback',
+            method: 'check',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'elsewhereFeedback',
+          methodName: 'check',
+          parameters: _ist.testObjectToJson({'publicId': publicId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<void>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_is.UuidValue> write(
+    _ist.TestSessionBuilder sessionBuilder,
+    _is.UuidValue publicId,
+    String kind,
+    String payload,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'elsewhereFeedback',
+            method: 'write',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'elsewhereFeedback',
+          methodName: 'write',
+          parameters: _ist.testObjectToJson({
+            'publicId': publicId,
+            'kind': kind,
+            'payload': payload,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<_is.UuidValue>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<void> reply(
+    _ist.TestSessionBuilder sessionBuilder,
+    _is.UuidValue threadId,
+    String payload,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'elsewhereFeedback',
+            method: 'reply',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'elsewhereFeedback',
+          methodName: 'reply',
+          parameters: _ist.testObjectToJson({
+            'threadId': threadId,
+            'payload': payload,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<void>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<void> decide(
+    _ist.TestSessionBuilder sessionBuilder,
+    _is.UuidValue threadId,
+    String decision,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'elsewhereFeedback',
+            method: 'decide',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'elsewhereFeedback',
+          methodName: 'decide',
+          parameters: _ist.testObjectToJson({
+            'threadId': threadId,
+            'decision': decision,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<void>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<List<_ioiu4wfw.FeedbackView>> inbox(
+    _ist.TestSessionBuilder sessionBuilder,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'elsewhereFeedback',
+            method: 'inbox',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'elsewhereFeedback',
+          methodName: 'inbox',
+          parameters: _ist.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<List<_ioiu4wfw.FeedbackView>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<int> unseen(_ist.TestSessionBuilder sessionBuilder) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'elsewhereFeedback',
+            method: 'unseen',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'elsewhereFeedback',
+          methodName: 'unseen',
+          parameters: _ist.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<int>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_idt.ByteData> file(
+    _ist.TestSessionBuilder sessionBuilder,
+    _is.UuidValue threadId,
+    String sha256,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'elsewhereFeedback',
+            method: 'file',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'elsewhereFeedback',
+          methodName: 'file',
+          parameters: _ist.testObjectToJson({
+            'threadId': threadId,
+            'sha256': sha256,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<_idt.ByteData>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+}
+
 class _FeedbackEndpoint {
   _FeedbackEndpoint(
     this._endpointDispatch,
@@ -2554,6 +2788,35 @@ class _FeedbackEndpoint {
           createSessionCallback: (_) => _localUniqueSession,
           endpointPath: 'feedback',
           methodName: 'threadsOf',
+          parameters: _ist.testObjectToJson({'publicId': publicId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<List<_ioiu4wfw.FeedbackView>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<List<_ioiu4wfw.FeedbackView>> threadsElsewhere(
+    _ist.TestSessionBuilder sessionBuilder,
+    _is.UuidValue publicId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'feedback',
+            method: 'threadsElsewhere',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'feedback',
+          methodName: 'threadsElsewhere',
           parameters: _ist.testObjectToJson({'publicId': publicId}),
           serializationManager: _serializationManager,
         );

@@ -17,16 +17,16 @@ import 'package:material_ui/material_ui.dart';
 // Reporting and suggesting to the author of a published studyset (ADR 0005,
 // rule 6), from the places a learner meets what they report or would change:
 // the card's report, the editors, a copy's menu. Writing goes into the
-// person's own synced space, offline too.
+// person's own synced space, offline too; to an author on another instance it
+// goes there at once, or it says why not and what was written stays.
 
 /// Whether [origin] names an item of a copy: from a release, and not
-/// withdrawn by its author.
+/// withdrawn by its author, who can be reported to and suggested changes.
 bool fromRelease(PublishedRef? origin) => origin != null && !origin.withdrawn;
 
-/// Whether the author of what [origin] names can be written to from here,
-/// and asked in its discussions: [fromRelease], and published on the
-/// person's own instance.
-bool reachesAuthor(PublishedRef? origin) =>
+/// Whether questions on what [origin] names can be asked from here, in its
+/// discussions: [fromRelease], and published on the person's own instance.
+bool hasDiscussions(PublishedRef? origin) =>
     fromRelease(origin) && !origin!.isElsewhere;
 
 /// Sends [report] on the item [origin] names, of [kind], to the author of
@@ -40,23 +40,71 @@ Future<void> sendReportToAuthor(
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final feedback = PersonDependencies.of(context).feedback;
-  await feedback.report(
-    origin,
-    kind: kind,
-    category: report.category,
-    body: report.note,
-  );
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(l10n.feedbackReportSent)));
+  Future<void> send() async {
+    if (origin.isElsewhere) {
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(content: Text(l10n.feedbackSending)));
+    }
+    final problem = await _problemOf(
+      () => feedback.report(
+        origin,
+        kind: kind,
+        category: report.category,
+        body: report.note,
+      ),
+    );
+    // Not after a word that it is being sent, which may not show yet.
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        problem == null
+            ? SnackBar(content: Text(l10n.feedbackReportSent))
+            : SnackBar(
+                content: Text(feedbackProblemText(l10n, problem)),
+                duration: const Duration(seconds: 10),
+                action: SnackBarAction(
+                  label: l10n.feedbackRetry,
+                  onPressed: send,
+                ),
+              ),
+      );
+  }
+
+  await send();
 }
 
-/// Asks what a suggestion changes and why, then suggests it through [send]
-/// to the author of the published studyset the studyset [studysetId] came
-/// from; says how it went. Says instead why it can't: the studyset's
-/// licence forbids adaptations.
+/// Why [write] reached nobody on another instance; null where it went.
+Future<FeedbackProblem?> _problemOf(Future<void> Function() write) async {
+  try {
+    await write();
+    return null;
+  } on FeedbackNotSent catch (error) {
+    return error.problem;
+  }
+}
+
+/// Why nothing reached somebody on another instance, in words.
+String feedbackProblemText(AppLocalizations l10n, FeedbackProblem problem) =>
+    switch (problem) {
+      FeedbackProblem.failed => l10n.feedbackFailed,
+      FeedbackProblem.notVisible => l10n.feedbackNotVisible,
+      FeedbackProblem.notFound => l10n.feedbackNotTakenElsewhere,
+      FeedbackProblem.notReached => l10n.feedbackNotReached,
+      FeedbackProblem.tooLong => l10n.feedbackTooLong,
+      FeedbackProblem.tooMany => l10n.feedbackTooMany,
+      FeedbackProblem.tooOften => l10n.feedbackTooOften,
+    };
+
+/// Asks what a suggestion on what [origin] names changes and why, then
+/// suggests it through [send] to the author of the published studyset the
+/// studyset [studysetId] came from; says how it went. Says instead why it
+/// can't: the studyset's licence forbids adaptations, or its author, on
+/// another instance, can't be written to. Where it doesn't get there, asks
+/// again with what was written.
 Future<void> suggestToAuthor(
   BuildContext context, {
+  required PublishedRef origin,
   required String studysetId,
   required Future<void> Function(FeedbackRepository feedback, String body) send,
 }) async {
@@ -64,7 +112,7 @@ Future<void> suggestToAuthor(
   final messenger = ScaffoldMessenger.of(context);
   final person = PersonDependencies.of(context);
   void say(String message) => messenger
-    ..hideCurrentSnackBar()
+    ..clearSnackBars()
     ..showSnackBar(SnackBar(content: Text(message)));
   final license = (await person.studysets.all())
       .where((studyset) => studyset.id == studysetId)
@@ -75,19 +123,37 @@ Future<void> suggestToAuthor(
     say(l10n.suggestNoDerivatives);
     return;
   }
-  if (!context.mounted) {
+  // Before the person writes anything.
+  var problem = await _problemOf(() => person.feedback.checkAuthor(origin));
+  if (problem != null) {
+    say(feedbackProblemText(l10n, problem));
     return;
   }
-  final body = await showFeedbackMessageSheet(
-    context,
-    title: l10n.suggestToAuthor,
-    intro: l10n.suggestIntro,
-    hint: l10n.suggestHint,
-  );
-  if (body == null) {
-    return;
-  }
-  await send(person.feedback, body);
+  String? body;
+  do {
+    if (!context.mounted) {
+      return;
+    }
+    body = await showFeedbackMessageSheet(
+      context,
+      title: l10n.suggestToAuthor,
+      intro: origin.isElsewhere
+          ? l10n.suggestIntroElsewhere
+          : l10n.suggestIntro,
+      hint: l10n.suggestHint,
+      text: body ?? '',
+      problem: problem == null ? null : feedbackProblemText(l10n, problem),
+    );
+    if (body == null) {
+      return;
+    }
+    if (origin.isElsewhere) {
+      say(l10n.feedbackSending);
+    }
+    final said = body;
+    problem = await _problemOf(() => send(person.feedback, said));
+    messenger.clearSnackBars();
+  } while (problem != null);
   say(l10n.suggestSent);
 }
 
@@ -195,29 +261,39 @@ class const SuggestBar({
 }
 
 /// Asks for a message: [title] on top, [intro] above the field, [hint] in
-/// it; completes with what was written (perhaps empty), or null when the
+/// it, or [text] written before, with the [problem] it met; completes with what was written (perhaps empty), or null when the
 /// person closes the sheet.
 Future<String?> showFeedbackMessageSheet(
   BuildContext context, {
   required String title,
   required String hint,
   String? intro,
+  String text = '',
+  String? problem,
 }) => showAdaptiveSheet<String>(
   context,
-  builder: (context) => _MessageSheet(title: title, intro: intro, hint: hint),
+  builder: (context) => _MessageSheet(
+    title: title,
+    intro: intro,
+    hint: hint,
+    text: text,
+    problem: problem,
+  ),
 );
 
 class const _MessageSheet({
   required final String title,
   required final String? intro,
   required final String hint,
+  required final String text,
+  required final String? problem,
 }) extends StatefulWidget {
   @override
   State<_MessageSheet> createState() => _MessageSheetState();
 }
 
 class _MessageSheetState() extends State<_MessageSheet> {
-  final _text = TextEditingController();
+  late final _text = TextEditingController(text: widget.text);
 
   @override
   void dispose() {
@@ -258,6 +334,8 @@ class _MessageSheetState() extends State<_MessageSheet> {
             decoration: InputDecoration(
               border: const OutlineInputBorder(),
               hintText: widget.hint,
+              errorText: widget.problem,
+              errorMaxLines: 4,
             ),
           ),
         ],

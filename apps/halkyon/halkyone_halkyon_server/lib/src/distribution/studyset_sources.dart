@@ -170,6 +170,13 @@ final class SourceClient {
     );
   }
 
+  /// What another instance answers at [uri], unless an operator blocked it.
+  /// Throws a [SourceException].
+  Future<Uint8List> ask(Session session, Uri uri) async =>
+      await _isBlocked(session, {uri})
+      ? throw SourceException(SourceFailure.notFound, '$uri: blocked')
+      : await askHost(_transport, uri);
+
   /// Has the indexes look at [address] anew, published here: they ask this
   /// instance what it has of it now, and so find it, or that it is gone.
   Future<void> tellIndexes(Session session, StudysetAddress address) async {
@@ -197,7 +204,10 @@ final class _Sources implements ReleaseSource {
     var failure = SourceException(SourceFailure.notFound, '$address$path');
     for (final source in StudysetSources.of(_session.serverpod).hosts) {
       final host = source == StudysetSources.direct ? address.host : source;
-      if (await _isBlocked({Uri.parse('https://$host'), address.page})) {
+      if (await _isBlocked(_session, {
+        Uri.parse('https://$host'),
+        address.page,
+      })) {
         continue;
       }
       try {
@@ -213,16 +223,16 @@ final class _Sources implements ReleaseSource {
     }
     throw failure;
   }
-
-  /// Whether an operator blocked one of [uris] (`federationOperator.block`).
-  Future<bool> _isBlocked(Set<Uri> uris) async =>
-      // SELECT count(*) FROM "halkyone_federation_blocked_domain"
-      //   WHERE "domain" IN (…)
-      await FederationBlockedDomain.db.count(
-        _session,
-        where: (t) => t.domain.inSet({
-          for (final uri in uris) ...blockableNames(uri),
-        }),
-      ) >
-      0;
 }
+
+/// Whether an operator blocked one of [uris] (`federationOperator.block`).
+Future<bool> _isBlocked(Session session, Set<Uri> uris) async =>
+    // SELECT count(*) FROM "halkyone_federation_blocked_domain"
+    //   WHERE "domain" IN (…)
+    await FederationBlockedDomain.db.count(
+      session,
+      where: (t) => t.domain.inSet({
+        for (final uri in uris) ...blockableNames(uri),
+      }),
+    ) >
+    0;

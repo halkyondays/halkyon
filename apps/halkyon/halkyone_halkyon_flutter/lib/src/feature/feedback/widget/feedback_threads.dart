@@ -15,11 +15,13 @@ import 'package:material_ui/material_ui.dart';
 
 /// Shows the public reports and suggestions on the published studyset
 /// [publicId], titled [title]: each opens with its replies, and the
-/// person's own can be answered in.
+/// person's own can be answered in. Of a studyset of another instance
+/// ([isElsewhere]), only the person's own are known here.
 Future<void> showStudysetFeedback(
   BuildContext context, {
   required String publicId,
   required String title,
+  bool isElsewhere = false,
 }) async {
   final feedback = PersonDependencies.of(context).feedback;
   await showAdaptiveSheet<void>(
@@ -31,7 +33,24 @@ Future<void> showStudysetFeedback(
       child: SheetScaffold(
         title: title,
         hasSnackBars: true,
-        body: const FeedbackThreadList(),
+        body: isElsewhere
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    AppLocalizations.of(sheetContext).feedbackOnlyYours,
+                    style: Theme.of(sheetContext).textTheme.bodyMedium
+                        ?.copyWith(
+                          color: Theme.of(
+                            sheetContext,
+                          ).colorScheme.onSurfaceVariant,
+                        ),
+                  ),
+                  const SizedBox(height: 8),
+                  const FeedbackThreadList(empty: ''),
+                ],
+              )
+            : const FeedbackThreadList(),
       ),
     ),
   );
@@ -68,7 +87,11 @@ Future<void> showSpaceFeedback(
 /// The threads of the [FeedbackListBloc] above: a spinner, a way to try
 /// again, a word that there are none, or each with what it is, on what,
 /// by whom and where it stands, opening it. Says what actions came to.
-class const FeedbackThreadList({super.key}) extends StatelessWidget {
+class const FeedbackThreadList({
+  /// What it says where there are none, in place of the usual.
+  final String? empty,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -81,14 +104,7 @@ class const FeedbackThreadList({super.key}) extends StatelessWidget {
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
-              content: Text(switch (state.outcome!) {
-                FeedbackOutcome.replied => l10n.feedbackReplied,
-                FeedbackOutcome.decided => l10n.feedbackDecided,
-                FeedbackOutcome.accepted => l10n.feedbackAccepted,
-                FeedbackOutcome.blocked => l10n.feedbackBlocked,
-                FeedbackOutcome.notTaken => l10n.feedbackNotTaken,
-                FeedbackOutcome.failed => l10n.feedbackFailed,
-              }),
+              content: Text(_outcomeText(l10n, state)),
             ),
           );
       },
@@ -112,7 +128,7 @@ class const FeedbackThreadList({super.key}) extends StatelessWidget {
         FeedbackListStatus.ready when state.threads.isEmpty => Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Text(
-            l10n.studysetFeedbackEmpty,
+            empty ?? l10n.studysetFeedbackEmpty,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -165,6 +181,20 @@ class const FeedbackThreadList({super.key}) extends StatelessWidget {
     );
   }
 }
+
+/// What an action came to, in words.
+String _outcomeText(AppLocalizations l10n, FeedbackListState state) =>
+    switch (state.outcome!) {
+      FeedbackOutcome.replied => l10n.feedbackReplied,
+      FeedbackOutcome.decided => l10n.feedbackDecided,
+      FeedbackOutcome.accepted => l10n.feedbackAccepted,
+      FeedbackOutcome.blocked => l10n.feedbackBlocked,
+      FeedbackOutcome.notTaken => l10n.feedbackNotTaken,
+      FeedbackOutcome.failed => feedbackProblemText(
+        l10n,
+        state.problem ?? FeedbackProblem.failed,
+      ),
+    };
 
 /// Shows the thread [threadId] of the [FeedbackListBloc] above [context]:
 /// what it is and says, a suggestion's content beside the author's own,
@@ -232,14 +262,7 @@ class _ThreadSheetState() extends State<_ThreadSheet> {
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
-              content: Text(switch (state.outcome!) {
-                FeedbackOutcome.replied => l10n.feedbackReplied,
-                FeedbackOutcome.decided => l10n.feedbackDecided,
-                FeedbackOutcome.accepted => l10n.feedbackAccepted,
-                FeedbackOutcome.blocked => l10n.feedbackBlocked,
-                FeedbackOutcome.notTaken => l10n.feedbackNotTaken,
-                FeedbackOutcome.failed => l10n.feedbackFailed,
-              }),
+              content: Text(_outcomeText(l10n, state)),
             ),
           );
       },

@@ -80,8 +80,32 @@ abstract interface class FeedbackServerGateway() {
   /// The handles of the people the person blocked.
   Future<List<String>> blockedPeople();
 
-  /// The file [sha256] the suggestion [threadId] names, from its writer.
-  Future<Uint8List> file(String threadId, String sha256);
+  /// The file [sha256] the suggestion [threadId] names, from its writer; with
+  /// [elsewhere], one between instances.
+  Future<Uint8List> file(
+    String threadId,
+    String sha256, {
+    bool elsewhere = false,
+  });
+
+  // Between instances, where both sides are told at once: each throws a
+  // [FeedbackNotSent].
+
+  /// Whether the person can write to the author of the studyset of another
+  /// instance known here as [publicId]; returns where they can.
+  Future<void> checkElsewhere(String publicId);
+
+  /// Sends a thread of [kind] on that studyset to its author, its [payload]
+  /// as [FeedbackWriteGateway.insertThread] stores one.
+  Future<void> writeElsewhere(
+    String publicId,
+    FeedbackKind kind,
+    ByteData payload,
+  );
+
+  /// Replies in the thread [threadId], or decides on it.
+  Future<void> replyElsewhere(String threadId, ByteData payload);
+  Future<void> decideElsewhere(String threadId, FeedbackDecision decision);
 
   /// The file [assetId] the draft [threadId] brings, its pack or one of its
   /// files, from its writer's own space (Halkyon's ADR 0065, D15), as it

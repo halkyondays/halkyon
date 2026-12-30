@@ -175,7 +175,7 @@ List<StudysetOptionEntry> studysetOptions(
     // Making it private or not is in Edit, with what it means one tap
     // away, not a shortcut here (the developer's review of 3 Nov 2026).
     entry(StudysetOption.info, LucideIcons.info, l10n.moreInfo),
-    if (reachesAuthor(studyset.content.published)) ...[
+    if (fromRelease(studyset.content.published)) ...[
       entry(
         StudysetOption.reportToAuthor,
         LucideIcons.flag,
@@ -186,11 +186,12 @@ List<StudysetOptionEntry> studysetOptions(
         LucideIcons.messagesSquare,
         l10n.studysetFeedback,
       ),
-      entry(
-        StudysetOption.discussions,
-        LucideIcons.messageCircleQuestionMark,
-        l10n.discussionsTitle,
-      ),
+      if (hasDiscussions(studyset.content.published))
+        entry(
+          StudysetOption.discussions,
+          LucideIcons.messageCircleQuestionMark,
+          l10n.discussionsTitle,
+        ),
     ],
   ];
 }
@@ -303,6 +304,7 @@ Future<void> doStudysetOption(
           context,
           publicId: origin.publication,
           title: l10n.studysetFeedback,
+          isElsewhere: origin.isElsewhere,
         );
       }
     case StudysetOption.discussions:

@@ -7079,6 +7079,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inboxEmpty => 'Nothing yet.';
 
   @override
+  String get feedbackSending => 'Sending to the author…';
+
+  @override
+  String get feedbackNotVisible =>
+      'The author is on another instance. To write to them, first switch on Visible in the fediverse under Settings, Privacy.';
+
+  @override
+  String get feedbackNotTakenElsewhere =>
+      'The author can\'t be written to from here.';
+
+  @override
+  String get feedbackNotReached =>
+      'The other instance doesn\'t answer right now. Try again later.';
+
+  @override
+  String get feedbackTooLong =>
+      'This is too long to be sent to another instance.';
+
+  @override
+  String get feedbackTooMany => 'You can\'t reply here any more.';
+
+  @override
+  String get feedbackTooOften => 'That was a lot in an hour. Try again later.';
+
+  @override
+  String get feedbackOnlyYours =>
+      'This studyset is on another instance. You see here what you reported or suggested yourself.';
+
+  @override
+  String get suggestIntroElsewhere =>
+      'The author is on another instance. They see it as you have it now, beside theirs. Public: everyone learning it there reads it, with your name and address in the fediverse.';
+
+  @override
   String get studysetFeedback => 'Reports and suggestions';
 
   @override

@@ -160,6 +160,10 @@ final class const FeedbackThread({
   /// A draft's pack, files and summary (Halkyon's ADR 0065); null for any
   /// other thread.
   final DraftRef? draft,
+
+  /// Whether it is between instances: the person's own on a studyset of
+  /// another one, or by somebody there on one published here.
+  final bool elsewhere = false,
 }) with Equatable {
   /// A draft as it is now (Halkyon's ADR 0065, D8): the latest its writer
   /// revised it to in a reply, else as it was submitted; null for any other
@@ -216,6 +220,7 @@ final class const FeedbackThread({
         space: space,
         studysetId: studysetId,
         draft: draft,
+        elsewhere: elsewhere,
       );
 
   @override
@@ -241,7 +246,34 @@ final class const FeedbackThread({
     space,
     studysetId,
     draft,
+    elsewhere,
   ];
+}
+
+/// Why nothing reached somebody on another instance.
+enum FeedbackProblem() {
+  /// The person's instance can't be reached, or doesn't offer it.
+  failed,
+
+  /// The person isn't visible in the fediverse, and who they write to has to
+  /// see who writes.
+  notVisible,
+
+  /// The author can't be written to, or takes no changes.
+  notFound,
+
+  /// Their instance doesn't answer now.
+  notReached,
+  tooLong,
+  tooMany,
+  tooOften,
+}
+
+/// Nothing was written to somebody on another instance.
+final class const FeedbackNotSent(final FeedbackProblem problem)
+    implements Exception {
+  @override
+  String toString() => 'FeedbackNotSent: ${problem.name}';
 }
 
 /// An author's decision on a thread, as stored.

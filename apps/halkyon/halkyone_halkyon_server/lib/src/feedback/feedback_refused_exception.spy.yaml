@@ -1,0 +1,5 @@
+### Nothing was written to an author on another instance.
+exception: FeedbackRefusedException
+fields:
+  ### Why.
+  reason: FeedbackRefusal

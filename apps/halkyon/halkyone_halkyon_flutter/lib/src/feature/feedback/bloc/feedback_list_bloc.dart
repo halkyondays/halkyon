@@ -147,7 +147,12 @@ class FeedbackListBloc(
     } on Object catch (error) {
       log('Acting on feedback failed', name: 'Feedback', error: error);
       putBack();
-      emit(state.copyWith(outcome: FeedbackOutcome.failed));
+      emit(
+        state.copyWith(
+          outcome: FeedbackOutcome.failed,
+          problem: error is FeedbackNotSent ? error.problem : null,
+        ),
+      );
       return;
     }
     await _load(emit);
@@ -174,7 +179,8 @@ enum FeedbackOutcome() {
   /// A suggestion that couldn't be taken.
   notTaken,
 
-  /// The instance couldn't be reached.
+  /// The instance couldn't be reached, or somebody on another one couldn't,
+  /// for [FeedbackListState.problem].
   failed,
 }
 
@@ -186,18 +192,21 @@ final class const FeedbackListState({
   final List<FeedbackThread> threads = const [],
   final Map<String, Map<String, Object?>?> current = const {},
   final FeedbackOutcome? outcome,
+  final FeedbackProblem? problem,
 }) with Equatable {
-  /// This state with [threads] and [current] as given, and [outcome]
-  /// (cleared unless given).
+  /// This state with [threads] and [current] as given, and [outcome] and
+  /// [problem] (cleared unless given).
   FeedbackListState copyWith({
     List<FeedbackThread>? threads,
     Map<String, Map<String, Object?>?>? current,
     FeedbackOutcome? outcome,
+    FeedbackProblem? problem,
   }) => FeedbackListState(
     status: status,
     threads: threads ?? this.threads,
     current: current ?? this.current,
     outcome: outcome,
+    problem: problem,
   );
 
   /// The thread [threadId] as read last; null when it is gone.
@@ -205,7 +214,7 @@ final class const FeedbackListState({
       threads.where((thread) => thread.threadId == threadId).firstOrNull;
 
   @override
-  List<Object?> get props => [status, threads, current, outcome];
+  List<Object?> get props => [status, threads, current, outcome, problem];
 }
 
 /// What happens to the list.

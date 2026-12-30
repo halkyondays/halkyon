@@ -76,8 +76,17 @@ feed:
   - block:
   - replies:
   - deleteReply:
+elsewhereFeedback:
+  - check:
+  - write:
+  - reply:
+  - decide:
+  - inbox:
+  - unseen:
+  - file:
 feedback:
   - threadsOf:
+  - threadsElsewhere:
   - threadsInSpace:
   - draftFile:
 inbox:

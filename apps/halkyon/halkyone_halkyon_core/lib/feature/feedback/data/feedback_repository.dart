@@ -41,7 +41,10 @@ const suggestedCardOrigin = 'suggestion';
 /// person's own are written in their synced space, so writing them works
 /// offline; what everyone wrote is read from the instance, which gathers
 /// it. Reports and suggestions are public to everyone learning the
-/// studyset, unless its author hides them.
+/// studyset, unless its author hides them. Those on a studyset of another
+/// instance, and what somebody there wrote on one published here, go through
+/// the instance at once: they need it reached, and throw a [FeedbackNotSent]
+/// where they don't get there.
 ///
 /// Within a shared space (Halkyon's ADR 0044, D44, D46 to D48), a Viewer
 /// or an agent suggests changes and new cards and notes the same way,
@@ -57,6 +60,31 @@ class FeedbackRepository(
   final AssetRepository _assets,
   final FeedbackEnvelopes _envelopes,
 ) {
+  /// Whether the author of what [origin] names can be written to; returns
+  /// where they can, and throws a [FeedbackNotSent] where not.
+  Future<void> checkAuthor(PublishedRef origin) async {
+    if (origin.isElsewhere) {
+      await _server.checkElsewhere(origin.publication);
+    }
+  }
+
+  /// Writes a thread of [kind] to the author of what [origin] names.
+  Future<void> _writeToAuthor(
+    PublishedRef origin,
+    FeedbackKind kind,
+    ByteData payload,
+  ) async {
+    if (origin.isElsewhere) {
+      await _server.writeElsewhere(origin.publication, kind, payload);
+    } else {
+      await _write.insertThread(
+        publicationId: origin.publication,
+        kind: kind,
+        payload: payload,
+      );
+    }
+  }
+
   /// Reports what is wrong with the item [origin] names (a copy's card,
   /// note or step, or with [kind] studyset the studyset itself) to the
   /// author of the published studyset it came from.
@@ -66,10 +94,10 @@ class FeedbackRepository(
     required ReportCategory category,
     required String body,
   }) async {
-    await _write.insertThread(
-      publicationId: origin.publication,
-      kind: FeedbackKind.report,
-      payload: encodeThreadPayload(
+    await _writeToAuthor(
+      origin,
+      FeedbackKind.report,
+      encodeThreadPayload(
         target: FeedbackTarget(
           kind: kind,
           item: origin.item,
@@ -182,10 +210,10 @@ class FeedbackRepository(
         );
       }
     }
-    await _write.insertThread(
-      publicationId: origin.publication,
-      kind: FeedbackKind.suggestion,
-      payload: encodeThreadPayload(
+    await _writeToAuthor(
+      origin,
+      FeedbackKind.suggestion,
+      encodeThreadPayload(
         target: FeedbackTarget(
           kind: kind,
           item: origin.item,
@@ -555,7 +583,11 @@ class FeedbackRepository(
       );
       return;
     }
-    await _write.insertMessage(thread.threadId, payload);
+    if (thread.elsewhere) {
+      await _server.replyElsewhere(thread.threadId, payload);
+    } else {
+      await _write.insertMessage(thread.threadId, payload);
+    }
   }
 
   /// Records the author's [decision] on [thread]; within a shared space,
@@ -565,6 +597,10 @@ class FeedbackRepository(
   /// wanted, they would take the owner's room there for nothing. One
   /// declined and opened again is taken no more where it brought files.
   Future<void> decide(FeedbackThread thread, FeedbackDecision decision) async {
+    if (thread.elsewhere) {
+      await _server.decideElsewhere(thread.threadId, decision);
+      return;
+    }
     await _write.insertDecision(thread.threadId, decision, space: thread.space);
     if (thread.space != null &&
         thread.files.any((file) => file.kept) &&
@@ -611,7 +647,11 @@ class FeedbackRepository(
       final own =
           await _assets.idInItem(file.sha256, kind: kind, itemId: item) ??
           await _assets.addToItem(
-            await _server.file(thread.threadId, file.sha256),
+            await _server.file(
+              thread.threadId,
+              file.sha256,
+              elsewhere: thread.elsewhere,
+            ),
             fileName: file.fileName.isEmpty ? file.sha256 : file.fileName,
             mimeType: file.mimeType,
             kind: kind,

@@ -28,30 +28,35 @@ CardContent card(String front, String back, {PublishedRef? published}) =>
 
 /// A suggestion of Bob's on Alice's card [item], proposing its back be
 /// [back].
-FeedbackThread suggestion(String item, String back, {bool unseen = false}) =>
-    FeedbackThread(
-      threadId: 'thread-1',
-      publicId: 'pub-1',
-      studysetTitle: 'Japanese',
-      location: 'halkyon.eu/@alice/japanese',
-      kind: FeedbackKind.suggestion,
-      writer: const PublicPerson(handle: 'bob', displayName: 'Bob'),
-      target: FeedbackTarget(
-        kind: FeedbackTargetKind.card,
-        item: item,
-        version: 2,
-      ),
-      createdAt: DateTime.utc(2026, 10, 9),
-      body: 'Kinder.',
-      proposed: {
-        'schemaVersion': 9,
-        'type': 'frontBack',
-        'front': RichContent.plain('猫').toJson(),
-        'back': RichContent.plain(back).toJson(),
-      },
-      forMe: true,
-      unseen: unseen,
-    );
+FeedbackThread suggestion(
+  String item,
+  String back, {
+  bool unseen = false,
+  bool elsewhere = false,
+}) => FeedbackThread(
+  threadId: 'thread-1',
+  publicId: 'pub-1',
+  studysetTitle: 'Japanese',
+  location: 'halkyon.eu/@alice/japanese',
+  kind: FeedbackKind.suggestion,
+  writer: const PublicPerson(handle: 'bob', displayName: 'Bob'),
+  target: FeedbackTarget(
+    kind: FeedbackTargetKind.card,
+    item: item,
+    version: 2,
+  ),
+  createdAt: DateTime.utc(2026, 10, 9),
+  body: 'Kinder.',
+  proposed: {
+    'schemaVersion': 9,
+    'type': 'frontBack',
+    'front': RichContent.plain('猫').toJson(),
+    'back': RichContent.plain(back).toJson(),
+  },
+  forMe: true,
+  unseen: unseen,
+  elsewhere: elsewhere,
+);
 
 void main() {
   late FakeStudysetGateway studysets;
@@ -191,37 +196,6 @@ void main() {
     expect(find.textContaining('Kinder.'), findsOneWidget);
   });
 
-  testWidgets('a copy of another instance offers nothing its author would '
-      'have to get here', (tester) async {
-    const elsewhere = PublishedRef(
-      publication: 'b5a5bb09-9d1c-5b57-8a4a-3b0f3d6f1c11',
-      item: 'cat',
-      version: 2,
-    );
-    studysets.receiveRemoteChange(
-      'japanese',
-      encodeStudysetPayload(
-        StudysetContent(
-          title: 'Japanese',
-          description: RichContent.empty(),
-          published: elsewhere,
-          publishedAt: 'halkyon.li/s/japanese-x7k2',
-        ),
-      ),
-    );
-    await cards.create('japanese', card('猫', 'cat', published: elsewhere));
-    await show(tester, RoutePaths.studyset('japanese'));
-
-    await chooseCardOption(tester, 'Report an error');
-    expect(find.text('Send to the author too'), findsNothing);
-    await tester.tapAt(const Offset(10, 10));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Options').first);
-    await tester.pumpAndSettle();
-    expect(find.text('Report to the author'), findsNothing);
-    expect(find.text('Reports and suggestions'), findsNothing);
-  });
-
   testWidgets("a copy's card is suggested to its author from its editor", (
     tester,
   ) async {
@@ -274,6 +248,182 @@ void main() {
       findsOneWidget,
     );
     expect(written.threads, isEmpty);
+  });
+
+  group('With another instance', () {
+    const elsewhere = PublishedRef(
+      publication: 'b5a5bb09-9d1c-5b57-8a4a-3b0f3d6f1c11',
+      item: 'cat',
+      version: 2,
+    );
+
+    /// A copy of a studyset of another instance.
+    void copyOfElsewhere() {
+      studysets.receiveRemoteChange(
+        'japanese',
+        encodeStudysetPayload(
+          StudysetContent(
+            title: 'Japanese',
+            description: RichContent.empty(),
+            license: 'CC-BY-4.0',
+            published: elsewhere,
+            publishedAt: 'halkyon.li/s/japanese-x7k2',
+          ),
+        ),
+      );
+    }
+
+    Future<void> chooseOption(WidgetTester tester, String option) async {
+      await tester.tap(find.byTooltip('Options').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(option));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a copy is reported to its author there at once, or says '
+        'why not and tries again', (tester) async {
+      copyOfElsewhere();
+      server.problemElsewhere = FeedbackProblem.notReached;
+      await show(tester, RoutePaths.studyset('japanese'));
+
+      await tester.tap(find.byTooltip('Options').first);
+      await tester.pumpAndSettle();
+      // Questions stay with the instance they are asked on.
+      expect(find.text('Questions'), findsNothing);
+      await tester.tap(find.text('Report to the author'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Content'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Report'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          "The other instance doesn't answer right now. Try again later.",
+        ),
+        findsOneWidget,
+      );
+      expect(server.sentElsewhere, isEmpty);
+
+      server.problemElsewhere = null;
+      await tester.tap(find.byType(SnackBarAction));
+      await tester.pumpAndSettle();
+      expect(find.text('Sent to the author.'), findsOneWidget);
+      final sent = server.sentElsewhere.single;
+      expect(sent.publicId, elsewhere.publication);
+      expect(sent.kind, FeedbackKind.report);
+      expect(sent.json['target'], {
+        'kind': 'studyset',
+        'item': 'cat',
+        'version': 2,
+      });
+      // Nothing waits here to be synced.
+      expect(written.threads, isEmpty);
+    });
+
+    testWidgets("shows of a copy only the person's own", (tester) async {
+      copyOfElsewhere();
+      await show(tester, RoutePaths.studyset('japanese'));
+      await chooseOption(tester, 'Reports and suggestions');
+      expect(
+        find.textContaining('This studyset is on another instance.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Nobody has reported or suggested anything yet.'),
+        findsNothing,
+      );
+    });
+
+    testWidgets('a suggestion is asked for only where the author can be '
+        'written to, and keeps what was written until it is there', (
+      tester,
+    ) async {
+      copyOfElsewhere();
+      final id = await cards.create(
+        'japanese',
+        card('猫', 'a cat', published: elsewhere),
+      );
+      server.problemElsewhere = FeedbackProblem.notVisible;
+      await show(tester, RoutePaths.card('japanese', id));
+      Future<void> suggest() async {
+        await tester.tap(find.byTooltip('More actions'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Suggest to the author'));
+        await tester.pump();
+        await tester.pump();
+        await tester.pumpAndSettle();
+      }
+
+      await suggest();
+      expect(server.checkedElsewhere, [elsewhere.publication]);
+      expect(
+        find.textContaining('first switch on Visible in the fediverse'),
+        findsOneWidget,
+      );
+      expect(find.text('Send'), findsNothing);
+
+      server.problemElsewhere = null;
+      await suggest();
+      expect(
+        find.textContaining('They see it as you have it now'),
+        findsOneWidget,
+      );
+      await tester.enterText(find.byType(TextField).last, 'Kinder.');
+      server.problemElsewhere = FeedbackProblem.notReached;
+      await tester.tap(find.text('Send'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          "The other instance doesn't answer right now. Try again later.",
+        ),
+        findsOneWidget,
+      );
+      expect(find.widgetWithText(TextField, 'Kinder.'), findsOneWidget);
+
+      server.problemElsewhere = null;
+      await tester.tap(find.text('Send'));
+      await tester.pumpAndSettle();
+      expect(find.text('Suggestion sent.'), findsOneWidget);
+      final sent = server.sentElsewhere.single;
+      expect(sent.kind, FeedbackKind.suggestion);
+      expect(sent.json['body'], 'Kinder.');
+      expect(written.threads, isEmpty);
+    });
+
+    testWidgets('the author answers and takes what somebody there wrote, '
+        'through the instance', (tester) async {
+      final id = await cards.create('japanese', card('猫', 'cat'));
+      server.gathered = [suggestion(id, 'a kind cat', elsewhere: true)];
+      await show(tester, RoutePaths.profile);
+      await tester.tap(find.text('Inbox'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Kinder.'));
+      await tester.pumpAndSettle();
+
+      server.problemElsewhere = FeedbackProblem.notVisible;
+      await tester.enterText(find.byType(TextField).last, 'Thanks!');
+      await tester.tap(find.byTooltip('Send'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('first switch on Visible in the fediverse'),
+        findsWidgets,
+      );
+      expect(find.widgetWithText(TextField, 'Thanks!'), findsOneWidget);
+
+      server.problemElsewhere = null;
+      await tester.tap(find.byTooltip('Send'));
+      await tester.pumpAndSettle();
+      expect(server.repliesElsewhere.single.json['body'], 'Thanks!');
+
+      await tester.tap(find.text('Accept'));
+      await tester.pumpAndSettle();
+      expect((await cards.byId(id))!.content.back.plainText, 'a kind cat');
+      expect(
+        server.decisionsElsewhere.single.decision,
+        FeedbackDecision.accepted,
+      );
+      expect(written.messages, isEmpty);
+      expect(written.decisions, isEmpty);
+    });
   });
 
   testWidgets("the author's inbox shows a suggestion beside their card, and "

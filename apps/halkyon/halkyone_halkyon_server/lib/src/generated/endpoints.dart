@@ -38,6 +38,7 @@ import '../explore/learning_count_endpoint.dart' as _is6pj3q5;
 import '../federation/federation_endpoint.dart' as _ihnvbhu3;
 import '../federation/federation_operator_endpoint.dart' as _i6odpy9q;
 import '../feed/feed_endpoint.dart' as _idutgb02;
+import '../feedback/elsewhere_feedback_endpoint.dart' as _i8c6bvjb;
 import '../feedback/feedback_endpoint.dart' as _i3n4p88h;
 import '../grammar/grammar_endpoint.dart' as _icdgmtmg;
 import '../instance/instance_endpoint.dart' as _i3g8bfc2;
@@ -121,6 +122,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'feed',
+          null,
+        ),
+      'elsewhereFeedback': _i8c6bvjb.ElsewhereFeedbackEndpoint()
+        ..initialize(
+          server,
+          'elsewhereFeedback',
           null,
         ),
       'feedback': _i3n4p88h.FeedbackEndpoint()
@@ -1683,6 +1690,171 @@ class Endpoints extends _is.EndpointDispatch {
         ),
       },
     );
+    connectors['elsewhereFeedback'] = _is.EndpointConnector(
+      name: 'elsewhereFeedback',
+      endpoint: endpoints['elsewhereFeedback']!,
+      methodConnectors: {
+        'check': _is.MethodConnector(
+          name: 'check',
+          params: {
+            'publicId': _is.ParameterDescription(
+              name: 'publicId',
+              type: _is.getType<_is.UuidValue>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['elsewhereFeedback']
+                          as _i8c6bvjb.ElsewhereFeedbackEndpoint)
+                      .check(
+                        session,
+                        params['publicId'],
+                      ),
+        ),
+        'write': _is.MethodConnector(
+          name: 'write',
+          params: {
+            'publicId': _is.ParameterDescription(
+              name: 'publicId',
+              type: _is.getType<_is.UuidValue>(),
+              nullable: false,
+            ),
+            'kind': _is.ParameterDescription(
+              name: 'kind',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'payload': _is.ParameterDescription(
+              name: 'payload',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['elsewhereFeedback']
+                          as _i8c6bvjb.ElsewhereFeedbackEndpoint)
+                      .write(
+                        session,
+                        params['publicId'],
+                        params['kind'],
+                        params['payload'],
+                      ),
+        ),
+        'reply': _is.MethodConnector(
+          name: 'reply',
+          params: {
+            'threadId': _is.ParameterDescription(
+              name: 'threadId',
+              type: _is.getType<_is.UuidValue>(),
+              nullable: false,
+            ),
+            'payload': _is.ParameterDescription(
+              name: 'payload',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['elsewhereFeedback']
+                          as _i8c6bvjb.ElsewhereFeedbackEndpoint)
+                      .reply(
+                        session,
+                        params['threadId'],
+                        params['payload'],
+                      ),
+        ),
+        'decide': _is.MethodConnector(
+          name: 'decide',
+          params: {
+            'threadId': _is.ParameterDescription(
+              name: 'threadId',
+              type: _is.getType<_is.UuidValue>(),
+              nullable: false,
+            ),
+            'decision': _is.ParameterDescription(
+              name: 'decision',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['elsewhereFeedback']
+                          as _i8c6bvjb.ElsewhereFeedbackEndpoint)
+                      .decide(
+                        session,
+                        params['threadId'],
+                        params['decision'],
+                      ),
+        ),
+        'inbox': _is.MethodConnector(
+          name: 'inbox',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['elsewhereFeedback']
+                          as _i8c6bvjb.ElsewhereFeedbackEndpoint)
+                      .inbox(session),
+        ),
+        'unseen': _is.MethodConnector(
+          name: 'unseen',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['elsewhereFeedback']
+                          as _i8c6bvjb.ElsewhereFeedbackEndpoint)
+                      .unseen(session),
+        ),
+        'file': _is.MethodConnector(
+          name: 'file',
+          params: {
+            'threadId': _is.ParameterDescription(
+              name: 'threadId',
+              type: _is.getType<_is.UuidValue>(),
+              nullable: false,
+            ),
+            'sha256': _is.ParameterDescription(
+              name: 'sha256',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['elsewhereFeedback']
+                          as _i8c6bvjb.ElsewhereFeedbackEndpoint)
+                      .file(
+                        session,
+                        params['threadId'],
+                        params['sha256'],
+                      ),
+        ),
+      },
+    );
     connectors['feedback'] = _is.EndpointConnector(
       name: 'feedback',
       endpoint: endpoints['feedback']!,
@@ -1702,6 +1874,25 @@ class Endpoints extends _is.EndpointDispatch {
                 Map<String, dynamic> params,
               ) async => (endpoints['feedback'] as _i3n4p88h.FeedbackEndpoint)
                   .threadsOf(
+                    session,
+                    params['publicId'],
+                  ),
+        ),
+        'threadsElsewhere': _is.MethodConnector(
+          name: 'threadsElsewhere',
+          params: {
+            'publicId': _is.ParameterDescription(
+              name: 'publicId',
+              type: _is.getType<_is.UuidValue>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['feedback'] as _i3n4p88h.FeedbackEndpoint)
+                  .threadsElsewhere(
                     session,
                     params['publicId'],
                   ),

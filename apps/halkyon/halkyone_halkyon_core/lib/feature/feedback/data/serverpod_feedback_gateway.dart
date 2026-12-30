@@ -20,12 +20,13 @@ class ServerpodFeedbackGateway(
   final FeedbackEnvelopes _envelopes,
 ) implements FeedbackServerGateway {
   @override
-  Future<List<FeedbackThread>> threadsOf(String publicId) async =>
-      await _threads(
-        await _client.feedback.threadsOf(
-          protocol.UuidValue.withValidation(publicId),
-        ),
-      );
+  Future<List<FeedbackThread>> threadsOf(String publicId) async {
+    final id = protocol.UuidValue.withValidation(publicId);
+    return _latestFirst([
+      ...await _threads(await _client.feedback.threadsOf(id)),
+      ...await _elsewhere(() => _client.feedback.threadsElsewhere(id)),
+    ]);
+  }
 
   @override
   Future<List<FeedbackThread>> threadsInSpace(String space) async =>
@@ -36,11 +37,102 @@ class ServerpodFeedbackGateway(
       );
 
   @override
-  Future<List<FeedbackThread>> inbox() async =>
-      await _threads(await _client.inbox.inbox());
+  Future<List<FeedbackThread>> inbox() async => _latestFirst([
+    ...await _threads(await _client.inbox.inbox()),
+    ...await _elsewhere(_client.elsewhereFeedback.inbox),
+  ]);
 
   @override
-  Future<int> unseen() => _client.inbox.unseen();
+  Future<int> unseen() async =>
+      await _client.inbox.unseen() +
+      await _orElse(_client.elsewhereFeedback.unseen, 0);
+
+  /// The threads between instances [read] returns.
+  Future<List<FeedbackThread>> _elsewhere(
+    Future<List<protocol.FeedbackView>> Function() read,
+  ) async => await _threads(await _orElse(read, const []), elsewhere: true);
+
+  /// What [read] returns; [none] on an instance from before there was
+  /// feedback between them, which refuses the call.
+  static Future<T> _orElse<T>(Future<T> Function() read, T none) async {
+    try {
+      return await read();
+    } on protocol.ServerpodClientHttpException catch (error) {
+      if (error.statusCode case 400 || 404) {
+        return none;
+      }
+      rethrow;
+    }
+  }
+
+  /// [threads] with the most recently active first, as the instance has each
+  /// kind already.
+  static List<FeedbackThread> _latestFirst(List<FeedbackThread> threads) {
+    DateTime active(FeedbackThread thread) => [
+      thread.createdAt,
+      for (final message in thread.messages) message.createdAt,
+    ].reduce((a, b) => a.isAfter(b) ? a : b);
+    return threads.any((thread) => thread.elsewhere)
+        ? (threads..sort((a, b) => active(b).compareTo(active(a))))
+        : threads;
+  }
+
+  @override
+  Future<void> checkElsewhere(String publicId) => _sent(
+    () => _client.elsewhereFeedback.check(
+      protocol.UuidValue.withValidation(publicId),
+    ),
+  );
+
+  @override
+  Future<void> writeElsewhere(
+    String publicId,
+    FeedbackKind kind,
+    ByteData payload,
+  ) => _sent(
+    () => _client.elsewhereFeedback.write(
+      protocol.UuidValue.withValidation(publicId),
+      kind.name,
+      utf8.decode(Uint8List.sublistView(payload)),
+    ),
+  );
+
+  @override
+  Future<void> replyElsewhere(String threadId, ByteData payload) => _sent(
+    () => _client.elsewhereFeedback.reply(
+      protocol.UuidValue.withValidation(threadId),
+      utf8.decode(Uint8List.sublistView(payload)),
+    ),
+  );
+
+  @override
+  Future<void> decideElsewhere(String threadId, FeedbackDecision decision) =>
+      _sent(
+        () => _client.elsewhereFeedback.decide(
+          protocol.UuidValue.withValidation(threadId),
+          decision.value,
+        ),
+      );
+
+  /// Has [send] go through, or throws why not as a [FeedbackNotSent].
+  static Future<void> _sent(Future<void> Function() send) async {
+    try {
+      await send();
+    } on protocol.FeedbackRefusedException catch (error) {
+      throw FeedbackNotSent(switch (error.reason) {
+        protocol.FeedbackRefusal.notOffered => FeedbackProblem.failed,
+        protocol.FeedbackRefusal.notVisible => FeedbackProblem.notVisible,
+        protocol.FeedbackRefusal.notFound => FeedbackProblem.notFound,
+        protocol.FeedbackRefusal.notReached => FeedbackProblem.notReached,
+        protocol.FeedbackRefusal.tooLong => FeedbackProblem.tooLong,
+        protocol.FeedbackRefusal.tooMany => FeedbackProblem.tooMany,
+        protocol.FeedbackRefusal.tooOften => FeedbackProblem.tooOften,
+      });
+    } on Exception catch (error) {
+      log('Writing elsewhere failed', name: 'Feedback', error: error);
+      throw const FeedbackNotSent(FeedbackProblem.failed);
+    }
+  }
 
   @override
   Future<void> markSeen(String threadId) =>
@@ -56,13 +148,18 @@ class ServerpodFeedbackGateway(
   Future<List<String>> blockedPeople() => _client.inbox.blockedPeople();
 
   @override
-  Future<Uint8List> file(String threadId, String sha256) async =>
-      Uint8List.sublistView(
-        await _client.inbox.file(
-          protocol.UuidValue.withValidation(threadId),
-          sha256,
-        ),
-      );
+  Future<Uint8List> file(
+    String threadId,
+    String sha256, {
+    bool elsewhere = false,
+  }) async {
+    final id = protocol.UuidValue.withValidation(threadId);
+    return Uint8List.sublistView(
+      elsewhere
+          ? await _client.elsewhereFeedback.file(id, sha256)
+          : await _client.inbox.file(id, sha256),
+    );
+  }
 
   @override
   Future<Uint8List> draftFile(String threadId, String assetId) async =>
@@ -74,12 +171,16 @@ class ServerpodFeedbackGateway(
       );
 
   Future<List<FeedbackThread>> _threads(
-    List<protocol.FeedbackView> views,
-  ) async => [
-    for (final view in views) ?await _thread(view),
+    List<protocol.FeedbackView> views, {
+    bool elsewhere = false,
+  }) async => [
+    for (final view in views) ?await _thread(view, elsewhere: elsewhere),
   ];
 
-  Future<FeedbackThread?> _thread(protocol.FeedbackView view) async {
+  Future<FeedbackThread?> _thread(
+    protocol.FeedbackView view, {
+    required bool elsewhere,
+  }) async {
     try {
       final space = view.space?.uuid;
       final (
@@ -151,6 +252,7 @@ class ServerpodFeedbackGateway(
         mine: view.mine,
         forMe: view.forMe,
         unseen: view.unseen,
+        elsewhere: elsewhere,
       );
     } on FormatException catch (error) {
       log(

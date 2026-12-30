@@ -351,7 +351,7 @@ class const _SliverCards(
             final origin = card.content.published;
             if (await showReportSheet(
                   context,
-                  offerAuthor: reachesAuthor(origin),
+                  offerAuthor: fromRelease(origin),
                 )
                 case (:final report, :final toAuthor) when context.mounted) {
               _report(context, card, report);

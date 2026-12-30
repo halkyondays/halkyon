@@ -253,6 +253,53 @@ void main() {
     ));
   });
 
+  test('a suggestion to another instance goes there with the files it names, '
+      'which are uploaded here', () async {
+    final asset = await assets.add(
+      image,
+      fileName: 'cat.png',
+      mimeType: 'image/png',
+      studysetId: null,
+    );
+    await feedback.suggestNote(
+      NoteContent.empty()
+          .withField(
+            NoteField.body,
+            RichContent({
+              'document': {
+                'type': 'page',
+                'children': [
+                  {
+                    'type': 'image',
+                    'data': {'url': 'asset:$asset'},
+                  },
+                ],
+              },
+            }),
+          )
+          .withField(
+            NoteField.published,
+            const PublishedRef(
+              publication: 'b5a5bb09-9d1c-5b57-8a4a-3b0f3d6f1c11',
+              item: 'note-of-emi',
+              version: 2,
+            ),
+          ),
+      body: 'A picture.',
+    );
+    expect(written.threads, isEmpty);
+    final sent = server.sentElsewhere.single;
+    expect(sent.publicId, 'b5a5bb09-9d1c-5b57-8a4a-3b0f3d6f1c11');
+    expect(sent.json['files'], [
+      {
+        'assetId': asset,
+        'sha256': imageHash,
+        'mimeType': 'image/png',
+        'fileName': 'cat.png',
+      },
+    ]);
+  });
+
   test('a suggestion on something gone is not taken, and nothing is '
       'recorded', () async {
     await expectLater(

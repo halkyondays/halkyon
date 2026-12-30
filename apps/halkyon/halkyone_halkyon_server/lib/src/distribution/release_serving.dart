@@ -8,6 +8,8 @@ import 'package:halkyone_federation_server/federation.dart'
 import 'package:halkyone_halkyon_distribution/halkyone_halkyon_distribution.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_studysets.dart';
+import 'package:halkyone_halkyon_server/src/feedback/feedback_elsewhere.dart'
+    show answerForSuggestedFile, suggestionsFolder;
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:halkyone_halkyon_server/src/publish/release_repository.dart';
 import 'package:halkyone_halkyon_server/src/publish/release_tags.dart';
@@ -38,11 +40,17 @@ ReleaseAnswer _none(int status) =>
 /// Answers another instance asking for a studyset published here, at [path]
 /// below `/studysets/v1/` (see `release_document.dart`): only one everyone
 /// may see (`publicStudysetNamed`). Which of absent, hidden and withdrawn it
-/// is can't be told apart. Nobody has to sign in, or say who asks.
+/// is can't be told apart. Nobody has to sign in, or say who asks. The files
+/// of suggestions written here on another instance's studysets are below it
+/// too (`suggestions/<id>/<sha256>`).
 Future<ReleaseAnswer> answerForRelease(
   Session session,
   List<String> path,
 ) async {
+  if (path case [suggestionsFolder, final id, final sha256]) {
+    final file = await answerForSuggestedFile(session, id, sha256);
+    return file == null ? _none(404) : (status: 200, body: file, isJson: false);
+  }
   if (path.length < 3 || path[1] != 's' || !federatesOn(session.serverpod)) {
     return _none(404);
   }

@@ -1,0 +1,20 @@
+### Why nothing was written to an author on another instance; nothing changed.
+enum: FeedbackRefusal
+serialized: byName
+values:
+  ### The instance doesn't federate, or asks no other for studysets.
+  - notOffered
+  ### The caller isn't visible in the fediverse, where whom they write to has
+  ### to see who writes.
+  - notVisible
+  ### The studyset isn't published there any more, its author can't be written
+  ### to, or its licence allows no changed version.
+  - notFound
+  ### Their server doesn't answer now.
+  - notReached
+  ### It says more than can be sent.
+  - tooLong
+  ### The caller replied as often in this thread as they may.
+  - tooMany
+  ### The caller wrote more in the last hour than they may.
+  - tooOften

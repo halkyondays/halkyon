@@ -11,6 +11,7 @@ import 'package:halkyone_halkyon_server/src/feed/feed_intake.dart';
 import 'package:halkyone_halkyon_server/src/feed/feed_reader.dart';
 import 'package:halkyone_halkyon_server/src/feed/following.dart';
 import 'package:halkyone_halkyon_server/src/feed/replies.dart';
+import 'package:halkyone_halkyon_server/src/feedback/feedback_elsewhere.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 
@@ -44,7 +45,11 @@ void setUpFederation(
       'Flag': takeReport,
       'Create': _both(takePost, takeIntoFeed),
       'Update': _both(takeEdit, takeEditIntoFeed),
-      'Delete': _both(takeDeletion, takeDeletionFromFeed),
+      'Delete': _both(
+        _both(takeDeletion, takeDeletionFromFeed),
+        takeDeletionFromFeedback,
+      ),
+      'Offer': takeFeedback,
       'Announce': takeBoostIntoFeed,
       'Undo': takeBackFromFeed,
       'Move': takeMoveIntoFeed,
@@ -107,12 +112,17 @@ Future<void> forgetFederated(
       person,
       transaction: transaction,
     );
+    final partners = await feedbackPartnersOf(
+      session,
+      person,
+      transaction: transaction,
+    );
     // Before their studysets, whose followers may have what they wrote.
     for (final person in people) {
       await server.deleteActor(
         context,
         person.actorId.uuid,
-        actors: {...reach.actors, ...answered},
+        actors: {...reach.actors, ...answered, ...partners},
         followersOf: reach.followersOf,
       );
     }
@@ -122,6 +132,7 @@ Future<void> forgetFederated(
   }
   await forgetFollowedBy(session, person, transaction: transaction);
   await forgetReplies(session, person, transaction: transaction);
+  await forgetFeedbackElsewhere(session, person, transaction: transaction);
   // Whom they blocked on other servers, and what those reported of them.
   // DELETE FROM "federation_block" WHERE "authUserId" = $1
   await FederationBlock.db.deleteWhere(

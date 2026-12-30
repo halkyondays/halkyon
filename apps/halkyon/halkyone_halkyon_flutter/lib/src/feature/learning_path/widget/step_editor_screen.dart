@@ -67,12 +67,13 @@ class _StepEditorScreenState() extends State<StepEditorScreen> {
             ),
             actions: [
               SaveStatusLabel(status: state.status),
-              if (reachesAuthor(state.content.published))
+              if (fromRelease(state.content.published))
                 IconButton(
                   tooltip: l10n.suggestToAuthor,
                   icon: const Icon(LucideIcons.pencilLine),
                   onPressed: () => suggestToAuthor(
                     context,
+                    origin: state.content.published!,
                     studysetId:
                         GoRouterState.of(context)
                             .pathParameters['studysetId'] ??

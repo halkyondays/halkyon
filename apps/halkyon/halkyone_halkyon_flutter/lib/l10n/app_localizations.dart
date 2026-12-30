@@ -11121,6 +11121,60 @@ abstract class AppLocalizations {
   /// **'Nothing yet.'**
   String get inboxEmpty;
 
+  /// No description provided for @feedbackSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending to the author…'**
+  String get feedbackSending;
+
+  /// No description provided for @feedbackNotVisible.
+  ///
+  /// In en, this message translates to:
+  /// **'The author is on another instance. To write to them, first switch on Visible in the fediverse under Settings, Privacy.'**
+  String get feedbackNotVisible;
+
+  /// No description provided for @feedbackNotTakenElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'The author can\'t be written to from here.'**
+  String get feedbackNotTakenElsewhere;
+
+  /// No description provided for @feedbackNotReached.
+  ///
+  /// In en, this message translates to:
+  /// **'The other instance doesn\'t answer right now. Try again later.'**
+  String get feedbackNotReached;
+
+  /// No description provided for @feedbackTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'This is too long to be sent to another instance.'**
+  String get feedbackTooLong;
+
+  /// No description provided for @feedbackTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t reply here any more.'**
+  String get feedbackTooMany;
+
+  /// No description provided for @feedbackTooOften.
+  ///
+  /// In en, this message translates to:
+  /// **'That was a lot in an hour. Try again later.'**
+  String get feedbackTooOften;
+
+  /// No description provided for @feedbackOnlyYours.
+  ///
+  /// In en, this message translates to:
+  /// **'This studyset is on another instance. You see here what you reported or suggested yourself.'**
+  String get feedbackOnlyYours;
+
+  /// No description provided for @suggestIntroElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'The author is on another instance. They see it as you have it now, beside theirs. Public: everyone learning it there reads it, with your name and address in the fediverse.'**
+  String get suggestIntroElsewhere;
+
   /// No description provided for @studysetFeedback.
   ///
   /// In en, this message translates to:

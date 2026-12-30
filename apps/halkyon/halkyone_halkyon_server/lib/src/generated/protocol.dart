@@ -131,11 +131,14 @@ import 'feed/feed_reply.dart' as _iclerblb;
 import 'feed/feed_source.dart' as _ik47063k;
 import 'feed/feed_thread.dart' as _impu7b3q;
 import 'feed/feed_thread_comment.dart' as _iu49itd2;
+import 'feedback/elsewhere_feedback.dart' as _iue07s1g;
 import 'feedback/feedback_block.dart' as _is663hjt;
 import 'feedback/feedback_decision.dart' as _idsmz0xa;
 import 'feedback/feedback_message.dart' as _iqqrr7at;
 import 'feedback/feedback_message_view.dart' as _inlv2ksv;
 import 'feedback/feedback_person.dart' as _i8yyqgue;
+import 'feedback/feedback_refusal.dart' as _i1y328z5;
+import 'feedback/feedback_refused_exception.dart' as _igk7k73t;
 import 'feedback/feedback_seen.dart' as _izm0nigq;
 import 'feedback/feedback_thread.dart' as _ihfcaz5v;
 import 'feedback/feedback_view.dart' as _in90wtl8;
@@ -243,11 +246,14 @@ export 'feed/feed_reply.dart';
 export 'feed/feed_source.dart';
 export 'feed/feed_thread.dart';
 export 'feed/feed_thread_comment.dart';
+export 'feedback/elsewhere_feedback.dart';
 export 'feedback/feedback_block.dart';
 export 'feedback/feedback_decision.dart';
 export 'feedback/feedback_message.dart';
 export 'feedback/feedback_message_view.dart';
 export 'feedback/feedback_person.dart';
+export 'feedback/feedback_refusal.dart';
+export 'feedback/feedback_refused_exception.dart';
 export 'feedback/feedback_seen.dart';
 export 'feedback/feedback_thread.dart';
 export 'feedback/feedback_view.dart';
@@ -370,11 +376,14 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ik47063k.FeedSource>,
           _is.getType<_impu7b3q.FeedThread>,
           _is.getType<_iu49itd2.FeedThreadComment>,
+          _is.getType<_iue07s1g.ElsewhereFeedback>,
           _is.getType<_is663hjt.FeedbackBlock>,
           _is.getType<_idsmz0xa.FeedbackDecision>,
           _is.getType<_iqqrr7at.FeedbackMessage>,
           _is.getType<_inlv2ksv.FeedbackMessageView>,
           _is.getType<_i8yyqgue.FeedbackPerson>,
+          _is.getType<_i1y328z5.FeedbackRefusal>,
+          _is.getType<_igk7k73t.FeedbackRefusedException>,
           _is.getType<_izm0nigq.FeedbackSeen>,
           _is.getType<_ihfcaz5v.FeedbackThread>,
           _is.getType<_in90wtl8.FeedbackView>,
@@ -482,11 +491,14 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ik47063k.FeedSource?>,
           _is.getType<_impu7b3q.FeedThread?>,
           _is.getType<_iu49itd2.FeedThreadComment?>,
+          _is.getType<_iue07s1g.ElsewhereFeedback?>,
           _is.getType<_is663hjt.FeedbackBlock?>,
           _is.getType<_idsmz0xa.FeedbackDecision?>,
           _is.getType<_iqqrr7at.FeedbackMessage?>,
           _is.getType<_inlv2ksv.FeedbackMessageView?>,
           _is.getType<_i8yyqgue.FeedbackPerson?>,
+          _is.getType<_i1y328z5.FeedbackRefusal?>,
+          _is.getType<_igk7k73t.FeedbackRefusedException?>,
           _is.getType<_izm0nigq.FeedbackSeen?>,
           _is.getType<_ihfcaz5v.FeedbackThread?>,
           _is.getType<_in90wtl8.FeedbackView?>,
@@ -644,11 +656,14 @@ class Protocol extends _is.DatabaseSerializationManager
           'FeedSource',
           'FeedThread',
           'FeedThreadComment',
+          'ElsewhereFeedback',
           'FeedbackBlock',
           'FeedbackDecision',
           'FeedbackMessage',
           'FeedbackMessageView',
           'FeedbackPerson',
+          'FeedbackRefusal',
+          'FeedbackRefusedException',
           'FeedbackSeen',
           'FeedbackThread',
           'FeedbackView',
@@ -2529,6 +2544,207 @@ class Protocol extends _is.DatabaseSerializationManager
           ],
           type: 'btree',
           isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'elsewhere_feedback',
+      dartName: 'ElsewhereFeedback',
+      schema: 'public',
+      module: 'halkyone_halkyon',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue?',
+          columnDefault: 'random_v7',
+        ),
+        _isp.ColumnDefinition(
+          name: 'authUserId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue',
+        ),
+        _isp.ColumnDefinition(
+          name: 'isMine',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+        ),
+        _isp.ColumnDefinition(
+          name: 'uri',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'publicId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue',
+        ),
+        _isp.ColumnDefinition(
+          name: 'address',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'title',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'remote',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'host',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'name',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'displayName',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'kind',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'payload',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+        _isp.ColumnDefinition(
+          name: 'replies',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'status',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'hidden',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+        ),
+        _isp.ColumnDefinition(
+          name: 'decidedAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'said',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'heard',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'activeAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+        _isp.ColumnDefinition(
+          name: 'newsAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'elsewhere_feedback_uri_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'uri',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'elsewhere_feedback_person_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'authUserId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'elsewhere_feedback_publication_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'publicId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'elsewhere_feedback_host_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'host',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'createdAt',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
           isPrimary: false,
         ),
       ],
@@ -6713,6 +6929,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _iu49itd2.FeedThreadComment) {
       return _iu49itd2.FeedThreadComment.fromJson(data) as T;
     }
+    if (t == _iue07s1g.ElsewhereFeedback) {
+      return _iue07s1g.ElsewhereFeedback.fromJson(data) as T;
+    }
     if (t == _is663hjt.FeedbackBlock) {
       return _is663hjt.FeedbackBlock.fromJson(data) as T;
     }
@@ -6727,6 +6946,12 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _i8yyqgue.FeedbackPerson) {
       return _i8yyqgue.FeedbackPerson.fromJson(data) as T;
+    }
+    if (t == _i1y328z5.FeedbackRefusal) {
+      return _i1y328z5.FeedbackRefusal.fromJson(data) as T;
+    }
+    if (t == _igk7k73t.FeedbackRefusedException) {
+      return _igk7k73t.FeedbackRefusedException.fromJson(data) as T;
     }
     if (t == _izm0nigq.FeedbackSeen) {
       return _izm0nigq.FeedbackSeen.fromJson(data) as T;
@@ -7110,6 +7335,10 @@ class Protocol extends _is.DatabaseSerializationManager
       return (data != null ? _iu49itd2.FeedThreadComment.fromJson(data) : null)
           as T;
     }
+    if (t == _is.getType<_iue07s1g.ElsewhereFeedback?>()) {
+      return (data != null ? _iue07s1g.ElsewhereFeedback.fromJson(data) : null)
+          as T;
+    }
     if (t == _is.getType<_is663hjt.FeedbackBlock?>()) {
       return (data != null ? _is663hjt.FeedbackBlock.fromJson(data) : null)
           as T;
@@ -7130,6 +7359,16 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_i8yyqgue.FeedbackPerson?>()) {
       return (data != null ? _i8yyqgue.FeedbackPerson.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_i1y328z5.FeedbackRefusal?>()) {
+      return (data != null ? _i1y328z5.FeedbackRefusal.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_igk7k73t.FeedbackRefusedException?>()) {
+      return (data != null
+              ? _igk7k73t.FeedbackRefusedException.fromJson(data)
+              : null)
           as T;
     }
     if (t == _is.getType<_izm0nigq.FeedbackSeen?>()) {
@@ -7582,11 +7821,14 @@ class Protocol extends _is.DatabaseSerializationManager
       _ik47063k.FeedSource => 'FeedSource',
       _impu7b3q.FeedThread => 'FeedThread',
       _iu49itd2.FeedThreadComment => 'FeedThreadComment',
+      _iue07s1g.ElsewhereFeedback => 'ElsewhereFeedback',
       _is663hjt.FeedbackBlock => 'FeedbackBlock',
       _idsmz0xa.FeedbackDecision => 'FeedbackDecision',
       _iqqrr7at.FeedbackMessage => 'FeedbackMessage',
       _inlv2ksv.FeedbackMessageView => 'FeedbackMessageView',
       _i8yyqgue.FeedbackPerson => 'FeedbackPerson',
+      _i1y328z5.FeedbackRefusal => 'FeedbackRefusal',
+      _igk7k73t.FeedbackRefusedException => 'FeedbackRefusedException',
       _izm0nigq.FeedbackSeen => 'FeedbackSeen',
       _ihfcaz5v.FeedbackThread => 'FeedbackThread',
       _in90wtl8.FeedbackView => 'FeedbackView',
@@ -7783,6 +8025,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'FeedThread';
       case _iu49itd2.FeedThreadComment():
         return 'FeedThreadComment';
+      case _iue07s1g.ElsewhereFeedback():
+        return 'ElsewhereFeedback';
       case _is663hjt.FeedbackBlock():
         return 'FeedbackBlock';
       case _idsmz0xa.FeedbackDecision():
@@ -7793,6 +8037,10 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'FeedbackMessageView';
       case _i8yyqgue.FeedbackPerson():
         return 'FeedbackPerson';
+      case _i1y328z5.FeedbackRefusal():
+        return 'FeedbackRefusal';
+      case _igk7k73t.FeedbackRefusedException():
+        return 'FeedbackRefusedException';
       case _izm0nigq.FeedbackSeen():
         return 'FeedbackSeen';
       case _ihfcaz5v.FeedbackThread():
@@ -8121,6 +8369,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName == 'FeedThreadComment') {
       return deserialize<_iu49itd2.FeedThreadComment>(data['data']);
     }
+    if (dataClassName == 'ElsewhereFeedback') {
+      return deserialize<_iue07s1g.ElsewhereFeedback>(data['data']);
+    }
     if (dataClassName == 'FeedbackBlock') {
       return deserialize<_is663hjt.FeedbackBlock>(data['data']);
     }
@@ -8135,6 +8386,12 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'FeedbackPerson') {
       return deserialize<_i8yyqgue.FeedbackPerson>(data['data']);
+    }
+    if (dataClassName == 'FeedbackRefusal') {
+      return deserialize<_i1y328z5.FeedbackRefusal>(data['data']);
+    }
+    if (dataClassName == 'FeedbackRefusedException') {
+      return deserialize<_igk7k73t.FeedbackRefusedException>(data['data']);
     }
     if (dataClassName == 'FeedbackSeen') {
       return deserialize<_izm0nigq.FeedbackSeen>(data['data']);
@@ -8391,6 +8648,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return _icf0dfjz.FeedMute.t;
       case _i2iglvh5.FeedPost:
         return _i2iglvh5.FeedPost.t;
+      case _iue07s1g.ElsewhereFeedback:
+        return _iue07s1g.ElsewhereFeedback.t;
       case _is663hjt.FeedbackBlock:
         return _is663hjt.FeedbackBlock.t;
       case _idsmz0xa.FeedbackDecision:

@@ -95,12 +95,13 @@ class _NoteEditorScreenState() extends State<NoteEditorScreen> {
                     ].where((part) => part.isNotEmpty).join('\n\n'),
                   ),
                 ),
-              if (reachesAuthor(state.content.published))
+              if (fromRelease(state.content.published))
                 IconButton(
                   tooltip: AppLocalizations.of(context).suggestToAuthor,
                   icon: const Icon(LucideIcons.pencilLine),
                   onPressed: () => suggestToAuthor(
                     context,
+                    origin: state.content.published!,
                     studysetId:
                         GoRouterState.of(context)
                             .pathParameters['studysetId'] ??
