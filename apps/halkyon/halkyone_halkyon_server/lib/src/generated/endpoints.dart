@@ -1489,6 +1489,67 @@ class Endpoints extends _is.EndpointDispatch {
                 source: params['source'],
               ),
         ),
+        'reply': _is.MethodConnector(
+          name: 'reply',
+          params: {
+            'post': _is.ParameterDescription(
+              name: 'post',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'text': _is.ParameterDescription(
+              name: 'text',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['feed'] as _idutgb02.FeedEndpoint).reply(
+                session,
+                params['post'],
+                params['text'],
+              ),
+        ),
+        'replies': _is.MethodConnector(
+          name: 'replies',
+          params: {
+            'after': _is.ParameterDescription(
+              name: 'after',
+              type: _is.getType<_is.UuidValue?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['feed'] as _idutgb02.FeedEndpoint).replies(
+                session,
+                after: params['after'],
+              ),
+        ),
+        'deleteReply': _is.MethodConnector(
+          name: 'deleteReply',
+          params: {
+            'reply': _is.ParameterDescription(
+              name: 'reply',
+              type: _is.getType<_is.UuidValue>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['feed'] as _idutgb02.FeedEndpoint).deleteReply(
+                    session,
+                    params['reply'],
+                  ),
+        ),
       },
     );
     connectors['feedback'] = _is.EndpointConnector(

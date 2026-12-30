@@ -62,6 +62,8 @@ import 'package:halkyone_halkyon_client/src/protocol/feed/feed_branch.dart'
     as _iqr9d1ck;
 import 'package:halkyone_halkyon_client/src/protocol/feed/feed_page.dart'
     as _ibi0c9m9;
+import 'package:halkyone_halkyon_client/src/protocol/feed/feed_reply.dart'
+    as _igr7d6ax;
 import 'package:halkyone_halkyon_client/src/protocol/feed/feed_source.dart'
     as _imxmztxo;
 import 'package:halkyone_halkyon_client/src/protocol/feedback/feedback_view.dart'
@@ -950,6 +952,41 @@ class EndpointFeed extends _isc.EndpointRef {
       'source': source,
     },
   );
+
+  /// Has the caller answer [post], the `FeedItem.id` of another server's
+  /// post, with [text], plain text of at most 600 characters. Everyone can
+  /// read it. Throws a [FeedRefusedException], or a
+  /// [DiscussionRefusedException] for an empty or too long [text].
+  _ida.Future<_igr7d6ax.FeedReply> reply(
+    int post,
+    String text,
+  ) => caller.callServerEndpoint<_igr7d6ax.FeedReply>(
+    'feed',
+    'reply',
+    {
+      'post': post,
+      'text': text,
+    },
+  );
+
+  /// What the caller answered to other servers' posts, the latest first, 50
+  /// after the one named [after]; kept until they delete it.
+  _ida.Future<List<_igr7d6ax.FeedReply>> replies({_isc.UuidValue? after}) =>
+      caller.callServerEndpoint<List<_igr7d6ax.FeedReply>>(
+        'feed',
+        'replies',
+        {'after': after},
+      );
+
+  /// Takes back [reply], one of the caller's: here, and on the servers it
+  /// was sent to as far as they heed it. Throws a [NotFoundException]
+  /// (`reply`) for any other.
+  _ida.Future<void> deleteReply(_isc.UuidValue reply) =>
+      caller.callServerEndpoint<void>(
+        'feed',
+        'deleteReply',
+        {'reply': reply},
+      );
 }
 
 /// The reports and suggestions on a published studyset (ADR 0005, rule 6),

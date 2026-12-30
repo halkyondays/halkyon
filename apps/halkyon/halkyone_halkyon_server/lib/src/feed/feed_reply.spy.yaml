@@ -1,0 +1,11 @@
+### What the caller answered to a post of another server.
+class: FeedReply
+fields:
+  id: UuidValue
+  ### What it says, as plain text.
+  text: String
+  ### Whom it answers (`@bob@mastodon.example`), and where their post is.
+  to: String
+  post: String
+  ### When it was written, in UTC.
+  writtenAt: DateTime

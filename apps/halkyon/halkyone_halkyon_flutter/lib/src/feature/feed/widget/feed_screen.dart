@@ -11,6 +11,8 @@ import 'package:halkyone_halkyon_flutter/src/feature/discussion/widget/discussio
 import 'package:halkyone_halkyon_flutter/src/feature/feed/bloc/feed_bloc.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/feed/model/feed.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/feed/widget/following_screen.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/feed/widget/reply_sheet.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/feed/widget/reply_tile.dart';
 import 'package:halkyone_ui/halkyone_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -153,9 +155,25 @@ class const _Item(final FeedItem item) extends StatelessWidget {
             const SizedBox(height: 8),
             HalkyonContentView(content: content),
           ],
+          for (final reply in item.replies)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 16, top: 8),
+              child: ReplyTile(
+                reply,
+                onDeleted: () => context.read<FeedBloc>().add(
+                  FeedEventReplyDeleted(item, reply),
+                ),
+              ),
+            ),
           Wrap(
             spacing: 8,
             children: [
+              if (item.kind == FeedItemKind.post)
+                TextButton.icon(
+                  onPressed: () => unawaited(_reply(context)),
+                  icon: const Icon(LucideIcons.reply, size: 18),
+                  label: Text(l10n.feedReply),
+                ),
               if (item.link case final link?)
                 TextButton.icon(
                   onPressed: () => unawaited(_open(link)),
@@ -188,6 +206,14 @@ class const _Item(final FeedItem item) extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _reply(BuildContext context) async {
+    final bloc = context.read<FeedBloc>();
+    final reply = await showReplySheet(context, item);
+    if (reply != null) {
+      bloc.add(FeedEventReplied(item, reply));
+    }
   }
 
   static Future<void> _open(Uri url) =>

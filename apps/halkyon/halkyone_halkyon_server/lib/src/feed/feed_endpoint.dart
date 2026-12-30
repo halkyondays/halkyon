@@ -2,6 +2,7 @@ import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
 import 'package:halkyone_halkyon_server/src/feed/feed_read.dart';
 import 'package:halkyone_halkyon_server/src/feed/following.dart';
+import 'package:halkyone_halkyon_server/src/feed/replies.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
@@ -94,4 +95,26 @@ class FeedEndpoint extends Endpoint {
           source: source,
         )
       : FeedPage(items: const []);
+
+  /// Has the caller answer [post], the `FeedItem.id` of another server's
+  /// post, with [text], plain text of at most 600 characters. Everyone can
+  /// read it. Throws a [FeedRefusedException], or a
+  /// [DiscussionRefusedException] for an empty or too long [text].
+  Future<FeedReply> reply(Session session, int post, String text) async =>
+      await replyFor(session, session.authenticated!.authUserId, post, text);
+
+  /// What the caller answered to other servers' posts, the latest first, 50
+  /// after the one named [after]; kept until they delete it.
+  Future<List<FeedReply>> replies(Session session, {UuidValue? after}) async =>
+      await allRepliesOf(
+        session,
+        session.authenticated!.authUserId,
+        after: after,
+      );
+
+  /// Takes back [reply], one of the caller's: here, and on the servers it
+  /// was sent to as far as they heed it. Throws a [NotFoundException]
+  /// (`reply`) for any other.
+  Future<void> deleteReply(Session session, UuidValue reply) async =>
+      await deleteReplyFor(session, session.authenticated!.authUserId, reply);
 }

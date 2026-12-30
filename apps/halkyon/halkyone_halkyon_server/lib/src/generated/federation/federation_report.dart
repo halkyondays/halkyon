@@ -86,7 +86,8 @@ abstract class FederationReport
   List<_is.UuidValue> studysets;
 
   /// Which posts, about releases as `releases/<publication>/<version>`, in
-  /// discussions as `discussions/<post>`.
+  /// discussions as `discussions/<post>`, and replies to other
+  /// servers' posts as `replies/<reply>`.
   List<String> releases;
 
   @override
@@ -287,7 +288,8 @@ class FederationReportTable extends _is.Table<int?> {
   late final _is.ColumnSerializable<List<_is.UuidValue>> studysets;
 
   /// Which posts, about releases as `releases/<publication>/<version>`, in
-  /// discussions as `discussions/<post>`.
+  /// discussions as `discussions/<post>`, and replies to other
+  /// servers' posts as `replies/<reply>`.
   late final _is.ColumnSerializable<List<String>> releases;
 
   @override

@@ -31,6 +31,17 @@ abstract interface class FeedGateway() {
 
   /// What they are shown, the latest first, after a page's `next`.
   Future<FeedPage> posts({String? after});
+
+  /// Has the person answer [post], another server's, for everyone to read.
+  /// Throws a [FeedRefusedException].
+  Future<FeedReply> reply(int post, String text);
+
+  /// Everything they answered, the latest first, after the one named
+  /// [after]; none for no more.
+  Future<List<FeedReply>> replies({String? after});
+
+  /// Takes back [reply], one of theirs.
+  Future<void> deleteReply(String reply);
 }
 
 /// [FeedGateway] on the instance's `feed` endpoint.
@@ -47,9 +58,12 @@ class ServerpodFeedGateway(final protocol.Client _client)
 
   Future<FeedSource> _following(
     Future<protocol.FeedSource> Function() follow,
-  ) async {
+  ) async => _source(await _asking(follow));
+
+  /// What [ask] gives, or why it is refused.
+  Future<T> _asking<T>(Future<T> Function() ask) async {
     try {
-      return _source(await follow());
+      return await ask();
     } on protocol.FeedRefusedException catch (error, st) {
       Error.throwWithStackTrace(
         FeedRefusedException(switch (error.reason) {
@@ -101,6 +115,30 @@ class ServerpodFeedGateway(final protocol.Client _client)
     );
   }
 
+  @override
+  Future<FeedReply> reply(int post, String text) async =>
+      _reply(await _asking(() => _client.feed.reply(post, text)));
+
+  @override
+  Future<List<FeedReply>> replies({String? after}) async => [
+    for (final reply in await _client.feed.replies(
+      after: after == null ? null : protocol.UuidValue.fromString(after),
+    ))
+      _reply(reply),
+  ];
+
+  @override
+  Future<void> deleteReply(String reply) =>
+      _client.feed.deleteReply(protocol.UuidValue.fromString(reply));
+
+  static FeedReply _reply(protocol.FeedReply reply) => FeedReply(
+    id: reply.id.uuid,
+    text: reply.text,
+    writtenAt: reply.writtenAt,
+    to: reply.to,
+    post: _web(reply.post),
+  );
+
   static FeedSource _source(protocol.FeedSource source) => FeedSource(
     id: source.source,
     kind:
@@ -137,6 +175,7 @@ class ServerpodFeedGateway(final protocol.Client _client)
             publicId: item.publicId?.uuid,
             questionId: item.questionId?.uuid,
             version: item.version,
+            replies: [for (final reply in item.replies) _reply(reply)],
           );
   }
 

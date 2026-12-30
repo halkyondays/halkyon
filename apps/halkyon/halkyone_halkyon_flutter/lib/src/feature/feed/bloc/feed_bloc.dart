@@ -50,7 +50,44 @@ class FeedBloc(final FeedRepository _feed) extends Bloc<FeedEvent, FeedState> {
         }
       }
     });
+    on<FeedEventReplied>(
+      (event, emit) => emit(
+        state.copyWith(
+          items: _with(event.item, (replies) => [...replies, event.reply]),
+        ),
+      ),
+    );
+    on<FeedEventReplyDeleted>((event, emit) async {
+      // One failure after another shows again.
+      emit(state.copyWith());
+      try {
+        await _feed.deleteReply(event.reply);
+        emit(
+          state.copyWith(
+            items: _with(
+              event.item,
+              (replies) => [
+                for (final reply in replies)
+                  if (reply.id != event.reply.id) reply,
+              ],
+            ),
+          ),
+        );
+      } on Object catch (error, st) {
+        addError(error, st);
+        emit(state.copyWith(hasFailed: true));
+      }
+    });
   }
+
+  /// The items with [change] made to the replies of [item].
+  List<FeedItem> _with(
+    FeedItem item,
+    List<FeedReply> Function(List<FeedReply> replies) change,
+  ) => [
+    for (final each in state.items)
+      if (each.id == item.id) each.withReplies(change(each.replies)) else each,
+  ];
 
   /// Counts the readings from the start, so that a page after one of before
   /// is dropped.
@@ -65,6 +102,16 @@ final class const FeedEventStarted() extends FeedEvent;
 
 /// Its end comes into view, or more is asked for.
 final class const FeedEventMoreWanted() extends FeedEvent;
+
+/// The person answered [item] with [reply].
+final class const FeedEventReplied(final FeedItem item, final FeedReply reply)
+    extends FeedEvent;
+
+/// [reply], theirs to [item], is to be taken back.
+final class const FeedEventReplyDeleted(
+  final FeedItem item,
+  final FeedReply reply,
+) extends FeedEvent;
 
 /// What the feed's screen shows.
 final class const FeedState({
@@ -81,15 +128,18 @@ final class const FeedState({
   /// Whether reading again, or on, didn't reach the instance.
   final bool hasFailed = false,
 }) with Equatable {
-  FeedState copyWith({bool isLoadingMore = false, bool hasFailed = false}) =>
-      FeedState(
-        isLoading: isLoading,
-        isUnreadable: isUnreadable,
-        items: items,
-        next: next,
-        isLoadingMore: isLoadingMore,
-        hasFailed: hasFailed,
-      );
+  FeedState copyWith({
+    List<FeedItem>? items,
+    bool isLoadingMore = false,
+    bool hasFailed = false,
+  }) => FeedState(
+    isLoading: isLoading,
+    isUnreadable: isUnreadable,
+    items: items ?? this.items,
+    next: next,
+    isLoadingMore: isLoadingMore,
+    hasFailed: hasFailed,
+  );
 
   @override
   List<Object?> get props => [

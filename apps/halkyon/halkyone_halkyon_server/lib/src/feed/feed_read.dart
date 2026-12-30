@@ -6,6 +6,7 @@ import 'package:halkyone_halkyon_server/src/discussion/discussion_rules.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_threads.dart';
 import 'package:halkyone_halkyon_server/src/federation/release_notes.dart';
 import 'package:halkyone_halkyon_server/src/federation/rich_html.dart';
+import 'package:halkyone_halkyon_server/src/feed/replies.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart' hide Note;
 import 'package:serverpod/serverpod.dart';
 
@@ -70,6 +71,10 @@ LIMIT ${feedPageSize + 1}
   final blockedServers = await HalkyoneFederation.of(
     session.serverpod,
   ).blockedDomains(session.federation());
+  final replies = await repliesOf(session, viewer, {
+    for (final post in posts.values)
+      if (post.remote != null) post.uri,
+  });
   final items = <FeedItem>[];
   for (final row in page) {
     final post = posts[row[0]];
@@ -95,6 +100,7 @@ LIMIT ${feedPageSize + 1}
         url: post.url,
         link: post.link,
         writtenAt: post.writtenAt,
+        replies: replies[post.uri] ?? const [],
       ),
       _ => null,
     };
@@ -108,6 +114,54 @@ LIMIT ${feedPageSize + 1}
         ? null
         : '${(page.last[1]! as DateTime).microsecondsSinceEpoch}'
               '-${page.last[0]}',
+  );
+}
+
+/// The post [id] of another server, where [viewer] is shown it by somebody
+/// they follow, and the community it came to them through; null for any
+/// other.
+Future<({FeedPost post, String? group})?> shownPost(
+  Session session,
+  UuidValue viewer,
+  int id,
+) async {
+  final through = await session.db.unsafeQuery(
+    '''
+SELECT f."source", f."kind"
+FROM "feed_follow" f
+JOIN "feed_entry" e ON e."source" = f."source"
+JOIN "feed_post" p ON p."id" = e."postId"
+WHERE f."authUserId" = @viewer AND p."id" = @id AND p."remote" IS NOT NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM "feed_mute" m
+    WHERE m."followId" = f."id"
+      AND strpos(p."topics", '|' || m."topic" || '|') > 0
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM "federation_block" b
+    WHERE b."authUserId" = @viewer AND b."remote" = p."remote"
+  )
+ORDER BY e."id"
+''',
+    parameters: QueryParameters.named({'viewer': viewer.uuid, 'id': id}),
+  );
+  // SELECT … FROM "feed_post" WHERE "id" = $1
+  final post = through.isEmpty ? null : await FeedPost.db.findById(session, id);
+  if (post == null ||
+      isWithin(
+        post.host!,
+        await HalkyoneFederation.of(
+          session.serverpod,
+        ).blockedDomains(session.federation()),
+      )) {
+    return null;
+  }
+  return (
+    post: post,
+    group: through
+        .where((row) => row[1] != 'person')
+        .map((row) => row[0]! as String)
+        .firstOrNull,
   );
 }
 
@@ -170,6 +224,7 @@ Future<FeedItem?> _question(
     studysetTitle: thread.studyset.path,
     questionId: it.id,
     writtenAt: it.createdAt,
+    replies: const [],
   );
 }
 
@@ -224,6 +279,7 @@ Future<FeedItem?> _release(
     studysetTitle: release.title,
     version: release.version,
     writtenAt: release.releasedAt,
+    replies: const [],
   );
 }
 

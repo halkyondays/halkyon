@@ -1996,6 +1996,182 @@ void main() {
           );
         });
 
+        /// What Mastodon heard of the replies of people here.
+        List<Map<String, Object?>> heardOfReplies(String type) => [
+          for (final activity in heard)
+            if (activity.type == type &&
+                '${activity.objectId}'.contains('/replies/'))
+              activity.object?.json ?? const {},
+        ];
+
+        test('a post is answered for everyone, and the answer taken '
+            'back', () async {
+          await follow('@bob@mastodon.example');
+          final uri = await post(noteOf('<p>Hello</p>'));
+          final id = (await feed()).single.id;
+          final reply = await endpoints.feed.reply(
+            signedIn(bella),
+            id,
+            ' Is <b>that</b> so? ',
+          );
+          await settle();
+          final sent = heardOfReplies('Create').single;
+          expect(sent['inReplyTo'], '$uri');
+          expect(sent['content'], contains('&lt;b&gt;'));
+          expect(
+            sent['tag'],
+            contains(containsPair('href', '${actorAt('bob')}')),
+          );
+          expect((await feed()).single.replies.single.text, reply.text);
+          expect(reply.text, 'Is <b>that</b> so?');
+
+          Future<int> status() async => (await network.send(
+            HttpMessage(
+              method: 'GET',
+              uri: halkyon.addresses.object('replies/${reply.id.uuid}'),
+              headers: const {'accept': activityJson},
+            ),
+          )).status;
+          expect(await status(), 200);
+          await endpoints.federation.choose(signedIn(bella), false);
+          expect(await status(), isNot(200), reason: 'Bella is not visible.');
+          await endpoints.federation.choose(signedIn(bella), true);
+
+          await expectLater(
+            endpoints.feed.deleteReply(signedIn(ada), reply.id),
+            throwsA(isA<NotFoundException>()),
+            reason: 'Not theirs to delete.',
+          );
+          // Listed for who wrote it, also once the post is shown no more.
+          final second = await endpoints.feed.reply(signedIn(bella), id, 'Ah');
+          await endpoints.feed.unfollow(
+            signedIn(bella),
+            '${actorAt('bob')}',
+          );
+          final listed = await endpoints.feed.replies(signedIn(bella));
+          expect(listed.map((each) => each.text), ['Ah', reply.text]);
+          expect(listed.first.to, '@bob@mastodon.example');
+          expect(listed.first.post, '$uri');
+          expect(
+            (await endpoints.feed.replies(
+              signedIn(bella),
+              after: second.id,
+            )).single.id,
+            reply.id,
+          );
+          expect(await endpoints.feed.replies(signedIn(ada)), isEmpty);
+          await endpoints.feed.deleteReply(signedIn(bella), reply.id);
+          await settle();
+          expect(heardOfReplies('Delete'), hasLength(1));
+          expect(await status(), isNot(200));
+          expect(
+            (await endpoints.feed.replies(signedIn(bella))).single.id,
+            second.id,
+          );
+        });
+
+        test('an answer in a community goes there too', () async {
+          await follow('@club@mastodon.example');
+          final note = noteOf('<p>Truly</p>', title: 'A title');
+          mastodonians.posts[note.id] = mastodon.posts.documentOf(
+            note,
+            sender: 'cem',
+            audience: const Audience.public(),
+          );
+          await mastodon.posts.boost(
+            '',
+            sender: 'club',
+            object: mastodon.addresses.object(note.id),
+            author: actorAt('cem'),
+          );
+          await settleAll();
+          await endpoints.feed.reply(
+            signedIn(bella),
+            (await feed()).single.id,
+            'Yes',
+          );
+          await settle();
+          final sent = heardOfReplies('Create').first;
+          expect(sent['audience'], '${actorAt('club')}');
+          expect(
+            [...sent['to']! as List, ...sent['cc']! as List],
+            containsAll(['${actorAt('club')}', '${actorAt('cem')}']),
+          );
+        });
+
+        test('nobody answers what they are not shown, unseen, nothing, or '
+            'without end', () async {
+          final source = await follow('@bob@mastodon.example');
+          await post(noteOf('<p>Hello</p>'));
+          final id = (await feed()).single.id;
+          Future<FeedReply> reply(UuidValue who, [String text = 'Hi']) =>
+              endpoints.feed.reply(signedIn(who), id, text);
+
+          await expectLater(reply(ada), refused(FeedRefusal.notVisible));
+          await choose(isOn: true);
+          await expectLater(reply(ada), refused(FeedRefusal.notFound));
+          for (final text in ['  ', 'x' * 601]) {
+            await expectLater(
+              reply(bella, text),
+              throwsA(isA<DiscussionRefusedException>()),
+            );
+          }
+          // A question here is answered in its discussion.
+          final root = await publish((await japanese()).root);
+          await endpoints.feed.followStudyset(signedIn(bella), root.publicId);
+          for (var i = 0; i < 30; i++) {
+            await reply(bella, '$i');
+          }
+          await expectLater(reply(bella), refused(FeedRefusal.tooOften));
+          await endpoints.federationOperator.blockServer(
+            operator(),
+            'mastodon.example',
+          );
+          await expectLater(reply(bella), refused(FeedRefusal.notFound));
+          await endpoints.federationOperator.unblockServer(
+            operator(),
+            'mastodon.example',
+          );
+          await endpoints.feed.unfollow(signedIn(bella), source.source);
+          await expectLater(reply(bella), refused(FeedRefusal.notFound));
+        });
+
+        test('answers can be reported, and go with who wrote them', () async {
+          await follow('@bob@mastodon.example');
+          await post(noteOf('<p>Hello</p>'));
+          final reply = await endpoints.feed.reply(
+            signedIn(bella),
+            (await feed()).single.id,
+            'Nonsense',
+          );
+          await settle();
+          expect(
+            await report([
+              halkyon.addresses.object('replies/${reply.id.uuid}'),
+            ]),
+            202,
+          );
+          final waits = (await waiting()).single;
+          expect(waits.account, bella);
+          expect(waits.about.single.title, 'Nonsense');
+
+          heard.clear();
+          await endpoints.feed.unfollow(
+            signedIn(bella),
+            (await endpoints.feed.sources(signedIn(bella))).single.source,
+          );
+          await settle();
+          await deletePerson(session, bella);
+          people.remove(bella);
+          await settle();
+          expect(await FediverseReply.db.count(session), 0);
+          expect(
+            heard.map((activity) => activity.type),
+            contains('Delete'),
+            reason: 'Bob, whom they answered, is told that they are gone.',
+          );
+        });
+
         test('it all goes with the person who follows, and with who is '
             'followed', () async {
           await follow('@bob@mastodon.example');
@@ -2071,6 +2247,12 @@ void main() {
               denied,
             );
             await expectLater(endpoints.feed.unfollow(caller, 'x'), denied);
+            await expectLater(endpoints.feed.reply(caller, 1, 'x'), denied);
+            await expectLater(endpoints.feed.replies(caller), denied);
+            await expectLater(
+              endpoints.feed.deleteReply(caller, hidden.publicId),
+              denied,
+            );
             await expectLater(endpoints.feed.branches(caller, 'x'), denied);
             await expectLater(
               endpoints.feed.showBranch(caller, 'x', 'y', shown: true),

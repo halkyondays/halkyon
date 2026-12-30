@@ -145,6 +145,69 @@ void main() {
     ]);
   });
 
+  testWidgets('a post is answered, and the answer taken back', (tester) async {
+    feed.items = [item(1, title: 'A post')];
+    await show(tester, RoutePaths.feed);
+    await tester.tap(find.text('Reply'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Everyone can read'), findsOneWidget);
+
+    feed.isDown = true;
+    await tester.enterText(find.byType(TextField), 'I agree');
+    await tester.pump();
+    await tester.tap(find.text('Post'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text("Couldn't reach your instance. Try again."),
+      findsOneWidget,
+    );
+    expect(find.text('I agree'), findsOneWidget, reason: 'Nothing is lost.');
+
+    feed.isDown = false;
+    await tester.tap(find.text('Post'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('I agree'), findsOneWidget);
+    expect(feed.answered.single.$1, 1);
+
+    await tester.tap(find.byTooltip('Delete reply'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete reply'));
+    await tester.pumpAndSettle();
+    expect(find.text('I agree'), findsNothing);
+    expect(feed.answered, isEmpty);
+  });
+
+  testWidgets('answers are listed also when their post is not shown, and '
+      'taken back there', (tester) async {
+    await feed.reply(7, 'Long ago');
+    await show(tester, RoutePaths.feed);
+    await tester.tap(find.byTooltip('Whom you follow'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Your replies'));
+    await tester.pumpAndSettle();
+    expect(find.text('To @bob@mastodon.example'), findsOneWidget);
+    expect(find.text('Long ago'), findsOneWidget);
+
+    Future<void> delete() async {
+      await tester.tap(find.byTooltip('Delete reply'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete reply'));
+      await tester.pumpAndSettle();
+    }
+
+    feed.isDown = true;
+    await delete();
+    expect(find.text('Long ago'), findsOneWidget);
+    feed.isDown = false;
+    await delete();
+    expect(find.text('Long ago'), findsNothing);
+    expect(
+      find.text('You have not replied to any posts yet.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a question opens its discussion', (tester) async {
     final question = discussions.addQuestion('Why は?');
     feed.items = [
@@ -160,6 +223,7 @@ void main() {
     ];
     await show(tester, RoutePaths.feed);
     expect(find.textContaining('Japanese › Grammar'), findsOneWidget);
+    expect(find.text('Reply'), findsNothing);
     await tester.tap(find.text('Open discussion'));
     await tester.pumpAndSettle();
     expect(discussions.seen, [question.question.id]);

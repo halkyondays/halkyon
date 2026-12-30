@@ -89,7 +89,28 @@ final class const FeedItem({
 
   /// Which release it is.
   final int? version,
+
+  /// What the person answered to another server's post, the oldest first.
+  final List<FeedReply> replies = const [],
 }) with Equatable {
+  /// It with [replies].
+  FeedItem withReplies(List<FeedReply> replies) => FeedItem(
+    id: id,
+    kind: kind,
+    writtenAt: writtenAt,
+    by: by,
+    through: through,
+    title: title,
+    content: content,
+    url: url,
+    link: link,
+    studysetTitle: studysetTitle,
+    publicId: publicId,
+    questionId: questionId,
+    version: version,
+    replies: replies,
+  );
+
   @override
   List<Object?> get props => [
     id,
@@ -105,7 +126,22 @@ final class const FeedItem({
     publicId,
     questionId,
     version,
+    replies,
   ];
+}
+
+/// What the person answered to another server's post, for everyone to read.
+final class const FeedReply({
+  required final String id,
+  required final String text,
+  required final DateTime writtenAt,
+
+  /// Whom it answers (`@bob@mastodon.example`), and where their post is.
+  required final String to,
+  final Uri? post,
+}) with Equatable {
+  @override
+  List<Object?> get props => [id, text, writtenAt, to, post];
 }
 
 /// Some of what the person is shown, the latest first, and what names where

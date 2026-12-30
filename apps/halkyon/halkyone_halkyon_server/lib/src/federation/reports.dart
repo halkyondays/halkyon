@@ -7,6 +7,7 @@ import 'package:halkyone_halkyon_server/src/federation/public_studysets.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_threads.dart';
 import 'package:halkyone_halkyon_server/src/federation/release_notes.dart';
 import 'package:halkyone_halkyon_server/src/federation/rich_html.dart';
+import 'package:halkyone_halkyon_server/src/feed/replies.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 
@@ -72,6 +73,18 @@ Future<void> takeReport(
       );
       if (post?.authUserId case final writer?) {
         (releases[writer] ??= []).add(discussionObjectId(id));
+      }
+      continue;
+    }
+    if (replyIn(object) case final id?) {
+      // SELECT … FROM "fediverse_reply" WHERE "id" = $1
+      final reply = await FediverseReply.db.findById(
+        session,
+        id,
+        transaction: transaction,
+      );
+      if (reply != null) {
+        (releases[reply.authUserId] ??= []).add(replyObjectId(id));
       }
       continue;
     }
@@ -156,9 +169,10 @@ Future<List<FederationReportView>> waitingReports(
             // SELECT … FROM "published_part" WHERE "actorId" = $1
             ?await _reported(session, (t) => t.actorId.equals(actor)),
           for (final release in report.releases)
-            ?switch (discussionPostIn(release)) {
-              final post? => await _reportedPost(session, post),
-              null => await _reportedRelease(session, release),
+            ?switch ((discussionPostIn(release), replyIn(release))) {
+              (final post?, _) => await _reportedPost(session, post),
+              (_, final reply?) => await _reportedReply(session, reply),
+              _ => await _reportedRelease(session, release),
             },
         ],
       ),
@@ -187,6 +201,14 @@ Future<ReportedStudyset?> _reportedPost(Session session, UuidValue id) async {
         ? '${questionPageUrl(HalkyoneFederation.of(session.serverpod).addresses.origin, thread.studyset.part.name, question.id!)}'
         : null,
   );
+}
+
+/// The whole of a reply to another server's post, as operators see it
+/// nowhere else.
+Future<ReportedStudyset?> _reportedReply(Session session, UuidValue id) async {
+  // SELECT … FROM "fediverse_reply" WHERE "id" = $1
+  final reply = await FediverseReply.db.findById(session, id);
+  return reply == null ? null : ReportedStudyset(title: reply.body);
 }
 
 Future<ReportedStudyset?> _reportedRelease(

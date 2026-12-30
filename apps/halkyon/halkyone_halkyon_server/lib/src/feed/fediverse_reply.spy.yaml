@@ -1,0 +1,26 @@
+### What somebody here answered to a post of another server that they were
+### shown (ADR 0050). It is public, and stays when the post is forgotten here,
+### so that it can be read and taken back. Server only.
+class: FediverseReply
+serverOnly: true
+table: fediverse_reply
+fields:
+  ### A UUID v7, so ids count nothing; its address is made of it.
+  id: UuidValue?, defaultPersist=random_v7
+  ### Who wrote it: the AuthUser's id.
+  authUserId: UuidValue
+  ### The address of the post it answers, and of who wrote that, with what
+  ### people know them by.
+  object: String
+  author: String
+  name: String
+  ### The community the post came through, which passes the reply on; null for
+  ### none.
+  group: String?
+  ### What it says, as plain text.
+  body: String
+  ### In UTC.
+  createdAt: DateTime
+indexes:
+  fediverse_reply_person_idx:
+    fields: authUserId, object

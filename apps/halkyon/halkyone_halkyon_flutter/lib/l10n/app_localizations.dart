@@ -10425,6 +10425,60 @@ abstract class AppLocalizations {
   /// **'Too many tries. Try again in an hour.'**
   String get feedTooOften;
 
+  /// No description provided for @feedReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get feedReply;
+
+  /// No description provided for @feedReplyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone can read your reply, under the post and on your profile there.'**
+  String get feedReplyHelp;
+
+  /// No description provided for @feedReplyDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete reply'**
+  String get feedReplyDelete;
+
+  /// No description provided for @feedReplyDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your reply?'**
+  String get feedReplyDeleteTitle;
+
+  /// No description provided for @feedReplyDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'It is deleted here, and the other servers are asked to delete it too. Copies there may stay.'**
+  String get feedReplyDeleteMessage;
+
+  /// No description provided for @feedReplyYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reply, {date}'**
+  String feedReplyYours(String date);
+
+  /// No description provided for @feedReplies.
+  ///
+  /// In en, this message translates to:
+  /// **'Your replies'**
+  String get feedReplies;
+
+  /// No description provided for @feedNoReplies.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not replied to any posts yet.'**
+  String get feedNoReplies;
+
+  /// No description provided for @feedReplyTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To {name}'**
+  String feedReplyTo(String name);
+
   /// No description provided for @feedRelease.
   ///
   /// In en, this message translates to:

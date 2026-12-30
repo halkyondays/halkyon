@@ -18,7 +18,8 @@ fields:
   ### Which of their studysets, by what other servers know them by.
   studysets: List<UuidValue>
   ### Which posts, about releases as `releases/<publication>/<version>`, in
-  ### discussions as `discussions/<post>`.
+  ### discussions as `discussions/<post>`, and replies to other
+  ### servers' posts as `replies/<reply>`.
   releases: List<String>
 indexes:
   federation_report_person_idx:

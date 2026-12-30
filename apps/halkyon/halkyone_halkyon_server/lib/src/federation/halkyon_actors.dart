@@ -7,6 +7,7 @@ import 'package:halkyone_halkyon_server/src/federation/followers.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_studysets.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_threads.dart';
 import 'package:halkyone_halkyon_server/src/federation/release_notes.dart';
+import 'package:halkyone_halkyon_server/src/feed/replies.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 
@@ -181,6 +182,9 @@ class HalkyonActors extends LocalActors<FederationContext> {
     }
     if (discussionPostIn(id) case final postId?) {
       return await _discussionPost(context, postId);
+    }
+    if (replyIn(id) case final replyId?) {
+      return await replyDocument(session, replyId, transaction: transaction);
     }
     return null;
   }

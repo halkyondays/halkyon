@@ -14,6 +14,7 @@ import 'package:halkyone_halkyon_client/src/protocol/protocol.dart'
     as _it1aqsy8;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
 
+import '../feed/feed_reply.dart' as _i4yrip7g;
 import '../feedback/feedback_person.dart' as _i4q3oto5;
 
 /// Something the caller is shown by whom and what they follow.
@@ -33,6 +34,7 @@ abstract class FeedItem
     this.questionId,
     this.version,
     required this.writtenAt,
+    required this.replies,
   });
 
   factory FeedItem({
@@ -49,6 +51,7 @@ abstract class FeedItem
     _isc.UuidValue? questionId,
     int? version,
     required DateTime writtenAt,
+    required List<_i4yrip7g.FeedReply> replies,
   }) = _FeedItemImpl;
 
   factory FeedItem.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -79,6 +82,9 @@ abstract class FeedItem
       version: jsonSerialization['version'] as int?,
       writtenAt: _isc.DateTimeJsonExtension.fromJson(
         jsonSerialization['writtenAt'],
+      ),
+      replies: _it1aqsy8.Protocol().deserialize<List<_i4yrip7g.FeedReply>>(
+        jsonSerialization['replies'],
       ),
     );
   }
@@ -119,6 +125,9 @@ abstract class FeedItem
   /// When it was written, in UTC.
   DateTime writtenAt;
 
+  /// What the caller answered to a post of another server, the oldest first.
+  List<_i4yrip7g.FeedReply> replies;
+
   /// Returns a shallow copy of this [FeedItem]
   /// with some or all fields replaced by the given arguments.
   @_isc.useResult
@@ -136,6 +145,7 @@ abstract class FeedItem
     _isc.UuidValue? questionId = const _isc.$UndefinedUuidValue(),
     int? version,
     DateTime? writtenAt,
+    List<_i4yrip7g.FeedReply>? replies,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -154,6 +164,7 @@ abstract class FeedItem
       if (questionId != null) 'questionId': questionId?.toJson(),
       if (version != null) 'version': version,
       'writtenAt': writtenAt.toJson(),
+      'replies': replies.toJson(valueToJson: (v) => v.toJson()),
     };
   }
 
@@ -174,6 +185,7 @@ abstract class FeedItem
       if (questionId != null) 'questionId': questionId?.toJson(),
       if (version != null) 'version': version,
       'writtenAt': writtenAt.toJson(),
+      'replies': replies.toJson(valueToJson: (v) => v.toJsonForProtocol()),
     };
   }
 
@@ -205,6 +217,7 @@ class _FeedItemImpl extends FeedItem {
     _isc.UuidValue? questionId,
     int? version,
     required DateTime writtenAt,
+    required List<_i4yrip7g.FeedReply> replies,
   }) : super._(
          id: id,
          kind: kind,
@@ -219,6 +232,7 @@ class _FeedItemImpl extends FeedItem {
          questionId: questionId,
          version: version,
          writtenAt: writtenAt,
+         replies: replies,
        );
 
   /// Returns a shallow copy of this [FeedItem]
@@ -239,6 +253,7 @@ class _FeedItemImpl extends FeedItem {
     _isc.UuidValue? questionId = const _isc.$UndefinedUuidValue(),
     Object? version = _Undefined,
     DateTime? writtenAt,
+    List<_i4yrip7g.FeedReply>? replies,
   }) {
     return FeedItem(
       id: id ?? this.id,
@@ -258,6 +273,7 @@ class _FeedItemImpl extends FeedItem {
           : questionId,
       version: version is int? ? version : this.version,
       writtenAt: writtenAt ?? this.writtenAt,
+      replies: replies ?? this.replies.map((e0) => e0.copyWith()).toList(),
     );
   }
 }

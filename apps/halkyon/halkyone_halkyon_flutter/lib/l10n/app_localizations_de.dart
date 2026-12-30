@@ -6714,6 +6714,39 @@ class AppLocalizationsDe extends AppLocalizations {
       'Zu viele Versuche. Versuch es in einer Stunde noch einmal.';
 
   @override
+  String get feedReply => 'Antworten';
+
+  @override
+  String get feedReplyHelp =>
+      'Alle können deine Antwort lesen, unter dem Beitrag und dort auf deinem Profil.';
+
+  @override
+  String get feedReplyDelete => 'Antwort löschen';
+
+  @override
+  String get feedReplyDeleteTitle => 'Deine Antwort löschen?';
+
+  @override
+  String get feedReplyDeleteMessage =>
+      'Sie wird hier gelöscht, und die anderen Server werden gebeten, sie auch zu löschen. Kopien können dort bleiben.';
+
+  @override
+  String feedReplyYours(String date) {
+    return 'Deine Antwort, $date';
+  }
+
+  @override
+  String get feedReplies => 'Deine Antworten';
+
+  @override
+  String get feedNoReplies => 'Du hast noch auf keinen Beitrag geantwortet.';
+
+  @override
+  String feedReplyTo(String name) {
+    return 'An $name';
+  }
+
+  @override
   String feedRelease(int version) {
     return 'Version $version veröffentlicht';
   }

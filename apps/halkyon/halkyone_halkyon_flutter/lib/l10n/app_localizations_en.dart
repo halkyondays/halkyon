@@ -6653,6 +6653,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feedTooOften => 'Too many tries. Try again in an hour.';
 
   @override
+  String get feedReply => 'Reply';
+
+  @override
+  String get feedReplyHelp =>
+      'Everyone can read your reply, under the post and on your profile there.';
+
+  @override
+  String get feedReplyDelete => 'Delete reply';
+
+  @override
+  String get feedReplyDeleteTitle => 'Delete your reply?';
+
+  @override
+  String get feedReplyDeleteMessage =>
+      'It is deleted here, and the other servers are asked to delete it too. Copies there may stay.';
+
+  @override
+  String feedReplyYours(String date) {
+    return 'Your reply, $date';
+  }
+
+  @override
+  String get feedReplies => 'Your replies';
+
+  @override
+  String get feedNoReplies => 'You have not replied to any posts yet.';
+
+  @override
+  String feedReplyTo(String name) {
+    return 'To $name';
+  }
+
+  @override
   String feedRelease(int version) {
     return 'Version $version released';
   }

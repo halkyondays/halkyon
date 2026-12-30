@@ -66,6 +66,9 @@ feed:
   - branches:
   - showBranch:
   - posts:
+  - reply:
+  - replies:
+  - deleteReply:
 feedback:
   - threadsOf:
   - threadsInSpace:

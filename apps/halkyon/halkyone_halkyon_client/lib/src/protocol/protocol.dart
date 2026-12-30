@@ -40,6 +40,8 @@ import 'package:halkyone_halkyon_client/src/protocol/federation/fediverse_follow
     as _ilij59lj;
 import 'package:halkyone_halkyon_client/src/protocol/feed/feed_branch.dart'
     as _iqr9d1ck;
+import 'package:halkyone_halkyon_client/src/protocol/feed/feed_reply.dart'
+    as _igr7d6ax;
 import 'package:halkyone_halkyon_client/src/protocol/feed/feed_source.dart'
     as _imxmztxo;
 import 'package:halkyone_halkyon_client/src/protocol/feedback/feedback_view.dart'
@@ -102,6 +104,7 @@ import 'feed/feed_item.dart' as _idk6ma2y;
 import 'feed/feed_page.dart' as _ih6xs6bz;
 import 'feed/feed_refusal.dart' as _ibpjdmsf;
 import 'feed/feed_refused_exception.dart' as _ilh99rxk;
+import 'feed/feed_reply.dart' as _iclerblb;
 import 'feed/feed_source.dart' as _ik47063k;
 import 'feedback/feedback_decision.dart' as _idsmz0xa;
 import 'feedback/feedback_message.dart' as _iqqrr7at;
@@ -183,6 +186,7 @@ export 'feed/feed_item.dart';
 export 'feed/feed_page.dart';
 export 'feed/feed_refusal.dart';
 export 'feed/feed_refused_exception.dart';
+export 'feed/feed_reply.dart';
 export 'feed/feed_source.dart';
 export 'feedback/feedback_decision.dart';
 export 'feedback/feedback_message.dart';
@@ -280,6 +284,7 @@ class Protocol extends _isd.DatabaseSerializationManager
           _isc.getType<_ih6xs6bz.FeedPage>,
           _isc.getType<_ibpjdmsf.FeedRefusal>,
           _isc.getType<_ilh99rxk.FeedRefusedException>,
+          _isc.getType<_iclerblb.FeedReply>,
           _isc.getType<_ik47063k.FeedSource>,
           _isc.getType<_idsmz0xa.FeedbackDecision>,
           _isc.getType<_iqqrr7at.FeedbackMessage>,
@@ -361,6 +366,7 @@ class Protocol extends _isd.DatabaseSerializationManager
           _isc.getType<_ih6xs6bz.FeedPage?>,
           _isc.getType<_ibpjdmsf.FeedRefusal?>,
           _isc.getType<_ilh99rxk.FeedRefusedException?>,
+          _isc.getType<_iclerblb.FeedReply?>,
           _isc.getType<_ik47063k.FeedSource?>,
           _isc.getType<_idsmz0xa.FeedbackDecision?>,
           _isc.getType<_iqqrr7at.FeedbackMessage?>,
@@ -401,6 +407,7 @@ class Protocol extends _isd.DatabaseSerializationManager
           _isc.getType<List<_ifltqotq.DiscussionPostView>>,
           _isc.getType<List<_iaswq7ap.ReleaseItem>>,
           _isc.getType<List<_iqzt3358.ReportedStudyset>>,
+          _isc.getType<List<_iclerblb.FeedReply>>,
           _isc.getType<List<_idk6ma2y.FeedItem>>,
           _isc.getType<List<_inlv2ksv.FeedbackMessageView>>,
           _isc.getType<List<_ic4rezvx.GrammarMatch>>,
@@ -425,6 +432,7 @@ class Protocol extends _isd.DatabaseSerializationManager
           _isc.getType<List<_iumk9owd.FederationReportView>>,
           _isc.getType<List<_imxmztxo.FeedSource>>,
           _isc.getType<List<_iqr9d1ck.FeedBranch>>,
+          _isc.getType<List<_igr7d6ax.FeedReply>>,
           _isc.getType<List<_iu9rhxob.FeedbackView>>,
           _isc.getType<Map<String, String>?>,
           _isc.getType<List<_isc.UuidValue>?>,
@@ -485,6 +493,7 @@ class Protocol extends _isd.DatabaseSerializationManager
           'FeedPage',
           'FeedRefusal',
           'FeedRefusedException',
+          'FeedReply',
           'FeedSource',
           'FeedbackDecision',
           'FeedbackMessage',
@@ -3677,6 +3686,9 @@ class Protocol extends _isd.DatabaseSerializationManager
     if (t == _ilh99rxk.FeedRefusedException) {
       return _ilh99rxk.FeedRefusedException.fromJson(data) as T;
     }
+    if (t == _iclerblb.FeedReply) {
+      return _iclerblb.FeedReply.fromJson(data) as T;
+    }
     if (t == _ik47063k.FeedSource) {
       return _ik47063k.FeedSource.fromJson(data) as T;
     }
@@ -3964,6 +3976,9 @@ class Protocol extends _isd.DatabaseSerializationManager
               : null)
           as T;
     }
+    if (t == _isc.getType<_iclerblb.FeedReply?>()) {
+      return (data != null ? _iclerblb.FeedReply.fromJson(data) : null) as T;
+    }
     if (t == _isc.getType<_ik47063k.FeedSource?>()) {
       return (data != null ? _ik47063k.FeedSource.fromJson(data) : null) as T;
     }
@@ -4122,6 +4137,12 @@ class Protocol extends _isd.DatabaseSerializationManager
               .toList()
           as T;
     }
+    if (t == List<_iclerblb.FeedReply>) {
+      return (data as List)
+              .map((e) => deserialize<_iclerblb.FeedReply>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_idk6ma2y.FeedItem>) {
       return (data as List)
               .map((e) => deserialize<_idk6ma2y.FeedItem>(e))
@@ -4262,6 +4283,12 @@ class Protocol extends _isd.DatabaseSerializationManager
               .toList()
           as T;
     }
+    if (t == List<_igr7d6ax.FeedReply>) {
+      return (data as List)
+              .map((e) => deserialize<_igr7d6ax.FeedReply>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_iu9rhxob.FeedbackView>) {
       return (data as List)
               .map((e) => deserialize<_iu9rhxob.FeedbackView>(e))
@@ -4353,6 +4380,7 @@ class Protocol extends _isd.DatabaseSerializationManager
       _ih6xs6bz.FeedPage => 'FeedPage',
       _ibpjdmsf.FeedRefusal => 'FeedRefusal',
       _ilh99rxk.FeedRefusedException => 'FeedRefusedException',
+      _iclerblb.FeedReply => 'FeedReply',
       _ik47063k.FeedSource => 'FeedSource',
       _idsmz0xa.FeedbackDecision => 'FeedbackDecision',
       _iqqrr7at.FeedbackMessage => 'FeedbackMessage',
@@ -4498,6 +4526,8 @@ class Protocol extends _isd.DatabaseSerializationManager
         return 'FeedRefusal';
       case _ilh99rxk.FeedRefusedException():
         return 'FeedRefusedException';
+      case _iclerblb.FeedReply():
+        return 'FeedReply';
       case _ik47063k.FeedSource():
         return 'FeedSource';
       case _idsmz0xa.FeedbackDecision():
@@ -4744,6 +4774,9 @@ class Protocol extends _isd.DatabaseSerializationManager
     }
     if (dataClassName == 'FeedRefusedException') {
       return deserialize<_ilh99rxk.FeedRefusedException>(data['data']);
+    }
+    if (dataClassName == 'FeedReply') {
+      return deserialize<_iclerblb.FeedReply>(data['data']);
     }
     if (dataClassName == 'FeedSource') {
       return deserialize<_ik47063k.FeedSource>(data['data']);

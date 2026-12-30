@@ -8,6 +8,7 @@ import 'package:halkyone_halkyon_flutter/src/feature/feed/bloc/following_bloc.da
 import 'package:halkyone_halkyon_flutter/src/feature/feed/model/feed.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/feed/widget/branches_sheet.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/feed/widget/feed_texts.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/feed/widget/replies_screen.dart';
 import 'package:halkyone_ui/halkyone_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -89,6 +90,16 @@ class const FollowingScreen({super.key}) extends StatelessWidget {
                     for (final source in state.sources)
                       _SourceTile(source, isBusy: state.isBusy),
                 ]).toList(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            SectionCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                leading: const Icon(LucideIcons.reply),
+                title: Text(l10n.feedReplies),
+                trailing: const Icon(LucideIcons.chevronRight),
+                onTap: () => unawaited(showRepliesScreen(context)),
               ),
             ),
           ],

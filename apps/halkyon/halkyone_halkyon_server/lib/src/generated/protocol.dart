@@ -40,6 +40,8 @@ import 'package:halkyone_halkyon_server/src/generated/federation/fediverse_follo
     as _incucivk;
 import 'package:halkyone_halkyon_server/src/generated/feed/feed_branch.dart'
     as _ip2ub473;
+import 'package:halkyone_halkyon_server/src/generated/feed/feed_reply.dart'
+    as _ikjuh2qf;
 import 'package:halkyone_halkyon_server/src/generated/feed/feed_source.dart'
     as _i6hymby3;
 import 'package:halkyone_halkyon_server/src/generated/feedback/feedback_view.dart'
@@ -105,6 +107,7 @@ import 'federation/fediverse_block.dart' as _ibtt7rsu;
 import 'federation/fediverse_follower.dart' as _ift2aa12;
 import 'federation/fediverse_post.dart' as _iwtpd5sp;
 import 'federation/reported_studyset.dart' as _iqzt3358;
+import 'feed/fediverse_reply.dart' as _i9ks0cky;
 import 'feed/feed_branch.dart' as _icvzsnci;
 import 'feed/feed_entry.dart' as _izsoshxa;
 import 'feed/feed_follow.dart' as _i1z06mnk;
@@ -114,6 +117,7 @@ import 'feed/feed_page.dart' as _ih6xs6bz;
 import 'feed/feed_post.dart' as _i2iglvh5;
 import 'feed/feed_refusal.dart' as _ibpjdmsf;
 import 'feed/feed_refused_exception.dart' as _ilh99rxk;
+import 'feed/feed_reply.dart' as _iclerblb;
 import 'feed/feed_source.dart' as _ik47063k;
 import 'feedback/feedback_block.dart' as _is663hjt;
 import 'feedback/feedback_decision.dart' as _idsmz0xa;
@@ -205,6 +209,7 @@ export 'federation/fediverse_block.dart';
 export 'federation/fediverse_follower.dart';
 export 'federation/fediverse_post.dart';
 export 'federation/reported_studyset.dart';
+export 'feed/fediverse_reply.dart';
 export 'feed/feed_branch.dart';
 export 'feed/feed_entry.dart';
 export 'feed/feed_follow.dart';
@@ -214,6 +219,7 @@ export 'feed/feed_page.dart';
 export 'feed/feed_post.dart';
 export 'feed/feed_refusal.dart';
 export 'feed/feed_refused_exception.dart';
+export 'feed/feed_reply.dart';
 export 'feed/feed_source.dart';
 export 'feedback/feedback_block.dart';
 export 'feedback/feedback_decision.dart';
@@ -320,6 +326,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ift2aa12.FediverseFollower>,
           _is.getType<_iwtpd5sp.FediversePost>,
           _is.getType<_iqzt3358.ReportedStudyset>,
+          _is.getType<_i9ks0cky.FediverseReply>,
           _is.getType<_icvzsnci.FeedBranch>,
           _is.getType<_izsoshxa.FeedEntry>,
           _is.getType<_i1z06mnk.FeedFollow>,
@@ -329,6 +336,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i2iglvh5.FeedPost>,
           _is.getType<_ibpjdmsf.FeedRefusal>,
           _is.getType<_ilh99rxk.FeedRefusedException>,
+          _is.getType<_iclerblb.FeedReply>,
           _is.getType<_ik47063k.FeedSource>,
           _is.getType<_is663hjt.FeedbackBlock>,
           _is.getType<_idsmz0xa.FeedbackDecision>,
@@ -420,6 +428,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ift2aa12.FediverseFollower?>,
           _is.getType<_iwtpd5sp.FediversePost?>,
           _is.getType<_iqzt3358.ReportedStudyset?>,
+          _is.getType<_i9ks0cky.FediverseReply?>,
           _is.getType<_icvzsnci.FeedBranch?>,
           _is.getType<_izsoshxa.FeedEntry?>,
           _is.getType<_i1z06mnk.FeedFollow?>,
@@ -429,6 +438,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i2iglvh5.FeedPost?>,
           _is.getType<_ibpjdmsf.FeedRefusal?>,
           _is.getType<_ilh99rxk.FeedRefusedException?>,
+          _is.getType<_iclerblb.FeedReply?>,
           _is.getType<_ik47063k.FeedSource?>,
           _is.getType<_is663hjt.FeedbackBlock?>,
           _is.getType<_idsmz0xa.FeedbackDecision?>,
@@ -477,6 +487,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<List<_iaswq7ap.ReleaseItem>>,
           _is.getType<List<_iqzt3358.ReportedStudyset>>,
           _is.getType<Map<String, String>>,
+          _is.getType<List<_iclerblb.FeedReply>>,
           _is.getType<List<_idk6ma2y.FeedItem>>,
           _is.getType<List<_inlv2ksv.FeedbackMessageView>>,
           _is.getType<List<_ic4rezvx.GrammarMatch>>,
@@ -501,6 +512,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<List<_ibkpgnkx.FederationReportView>>,
           _is.getType<List<_i6hymby3.FeedSource>>,
           _is.getType<List<_ip2ub473.FeedBranch>>,
+          _is.getType<List<_ikjuh2qf.FeedReply>>,
           _is.getType<List<_ioiu4wfw.FeedbackView>>,
           _is.getType<Map<String, String>?>,
           _is.getType<List<_is.UuidValue>?>,
@@ -565,6 +577,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'FediverseFollower',
           'FediversePost',
           'ReportedStudyset',
+          'FediverseReply',
           'FeedBranch',
           'FeedEntry',
           'FeedFollow',
@@ -574,6 +587,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'FeedPost',
           'FeedRefusal',
           'FeedRefusedException',
+          'FeedReply',
           'FeedSource',
           'FeedbackBlock',
           'FeedbackDecision',
@@ -2810,6 +2824,84 @@ class Protocol extends _is.DatabaseSerializationManager
             _isp.IndexElementDefinition(
               type: _isp.IndexElementDefinitionType.column,
               definition: 'at',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'fediverse_reply',
+      dartName: 'FediverseReply',
+      schema: 'public',
+      module: 'halkyone_halkyon',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue?',
+          columnDefault: 'random_v7',
+        ),
+        _isp.ColumnDefinition(
+          name: 'authUserId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue',
+        ),
+        _isp.ColumnDefinition(
+          name: 'object',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'author',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'name',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'group',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'body',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'fediverse_reply_person_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'authUserId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'object',
             ),
           ],
           type: 'btree',
@@ -6103,6 +6195,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _iqzt3358.ReportedStudyset) {
       return _iqzt3358.ReportedStudyset.fromJson(data) as T;
     }
+    if (t == _i9ks0cky.FediverseReply) {
+      return _i9ks0cky.FediverseReply.fromJson(data) as T;
+    }
     if (t == _icvzsnci.FeedBranch) {
       return _icvzsnci.FeedBranch.fromJson(data) as T;
     }
@@ -6129,6 +6224,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _ilh99rxk.FeedRefusedException) {
       return _ilh99rxk.FeedRefusedException.fromJson(data) as T;
+    }
+    if (t == _iclerblb.FeedReply) {
+      return _iclerblb.FeedReply.fromJson(data) as T;
     }
     if (t == _ik47063k.FeedSource) {
       return _ik47063k.FeedSource.fromJson(data) as T;
@@ -6451,6 +6549,10 @@ class Protocol extends _is.DatabaseSerializationManager
       return (data != null ? _iqzt3358.ReportedStudyset.fromJson(data) : null)
           as T;
     }
+    if (t == _is.getType<_i9ks0cky.FediverseReply?>()) {
+      return (data != null ? _i9ks0cky.FediverseReply.fromJson(data) : null)
+          as T;
+    }
     if (t == _is.getType<_icvzsnci.FeedBranch?>()) {
       return (data != null ? _icvzsnci.FeedBranch.fromJson(data) : null) as T;
     }
@@ -6480,6 +6582,9 @@ class Protocol extends _is.DatabaseSerializationManager
               ? _ilh99rxk.FeedRefusedException.fromJson(data)
               : null)
           as T;
+    }
+    if (t == _is.getType<_iclerblb.FeedReply?>()) {
+      return (data != null ? _iclerblb.FeedReply.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_ik47063k.FeedSource?>()) {
       return (data != null ? _ik47063k.FeedSource.fromJson(data) : null) as T;
@@ -6670,6 +6775,12 @@ class Protocol extends _is.DatabaseSerializationManager
         (k, v) => MapEntry(deserialize<String>(k), deserialize<String>(v)),
       ) as T;
     }
+    if (t == List<_iclerblb.FeedReply>) {
+      return (data as List)
+              .map((e) => deserialize<_iclerblb.FeedReply>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_idk6ma2y.FeedItem>) {
       return (data as List)
               .map((e) => deserialize<_idk6ma2y.FeedItem>(e))
@@ -6810,6 +6921,12 @@ class Protocol extends _is.DatabaseSerializationManager
               .toList()
           as T;
     }
+    if (t == List<_ikjuh2qf.FeedReply>) {
+      return (data as List)
+              .map((e) => deserialize<_ikjuh2qf.FeedReply>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_ioiu4wfw.FeedbackView>) {
       return (data as List)
               .map((e) => deserialize<_ioiu4wfw.FeedbackView>(e))
@@ -6904,6 +7021,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _ift2aa12.FediverseFollower => 'FediverseFollower',
       _iwtpd5sp.FediversePost => 'FediversePost',
       _iqzt3358.ReportedStudyset => 'ReportedStudyset',
+      _i9ks0cky.FediverseReply => 'FediverseReply',
       _icvzsnci.FeedBranch => 'FeedBranch',
       _izsoshxa.FeedEntry => 'FeedEntry',
       _i1z06mnk.FeedFollow => 'FeedFollow',
@@ -6913,6 +7031,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _i2iglvh5.FeedPost => 'FeedPost',
       _ibpjdmsf.FeedRefusal => 'FeedRefusal',
       _ilh99rxk.FeedRefusedException => 'FeedRefusedException',
+      _iclerblb.FeedReply => 'FeedReply',
       _ik47063k.FeedSource => 'FeedSource',
       _is663hjt.FeedbackBlock => 'FeedbackBlock',
       _idsmz0xa.FeedbackDecision => 'FeedbackDecision',
@@ -7071,6 +7190,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'FediversePost';
       case _iqzt3358.ReportedStudyset():
         return 'ReportedStudyset';
+      case _i9ks0cky.FediverseReply():
+        return 'FediverseReply';
       case _icvzsnci.FeedBranch():
         return 'FeedBranch';
       case _izsoshxa.FeedEntry():
@@ -7089,6 +7210,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'FeedRefusal';
       case _ilh99rxk.FeedRefusedException():
         return 'FeedRefusedException';
+      case _iclerblb.FeedReply():
+        return 'FeedReply';
       case _ik47063k.FeedSource():
         return 'FeedSource';
       case _is663hjt.FeedbackBlock():
@@ -7363,6 +7486,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName == 'ReportedStudyset') {
       return deserialize<_iqzt3358.ReportedStudyset>(data['data']);
     }
+    if (dataClassName == 'FediverseReply') {
+      return deserialize<_i9ks0cky.FediverseReply>(data['data']);
+    }
     if (dataClassName == 'FeedBranch') {
       return deserialize<_icvzsnci.FeedBranch>(data['data']);
     }
@@ -7389,6 +7515,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'FeedRefusedException') {
       return deserialize<_ilh99rxk.FeedRefusedException>(data['data']);
+    }
+    if (dataClassName == 'FeedReply') {
+      return deserialize<_iclerblb.FeedReply>(data['data']);
     }
     if (dataClassName == 'FeedSource') {
       return deserialize<_ik47063k.FeedSource>(data['data']);
@@ -7645,6 +7774,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return _igmvp2wl.FederationReport.t;
       case _iwtpd5sp.FediversePost:
         return _iwtpd5sp.FediversePost.t;
+      case _i9ks0cky.FediverseReply:
+        return _i9ks0cky.FediverseReply.t;
       case _izsoshxa.FeedEntry:
         return _izsoshxa.FeedEntry.t;
       case _i1z06mnk.FeedFollow:

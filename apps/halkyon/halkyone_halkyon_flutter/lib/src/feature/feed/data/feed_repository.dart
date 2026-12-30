@@ -36,4 +36,17 @@ class FeedRepository(final FeedGateway _gateway) {
 
   /// What they are shown, the latest first, after a page's `next`.
   Future<FeedPage> posts({String? after}) => _gateway.posts(after: after);
+
+  /// Has the person answer [post], another server's, for everyone to read.
+  /// Throws a [FeedRefusedException].
+  Future<FeedReply> reply(FeedItem post, String text) =>
+      _gateway.reply(post.id, text);
+
+  /// Everything they answered, the latest first, after the reply [after];
+  /// none for no more.
+  Future<List<FeedReply>> replies({FeedReply? after}) =>
+      _gateway.replies(after: after?.id);
+
+  /// Takes back [reply], one of theirs.
+  Future<void> deleteReply(FeedReply reply) => _gateway.deleteReply(reply.id);
 }

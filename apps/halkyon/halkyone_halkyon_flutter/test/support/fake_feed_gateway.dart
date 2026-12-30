@@ -93,4 +93,36 @@ class FakeFeedGateway() implements FeedGateway {
       next: end < items.length ? '$end' : null,
     );
   }
+
+  /// What was answered, and to which posts.
+  final answered = <(int, FeedReply)>[];
+
+  @override
+  Future<FeedReply> reply(int post, String text) async {
+    _reach();
+    final reply = FeedReply(
+      id: 'reply-${answered.length}',
+      text: text,
+      writtenAt: DateTime.utc(2026, 12, 30),
+      to: '@bob@mastodon.example',
+      post: Uri.parse('https://mastodon.example/@bob/$post'),
+    );
+    answered.add((post, reply));
+    return reply;
+  }
+
+  @override
+  Future<List<FeedReply>> replies({String? after}) async {
+    _reach();
+    return [
+      for (final (_, reply) in answered.reversed)
+        if (after == null) reply,
+    ];
+  }
+
+  @override
+  Future<void> deleteReply(String reply) async {
+    _reach();
+    answered.removeWhere((each) => each.$2.id == reply);
+  }
 }

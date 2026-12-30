@@ -10,6 +10,7 @@ import 'package:halkyone_halkyon_server/src/federation/told_posts.dart';
 import 'package:halkyone_halkyon_server/src/feed/feed_intake.dart';
 import 'package:halkyone_halkyon_server/src/feed/feed_reader.dart';
 import 'package:halkyone_halkyon_server/src/feed/following.dart';
+import 'package:halkyone_halkyon_server/src/feed/replies.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 
@@ -101,12 +102,17 @@ Future<void> forgetFederated(
     );
     final server = HalkyoneFederation.of(session.serverpod);
     final context = session.federation(transaction);
+    final answered = await answeredBy(
+      session,
+      person,
+      transaction: transaction,
+    );
     // Before their studysets, whose followers may have what they wrote.
     for (final person in people) {
       await server.deleteActor(
         context,
         person.actorId.uuid,
-        actors: reach.actors,
+        actors: {...reach.actors, ...answered},
         followersOf: reach.followersOf,
       );
     }
@@ -115,6 +121,7 @@ Future<void> forgetFederated(
     }
   }
   await forgetFollowedBy(session, person, transaction: transaction);
+  await forgetReplies(session, person, transaction: transaction);
   // Whom they blocked on other servers, and what those reported of them.
   // DELETE FROM "federation_block" WHERE "authUserId" = $1
   await FederationBlock.db.deleteWhere(

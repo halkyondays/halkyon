@@ -24,3 +24,5 @@ fields:
   version: int?
   ### When it was written, in UTC.
   writtenAt: DateTime
+  ### What the caller answered to a post of another server, the oldest first.
+  replies: List<FeedReply>
