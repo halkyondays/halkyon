@@ -29,6 +29,23 @@ void main() {
     }
   });
 
+  test('What is kept has a limit, which an operator says in gigabytes', () {
+    for (final none in [null, '', ' ']) {
+      expect(
+        StudysetSources.from(null, keptGb: none).maxKeptBytes,
+        StudysetSources.defaultMaxKeptBytes,
+      );
+    }
+    expect(StudysetSources.from(null, keptGb: '2').maxKeptBytes, 2147483648);
+    for (final wrong in ['0', '-1', '1.5', '10 GB', 'off']) {
+      expect(
+        () => StudysetSources.from(null, keptGb: wrong),
+        throwsStateError,
+        reason: wrong,
+      );
+    }
+  });
+
   test("Nobody's word on hashes is taken unless the operator names an index "
       'with its key', () {
     const key = 'z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK';

@@ -67,6 +67,14 @@ final class RateLimiter(final SenderLimit _limit) {
     return wait;
   }
 
+  /// Takes back what [take] counted for [key].
+  void giveBack(String key) {
+    if (_buckets.containsKey(key)) {
+      final bucket = _bucket(key);
+      bucket.level = (bucket.level + 1).clamp(0, _limit.burst.toDouble());
+    }
+  }
+
   /// Whether to tell the host that [key] has no room: once an hour.
   bool isWorthReporting(String key) {
     final bucket = _bucket(key);

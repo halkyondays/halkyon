@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_federation_server/federation.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
+import 'package:halkyone_halkyon_server/src/federation/page_limit.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_studysets.dart';
 import 'package:halkyone_halkyon_server/src/federation/question_page.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
@@ -80,7 +81,10 @@ class _StudysetPageRoute extends Route {
   _StudysetPageRoute() : super(methods: {Method.get, Method.head});
 
   @override
-  Future<Result> handleCall(Session session, Request request) async {
+  Future<Result> handleCall(Session session, Request request) =>
+      pageLimit.hold(session, () => _answer(session, request));
+
+  Future<Response> _answer(Session session, Request request) async {
     final segments = request.url.pathSegments;
     final accept = request.headers[HttpHeaders.acceptHeader]?.join(',');
     final acceptLanguage = request.headers[HttpHeaders.acceptLanguageHeader]

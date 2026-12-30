@@ -53,6 +53,20 @@ Future<void> onCreate(FederationContext context, ReceivedActivity received) asyn
 send is `configure`'s `senderLimit`, counted by each process for itself; what it means is in
 [`halkyone_federation`'s README](../halkyone_federation/README.md#what-a-host-must-know).
 
+Most requests prove nothing, and `senderLimit` doesn't count those. `configure`'s
+`visitorLimit` does, by whoever the host says is asking. There is none by default: behind a
+proxy every connection is the proxy's, and only the host knows which header its proxy sets.
+
+```dart
+visitorLimit: VisitorLimit(
+  const SenderLimit(burst: 600, perMinute: 300),
+  visitorOf: (session) => addressOf(session), // yours to write
+),
+```
+
+Every read counts, signed or not, and every activity that isn't taken in; one that is counts
+for its server alone. `VisitorLimit.hold` does the same for routes of the host's own.
+
 `federation.posts` writes notes, replies, likes and boosts, `requiresSignedReads` keeps blocked
 servers from reading what is public, and accounts can move here and away: see
 [Posts](../halkyone_federation/README.md#posts) and

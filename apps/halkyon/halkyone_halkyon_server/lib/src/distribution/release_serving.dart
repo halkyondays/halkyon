@@ -3,9 +3,11 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_federation_server/federation.dart'
-    show HalkyoneFederation, authorityOf;
+    show HalkyoneFederation, SenderLimit, VisitorLimit, authorityOf;
 import 'package:halkyone_halkyon_distribution/halkyone_halkyon_distribution.dart';
+import 'package:halkyone_halkyon_server/src/distribution/read_slots.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_studysets.dart';
 import 'package:halkyone_halkyon_server/src/feedback/feedback_elsewhere.dart'
@@ -15,11 +17,14 @@ import 'package:halkyone_halkyon_server/src/publish/release_repository.dart';
 import 'package:halkyone_halkyon_server/src/publish/release_tags.dart';
 import 'package:serverpod/serverpod.dart';
 
-/// How many answers read from the repositories are made at a time: each runs
-/// git, and anybody may ask.
-const maxReadsAtOnce = 8;
+final _reads = ReadSlots();
 
-var _reading = 0;
+/// How much one network may ask of what costs no reading of a repository, or
+/// that isn't there: an index asks for every studyset here once a day.
+final _limit = VisitorLimit(
+  const SenderLimit(burst: 2000, perMinute: 600),
+  visitorOf: networkOf,
+);
 
 /// What an instance answers to one asking for a release.
 typedef ReleaseAnswer = ({int status, Uint8List body, bool isJson});
@@ -91,15 +96,11 @@ Future<ReleaseAnswer> answerForRelease(
   if (release == null) {
     return _none(404);
   }
-  if (_reading >= maxReadsAtOnce) {
-    return _none(503);
-  }
-  _reading++;
-  try {
-    return await _read(session, studyset, address, release, path.sublist(4));
-  } finally {
-    _reading--;
-  }
+  return await _reads.read(
+        networkOf(session),
+        () => _read(session, studyset, address, release, path.sublist(4)),
+      ) ??
+      _none(503);
 }
 
 Future<ReleaseAnswer> _read(
@@ -275,11 +276,20 @@ class _ReleaseRoute extends Route {
   _ReleaseRoute() : super(methods: {Method.get, Method.head});
 
   @override
-  Future<Result> handleCall(Session session, Request request) async {
-    final answer = await answerForRelease(
+  Future<Result> handleCall(Session session, Request request) {
+    final path = request.url.pathSegments.skip(2).toList();
+    // A studyset has thousands of files maybe, had one by one: how many at a
+    // time is what holds those ([ReadSlots]).
+    final isPart = path.length == 6;
+    return _limit.hold(
       session,
-      request.url.pathSegments.skip(2).toList(),
+      () => _answer(session, path),
+      isFree: (answer) => isPart && answer.statusCode == 200,
     );
+  }
+
+  Future<Response> _answer(Session session, List<String> path) async {
+    final answer = await answerForRelease(session, path);
     return Response(
       answer.status,
       body: Body.fromData(

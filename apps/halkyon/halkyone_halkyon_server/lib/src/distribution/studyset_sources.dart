@@ -15,16 +15,22 @@ import 'package:serverpod/serverpod.dart';
 /// says (`STUDYSET_SOURCES`), each asked in turn: domains that keep releases,
 /// such as an index, and `direct`, the instance a studyset is published on,
 /// like Go's `GOPROXY` (ADR 0065, D8). And the index whose word on their
-/// hashes it takes (`STUDYSET_SUMS`), like Go's `GOSUMDB`.
+/// hashes it takes (`STUDYSET_SUMS`), like Go's `GOSUMDB`; and how much of what
+/// it got it keeps (`STUDYSET_KEPT_MAX_GB`).
 final class StudysetSources {
-  const StudysetSources(this.hosts, {this.sums});
+  const StudysetSources(
+    this.hosts, {
+    this.sums,
+    this.maxKeptBytes = defaultMaxKeptBytes,
+  });
 
   /// What [value] says: `off`, or a list with commas; `direct` for none
   /// (unset or empty, as Compose passes an unset variable). And [sums]: an
   /// index with its key, `index.example+z6Mk…`; `off` or none for nobody.
+  /// And [keptGb]: whole gigabytes above 0, [defaultMaxKeptBytes] for none.
   /// Throws a [StateError] for anything else, so a server set wrongly doesn't
   /// start.
-  factory StudysetSources.from(String? value, {String? sums}) {
+  factory StudysetSources.from(String? value, {String? sums, String? keptGb}) {
     final text = (value ?? '').trim().toLowerCase();
     final hosts = switch (text) {
       'off' => const <String>[],
@@ -40,6 +46,13 @@ final class StudysetSources {
         );
       }
     }
+    final kept = (keptGb ?? '').trim();
+    final gigabytes = int.tryParse(kept);
+    if (kept.isNotEmpty && (gigabytes == null || gigabytes < 1)) {
+      throw StateError(
+        'STUDYSET_KEPT_MAX_GB is "$keptGb": it is a whole number above 0.',
+      );
+    }
     final index = (sums ?? '').trim();
     try {
       return StudysetSources(
@@ -47,6 +60,9 @@ final class StudysetSources {
         sums: index.isEmpty || index.toLowerCase() == 'off'
             ? null
             : IndexKey.parse(index),
+        maxKeptBytes: gigabytes == null
+            ? defaultMaxKeptBytes
+            : gigabytes * _gigabyte,
       );
     } on FormatException {
       throw StateError(
@@ -61,6 +77,7 @@ final class StudysetSources {
       _onPod[pod] ??= StudysetSources.from(
         Platform.environment['STUDYSET_SOURCES'],
         sums: Platform.environment['STUDYSET_SUMS'],
+        keptGb: Platform.environment['STUDYSET_KEPT_MAX_GB'],
       );
 
   /// The studyset's own instance, among [hosts].
@@ -71,6 +88,15 @@ final class StudysetSources {
 
   /// The index that vouches for hashes; null for none.
   final IndexKey? sums;
+
+  /// The most the releases kept take up, about, before those nobody needed the
+  /// longest go: each is fetched again when somebody needs it.
+  final int maxKeptBytes;
+
+  /// More than twice the largest release there is (`maxReleaseBytes`).
+  static const defaultMaxKeptBytes = 10 * _gigabyte;
+
+  static const _gigabyte = 1024 * 1024 * 1024;
 
   /// The indexes among them, which are told of what is released here.
   Set<String> get indexes => {

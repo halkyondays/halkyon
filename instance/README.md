@@ -214,7 +214,9 @@ Then open `http://localhost:8096`.
 People add studysets published on other Halkyon instances by their address
 (`halkyon.li/s/japanese-x7k2`). The instance fetches them over HTTPS from where they are
 published, checks that a version never changes, and deletes the files 90 days after somebody
-last needed them; they are not in the backups. `HALKYON_STUDYSET_SOURCES` in `.env` says where
+last needed them; they are not in the backups. Together they take up to 10 GB
+(`HALKYON_STUDYSET_KEPT_MAX_GB`); beyond that, those nobody needed the longest go, and are
+fetched again when somebody does. `HALKYON_STUDYSET_SOURCES` in `.env` says where
 else to ask, in turn: domains that keep releases for others, and `direct` for the instance a
 studyset is from (`cache.example.org,direct`; without `direct`, only the others). `off` fetches
 none. Servers blocked under *Settings*, *This instance*, *Fediverse* are not asked. What is

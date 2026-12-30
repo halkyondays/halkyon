@@ -20,6 +20,8 @@ void main() {
       late OtherServer other;
       var isFailing = false;
       var writes = 0;
+      var visitors = 0;
+      var visitor = '';
       final heard = <ReceivedActivity>[];
 
       Uri ada() => pod.addresses.actor('id-ada');
@@ -35,6 +37,10 @@ void main() {
           transport: network,
           // More than any other test here sends.
           senderLimit: const SenderLimit(burst: 100, perMinute: 1),
+          visitorLimit: VisitorLimit(
+            const SenderLimit(burst: 100, perMinute: 1),
+            visitorOf: (_) => visitor,
+          ),
           listeners: {
             'Create': (context, activity) async {
               // Whatever a host writes of its own.
@@ -63,6 +69,7 @@ void main() {
       // refuses its new ones.
       setUp(() async {
         isFailing = false;
+        visitor = '${visitors++}';
         heard.clear();
         other = await OtherServer.start(network, 'two.example');
       });
@@ -315,6 +322,47 @@ void main() {
             inInclusiveRange(1, 61),
           );
         }
+      });
+
+      test('a visitor asking too much is told when to come back, and nobody '
+          'else', () async {
+        const finger = '/.well-known/webfinger?resource=acct:ada@one.example';
+        final nosy = visitor;
+        final answers = await [
+          for (var i = 0; i < 120; i++) ask('GET', finger),
+        ].wait;
+        // One more where the test takes a minute.
+        expect(
+          answers.where((it) => it.status == 200).length,
+          inInclusiveRange(100, 101),
+        );
+        final refused = answers.where((it) => it.status == 429);
+        expect(
+          int.parse(refused.first.headers['retry-after']!),
+          inInclusiveRange(1, 61),
+        );
+        // What proves nobody is refused too, unread.
+        expect((await ask('POST', '/ap/inbox', body: '{')).status, 429);
+
+        visitor = 'another';
+        expect((await ask('GET', finger)).status, 200);
+        visitor = nosy;
+        expect((await ask('GET', finger)).status, 429);
+      });
+
+      test('what a server proves is its own is not counted for the address it '
+          'comes from', () async {
+        await adaFollowsBob();
+        visitor = 'theirs';
+        for (var i = 0; i < 75; i++) {
+          expect((await ask('POST', '/ap/inbox', body: '{')).status, 415);
+        }
+        // More than are left, though not at once.
+        for (var i = 0; i < 40; i++) {
+          await bobPosts('$i');
+        }
+        await settle();
+        expect(heard, hasLength(40));
       });
 
       test('a server blocked is refused, though it signs', () async {

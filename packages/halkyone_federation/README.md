@@ -105,7 +105,8 @@ and `hashtags`, and `posts.addressedHere` says which local actors it names.
   later (`429`), as others then do by themselves, and the log says so once an hour. The
   limit is by host name and counts in each process's memory: it holds a busy or broken
   server, not somebody with many names, whose servers are to be blocked, nor a flood of
-  requests nobody signed, which is the proxy's to stop.
+  requests nobody signed, which is the host's or its proxy's to stop (in a Serverpod server, `configure`'s
+  `visitorLimit`).
 - **Only `ReceivedActivity.object` is to be believed**, not what else an activity
   carries. Where it is null, `FederationServer.fetch` reads the object from its own
   server.

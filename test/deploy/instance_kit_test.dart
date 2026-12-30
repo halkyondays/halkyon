@@ -262,6 +262,33 @@ void main() {
     );
   });
 
+  test("Halkyon's site takes no request larger than the server does, and cuts "
+      'off no WebSocket', () {
+    final site = File('$kit/caddy/halkyon.caddy').readAsStringSync();
+    final proxied = RegExp('reverse_proxy halkyon-server').allMatches(site);
+    expect(
+      RegExp(r'max_size (\w+)\s+\}\s+reverse_proxy halkyon-server')
+          .allMatches(site)
+          .map((match) => match.group(1)),
+      List.filled(proxied.length, '1MiB'),
+    );
+    // Else all that an app sends over one WebSocket would be one request's.
+    expect(
+      RegExp(r'@call \{([^}]*)\}').firstMatch(site)?.group(1),
+      allOf(
+        contains('not method CONNECT'),
+        contains('not path /serverpod_cloud_storage'),
+      ),
+    );
+    expect(site, contains('request_body @call {'));
+    // The largest file an operator may allow, sealed.
+    final store = File(
+      'packages/halkyone_base_server/lib/src/files/file_store.dart',
+    ).readAsStringSync();
+    expect(store, contains('ceilingBytes = 500 * 1024 * 1024'));
+    expect(site, matches(RegExp(r'request_body @upload \{\s+max_size 501MiB')));
+  });
+
   test('the index of studysets is given settings it reads alone, and what an '
       "operator puts into a Halkyon server's to use one is read too", () {
     final reads = {
@@ -279,7 +306,11 @@ void main() {
     expect(environment.keys.toSet().difference(reads), isEmpty);
     expect(
       _environmentOf(_servicesOf('$kit/halkyon.yaml'), 'halkyon-server').keys,
-      containsAll(['STUDYSET_SOURCES', 'STUDYSET_SUMS']),
+      containsAll([
+        'STUDYSET_SOURCES',
+        'STUDYSET_SUMS',
+        'STUDYSET_KEPT_MAX_GB',
+      ]),
     );
     expect(
       File('$kit/caddy/studyset-index.caddy').readAsStringSync(),

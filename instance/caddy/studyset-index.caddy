@@ -1,5 +1,9 @@
 # The index of studysets (studyset-index.yaml): for everyone, nothing to sign in to.
 {$STUDYSET_INDEX_DOMAIN} {
 	encode zstd gzip
+	# It is only ever read.
+	request_body {
+		max_size 16KiB
+	}
 	reverse_proxy halkyon-index:8080
 }

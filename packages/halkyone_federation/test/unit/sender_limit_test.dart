@@ -34,6 +34,18 @@ void main() {
     });
   });
 
+  test('what is given back can be taken again, but no more than the burst', () {
+    withClock(Clock.fixed(start), () {
+      final limiter = RateLimiter(const SenderLimit(burst: 1, perMinute: 1))
+        ..take('a')
+        ..giveBack('a')
+        ..giveBack('a')
+        ..giveBack('b');
+      expect([limiter.take('a'), limiter.take('a')], [null, isNotNull]);
+      expect([limiter.take('b'), limiter.take('b')], [null, isNotNull]);
+    });
+  });
+
   test('many others, asked about or counted, do not free a busy one', () {
     withClock(Clock.fixed(start), () {
       final limiter = RateLimiter(const SenderLimit(burst: 1, perMinute: 1))

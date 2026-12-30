@@ -17,6 +17,7 @@ import 'package:halkyone_halkyon_server/src/distribution/release_serving.dart';
 import 'package:halkyone_halkyon_server/src/distribution/studyset_sources.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
 import 'package:halkyone_halkyon_server/src/federation/halkyon_federation.dart';
+import 'package:halkyone_halkyon_server/src/federation/studyset_page.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart' hide Note;
 import 'package:halkyone_halkyon_server/src/publish/release_repository.dart';
 import 'package:serverpod/serverpod.dart';
@@ -207,6 +208,7 @@ void main() {
           transport: network,
         );
         addReleaseRoute(pod);
+        addStudysetPageRoute(pod);
         SourceClient.use(pod, network);
       });
 
@@ -251,6 +253,12 @@ void main() {
         await repositoriesFolder.delete(recursive: true);
         repositoriesFolder = null;
       });
+
+      Future<void> startWebServer() async {
+        if (!pod.webServer.running) {
+          await pod.webServer.start();
+        }
+      }
 
       TestSessionBuilder signedIn(UuidValue person) => sessionBuilder.copyWith(
         authentication: AuthenticationOverride.authenticationInfo(
@@ -551,10 +559,55 @@ void main() {
           }
         });
 
+        test('is given to who asks for too much later, and to others '
+            'now', () async {
+          await publish();
+          final name = await nameOf('Japanese');
+          await startWebServer();
+          HttpClient at(String address) {
+            final client = HttpClient()
+              ..maxConnectionsPerHost = 20
+              ..connectionFactory = (uri, _, _) => Socket.startConnect(
+                InternetAddress.loopbackIPv4,
+                uri.port,
+                sourceAddress: address,
+              );
+            addTearDown(() => client.close(force: true));
+            return client;
+          }
+
+          final nosy = at('127.0.0.2');
+          final other = at('127.0.0.3');
+          Future<int> ask(HttpClient client, String path) async {
+            final answer = await (await client.getUrl(
+              Uri.parse('http://localhost:${pod.webServer.port}$path'),
+            )).close();
+            await answer.drain<void>();
+            return answer.statusCode;
+          }
+
+          final release = '/studysets/v1/halkyon.example/s/$name';
+          for (final (path, most) in [
+            ('/s/none', 600),
+            ('/studysets/v1/none', 2000),
+          ]) {
+            final answers = <int>[];
+            while (answers.length < most + 100) {
+              answers.addAll(
+                await [for (var i = 0; i < 100; i++) ask(nosy, path)].wait,
+              );
+            }
+            expect(answers.take(most), everyElement(404), reason: path);
+            expect(answers, contains(429), reason: path);
+          }
+          expect(await ask(other, '/s/none'), 404);
+          expect(await ask(other, release), 200);
+        });
+
         test('is served over HTTP, a file never to be shown', () async {
           await publish();
           final name = await nameOf('Japanese');
-          await pod.webServer.start();
+          await startWebServer();
           final client = HttpClient();
           addTearDown(() => client.close(force: true));
           Future<HttpClientResponse> get(String path) async =>
@@ -1062,6 +1115,79 @@ void main() {
             contentOf(entry),
             refused(ElsewhereRefusal.changed),
           );
+        });
+
+        test('takes up no more disk than it may: what nobody needed the '
+            'longest goes, and is fetched again', () async {
+          StudysetSources.use(
+            pod,
+            const StudysetSources([
+              StudysetSources.direct,
+            ], maxKeptBytes: 100000),
+          );
+          List<int> image(int number) => List.filled(40000, number);
+          final now = DateTime.now();
+          late ExploreEntry entry;
+          for (final version in [1, 2, 3]) {
+            other.release(
+              version,
+              files: [
+                image(version),
+                if (version != 2) utf8.encode('in the first and the third'),
+              ],
+            );
+            await withClock(
+              Clock.fixed(now.add(Duration(hours: 2 * version))),
+              () async {
+                entry = await find(nihongo);
+                await contentOf(entry);
+                await fileOf(entry, image(version));
+                if (version == 1) {
+                  await fileOf(
+                    entry,
+                    utf8.encode('in the first and the third'),
+                  );
+                }
+              },
+            );
+          }
+          final folder =
+              Directory('${repositoriesFolder.path}/elsewhere')
+                      .listSync()
+                      .single
+                  as Directory;
+          Set<String> namesIn(String path) => {
+            for (final each in Directory('${folder.path}$path').listSync())
+              each.uri.pathSegments.lastWhere((part) => part.isNotEmpty),
+          };
+          expect(namesIn(''), {'2', '3', 'files'});
+          expect(namesIn('/files'), {
+            '${sha256.convert(image(2))}',
+            '${sha256.convert(image(3))}',
+            '${sha256.convert(utf8.encode('in the first and the third'))}',
+          });
+
+          other.asked.clear();
+          expect(
+            Uint8List.sublistView(
+              await endpoints.explore.file(
+                signedIn(ada),
+                entry.publicId,
+                1,
+                '${sha256.convert(image(1))}',
+              ),
+            ),
+            image(1),
+          );
+          expect(other.asked, ['/1', '/1/files/${sha256.convert(image(1))}']);
+
+          // An operator allowed less since.
+          StudysetSources.use(
+            pod,
+            const StudysetSources([StudysetSources.direct], maxKeptBytes: 1),
+          );
+          expect(await pruneElsewhere(session, now: now), greaterThan(0));
+          expect(folder.parent.listSync(), isEmpty);
         });
 
         test('brings a file an earlier release had without asking', () async {

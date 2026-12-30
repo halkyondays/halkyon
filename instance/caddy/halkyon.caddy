@@ -5,10 +5,22 @@
 # halkyon-federation.yaml).
 # An account site (HALKYON_ACCOUNT_DOMAIN), where set, serves the profiles alone, and
 # tells other servers where its people are (WebFinger).
+# No request is larger than the server takes: a file's upload 500 MB (the most
+# FILE_MAX_MB may say) and what sealing adds, any other 1 MiB (what another server
+# posts). But for CONNECT, a WebSocket over HTTP/2 or 3, whose whole traffic would count
+# as one request's.
 {$HALKYON_DOMAIN} {$ACCOUNT_SITE} {
 	encode zstd gzip
+	@upload path /serverpod_cloud_storage
+	@call {
+		not path /serverpod_cloud_storage
+		not method CONNECT
+	}
 	@profile path /@* /.well-known/webfinger
 	handle @profile {
+		request_body {
+			max_size 1MiB
+		}
 		reverse_proxy halkyon-server:8082
 	}
 	@account expression `{host} == "{$ACCOUNT_SITE}"`
@@ -17,9 +29,18 @@
 	}
 	@pages path /privacy /join/* /device-dictionaries/* /.well-known/assetlinks.json /passkey /passkey/page.js /s/* /studysets/v1/* /ap/* /.well-known/nodeinfo /nodeinfo/*
 	handle @pages {
+		request_body {
+			max_size 1MiB
+		}
 		reverse_proxy halkyon-server:8082
 	}
 	handle {
+		request_body @upload {
+			max_size 501MiB
+		}
+		request_body @call {
+			max_size 1MiB
+		}
 		reverse_proxy halkyon-server:8080
 	}
 }

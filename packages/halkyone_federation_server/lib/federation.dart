@@ -11,3 +11,4 @@ export 'src/federation.dart';
 export 'src/federation_context.dart';
 export 'src/federation_routes.dart' show addFederationRoutes;
 export 'src/federation_worker.dart';
+export 'src/visitor_limit.dart';

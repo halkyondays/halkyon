@@ -12,7 +12,7 @@ import 'package:halkyone_halkyon_distribution/src/release_source.dart';
 /// its releases' content names, each once whatever number of them it is in.
 ///
 /// Nothing is kept unchecked, and what is asked for by several at once is
-/// fetched once.
+/// fetched once. What is deleted meanwhile is fetched again.
 final class const KeptStudyset(
   final Directory folder, {
 
@@ -33,8 +33,12 @@ final class const KeptStudyset(
     if (_lastRead.remove(hash) case final document?) {
       return _lastRead[hash] = document;
     }
+    final text = await _kept(file, (file) => file.readAsString());
+    if (text == null) {
+      return null;
+    }
     try {
-      final document = ReleaseDocument.read(await file.readAsString());
+      final document = ReleaseDocument.read(text);
       if (document.hash != hash) {
         return null;
       }
@@ -61,8 +65,8 @@ final class const KeptStudyset(
     final file = File(
       '${folder.path}/${document.about.version}/bundles/$number.json',
     );
-    if (file.existsSync()) {
-      return readBundle(await file.readAsString());
+    if (await _kept(file, (file) => file.readAsString()) case final text?) {
+      return readBundle(text);
     }
     return await _once(file, () async {
       final bundle = await bundleFrom(source, document, number);
@@ -79,8 +83,8 @@ final class const KeptStudyset(
     ReleaseSource source,
   ) async {
     final file = _file(sha256);
-    if (file.existsSync()) {
-      return await file.readAsBytes();
+    if (await _kept(file, (file) => file.readAsBytes()) case final bytes?) {
+      return bytes;
     }
     return await _once(file, () async {
       final bytes = await fileFrom(source, document, sha256);
@@ -121,7 +125,8 @@ final class const KeptStudyset(
     final files = Directory('${folder.path}/files');
     if (pruned > 0 && files.existsSync()) {
       for (final file in files.listSync().whereType<File>()) {
-        if (!named.contains(file.uri.pathSegments.last)) {
+        final name = file.uri.pathSegments.last;
+        if (!named.contains(name) && !_isBeingWritten(file, name)) {
           await file.delete();
         }
       }
@@ -139,10 +144,35 @@ final class const KeptStudyset(
     }
   }
 
+  /// Keeps [bytes] as [file], or not where its folder is deleted meanwhile:
+  /// who asked is given them all the same.
   Future<void> _write(File file, List<int> bytes) async {
-    await writeWhole(file, bytes);
+    try {
+      await writeWhole(file, bytes);
+    } on PathNotFoundException {
+      return;
+    }
     onWritten?.call(bytes.length);
   }
+
+  /// What [read] gives of [file]; null where it isn't kept.
+  static Future<T?> _kept<T extends Object>(
+    File file,
+    Future<T> Function(File file) read,
+  ) async {
+    try {
+      return await read(file);
+    } on PathNotFoundException {
+      return null;
+    }
+  }
+
+  /// Whether [file], named [name], is one [writeWhole] hasn't finished, not
+  /// one left from a server that stopped meanwhile.
+  static bool _isBeingWritten(File file, String name) =>
+      name.contains('.') &&
+      DateTime.now().difference(file.statSync().modified) <
+          const Duration(hours: 1);
 }
 
 String _nameOf(Directory folder) =>

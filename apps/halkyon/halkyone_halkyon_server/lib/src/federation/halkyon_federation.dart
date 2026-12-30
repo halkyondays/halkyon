@@ -5,6 +5,7 @@ import 'package:halkyone_federation_server/federation.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
 import 'package:halkyone_halkyon_server/src/federation/foreign_posts.dart';
 import 'package:halkyone_halkyon_server/src/federation/halkyon_actors.dart';
+import 'package:halkyone_halkyon_server/src/federation/page_limit.dart';
 import 'package:halkyone_halkyon_server/src/federation/reports.dart';
 import 'package:halkyone_halkyon_server/src/federation/told_posts.dart';
 import 'package:halkyone_halkyon_server/src/feed/feed_intake.dart';
@@ -54,6 +55,7 @@ void setUpFederation(
       'Undo': takeBackFromFeed,
       'Move': takeMoveIntoFeed,
     },
+    visitorLimit: pageLimit,
     transport: transport,
   );
   addFederationRoutes(pod);

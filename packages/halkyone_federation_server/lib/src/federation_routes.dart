@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:halkyone_federation/halkyone_federation.dart';
 import 'package:halkyone_federation_server/src/federation.dart';
 import 'package:halkyone_federation_server/src/federation_context.dart';
+import 'package:halkyone_federation_server/src/visitor_limit.dart';
 import 'package:serverpod/serverpod.dart';
 
 /// Answers other servers on [pod]'s web server, at
@@ -15,26 +16,44 @@ void addFederationRoutes(Serverpod pod) {
     return;
   }
   final server = HalkyoneFederation.of(pod);
+  final limit = HalkyoneFederation.visitorLimitOf(pod);
   for (final path in [
     '/.well-known/webfinger',
     '/.well-known/nodeinfo',
     '/nodeinfo/*',
     '/ap/**',
   ]) {
-    pod.webServer.addRoute(FederationRoute(server), path);
+    pod.webServer.addRoute(FederationRoute(server, limit), path);
   }
 }
 
 /// Hands a request to [_server] and its answer back.
 class FederationRoute extends Route {
-  FederationRoute(this._server)
+  FederationRoute(this._server, [this._limit])
     : super(methods: {Method.get, Method.head, Method.post});
 
   final FederationServer<FederationContext> _server;
+  final VisitorLimit? _limit;
 
   @override
   Future<Result> handleCall(Session session, Request request) async {
     final (:body, :isWhole) = await _read(request);
+    Future<Response> answer() => _answer(session, request, body, isWhole);
+    // An activity taken in was proven, and is counted for its server.
+    return await _limit?.hold(
+          session,
+          answer,
+          isFree: (answer) => answer.statusCode == 202,
+        ) ??
+        await answer();
+  }
+
+  Future<Response> _answer(
+    Session session,
+    Request request,
+    Uint8List? body,
+    bool isWhole,
+  ) async {
     if (body == null) {
       return Response(
         413,

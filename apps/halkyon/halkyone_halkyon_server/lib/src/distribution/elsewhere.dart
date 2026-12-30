@@ -221,7 +221,7 @@ Future<ReleaseDocument> releaseElsewhere(
         StudysetSources.of(session.serverpod).sums != null) {
       _refused(ElsewhereRefusal.changed);
     }
-    if (now.difference(pin.usedAt) > const Duration(days: 1)) {
+    if (now.difference(pin.usedAt) > const Duration(hours: 1)) {
       // UPDATE "elsewhere_release" SET "usedAt" = $1 WHERE "id" = $2
       await ElsewhereRelease.db.updateRow(
         session,
@@ -272,6 +272,7 @@ Future<ReleaseDocument> releaseElsewhere(
     }
   }
   await kept.keep(version, text);
+  await _makeRoom(session);
   return document;
 }
 
@@ -374,6 +375,7 @@ partElsewhere(
       }
     }
   }
+  await _makeRoom(session);
   return (
     items: items,
     total: total,
@@ -393,7 +395,7 @@ Future<Uint8List?> fileElsewhere(
   if (document.fileAt('$filesFolder$sha256') == null) {
     return null;
   }
-  return await _fetched(
+  final bytes = await _fetched(
     session,
     () => _keptOf(studyset).file(
       document,
@@ -401,10 +403,14 @@ Future<Uint8List?> fileElsewhere(
       SourceClient.of(session.serverpod).on(session),
     ),
   );
+  await _makeRoom(session);
+  return bytes;
 }
 
-/// Deletes the files of the releases nobody here needed for [keptFor], and
-/// those of none known; returns how many releases went. Their hashes stay.
+/// Deletes the files of the releases nobody here needed for [keptFor], those of
+/// none known, and more where the rest takes up too much
+/// (`StudysetSources.maxKeptBytes`); returns how many releases went. Their
+/// hashes stay.
 Future<int> pruneElsewhere(Session session, {required DateTime now}) async {
   if (!_folder.existsSync()) {
     return 0;
@@ -424,13 +430,106 @@ Future<int> pruneElsewhere(Session session, {required DateTime now}) async {
   }
   var pruned = 0;
   for (final folder in _folder.listSync().whereType<Directory>()) {
-    final id = folder.uri.pathSegments.lastWhere((each) => each.isNotEmpty);
-    pruned += await KeptStudyset(folder).prune(wanted[id] ?? const {});
+    pruned += await KeptStudyset(
+      folder,
+    ).prune(wanted[_idOf(folder)] ?? const {});
     if (folder.listSync().isEmpty) {
       await folder.delete();
     }
   }
-  return pruned;
+  return pruned + await _dropTheOldest(session);
+}
+
+/// How many bytes are kept in a folder, about, once they were counted in this
+/// process ([_dropTheOldest]).
+final _keptBytes = <String, int>{};
+
+Future<int>? _dropping;
+
+/// Deletes what was needed the longest ago where the releases kept take up more
+/// than they may, or where nobody counted them yet. Whoever it was fetched for
+/// has it already, so a failure is only logged.
+Future<void> _makeRoom(Session session) async {
+  final bytes = _keptBytes[_folder.path];
+  if (bytes != null &&
+      bytes <= StudysetSources.of(session.serverpod).maxKeptBytes) {
+    return;
+  }
+  try {
+    await (_dropping ??= _dropTheOldest(
+      session,
+    ).whenComplete(() => _dropping = null));
+  } on FileSystemException catch (error, st) {
+    session.log(
+      'No room was made for releases from elsewhere.',
+      level: LogLevel.warning,
+      exception: error,
+      stackTrace: st,
+    );
+  }
+}
+
+/// Counts what is kept, and where that is more than it may be, deletes the
+/// releases nobody needed the longest until some room is left; returns how many
+/// went.
+Future<int> _dropTheOldest(Session session) async {
+  final root = _folder;
+  final most = StudysetSources.of(session.serverpod).maxKeptBytes;
+  final sizes = <String, int>{};
+  if (root.existsSync()) {
+    for (final folder in root.listSync().whereType<Directory>()) {
+      sizes[_idOf(folder)] = await _sizeOf(folder);
+    }
+  }
+  var total = sizes.values.fold(0, (sum, bytes) => sum + bytes);
+  var dropped = 0;
+  if (total > most) {
+    // SELECT s."publicId", r."version" FROM "elsewhere_release" r
+    //   JOIN "elsewhere_studyset" s ON … ORDER BY r."usedAt"
+    for (final row in await session.db.unsafeQuery(
+      'SELECT s."publicId"::text, r."version" FROM "elsewhere_release" r '
+      'JOIN "elsewhere_studyset" s ON s."id" = r."elsewhereStudysetId" '
+      'ORDER BY r."usedAt", r."id"',
+    )) {
+      // Some room, so that it isn't done for every file from here on.
+      if (total <= most * 0.9) {
+        break;
+      }
+      final [id as String, version as int] = row;
+      final before = sizes[id];
+      final folder = Directory('${root.path}/$id');
+      final kept = KeptStudyset(folder);
+      final versions = kept.versions.toSet();
+      if (before == null || !versions.remove(version)) {
+        continue;
+      }
+      // Files that its other releases name too stay.
+      dropped += await kept.prune(versions);
+      final after = await _sizeOf(folder);
+      sizes[id] = after;
+      total -= before - after;
+      if (versions.isEmpty && folder.listSync().isEmpty) {
+        await folder.delete();
+      }
+    }
+    session.log(
+      'Releases from elsewhere took up too much: $dropped went.',
+    );
+  }
+  _keptBytes[root.path] = total;
+  return dropped;
+}
+
+String _idOf(Directory folder) =>
+    folder.uri.pathSegments.lastWhere((each) => each.isNotEmpty);
+
+Future<int> _sizeOf(Directory folder) async {
+  var bytes = 0;
+  await for (final file in folder.list(recursive: true)) {
+    // One deleted meanwhile has a size of -1.
+    bytes += file is File ? max(0, file.statSync().size) : 0;
+  }
+  return bytes;
 }
 
 /// Where releases of other instances are kept: beside the repositories of
@@ -438,8 +537,17 @@ Future<int> pruneElsewhere(Session session, {required DateTime now}) async {
 /// up.
 Directory get _folder => Directory('${repositoriesFolder.path}/elsewhere');
 
-KeptStudyset _keptOf(ElsewhereStudyset studyset) =>
-    KeptStudyset(Directory('${_folder.path}/${studyset.publicId.uuid}'));
+KeptStudyset _keptOf(ElsewhereStudyset studyset) {
+  final root = _folder.path;
+  return KeptStudyset(
+    Directory('$root/${studyset.publicId.uuid}'),
+    onWritten: (bytes) {
+      if (_keptBytes[root] case final kept?) {
+        _keptBytes[root] = kept + bytes;
+      }
+    },
+  );
+}
 
 /// What [fetch] gives; a [SourceException] as the caller is told it.
 Future<T> _fetched<T>(Session session, Future<T> Function() fetch) async {
