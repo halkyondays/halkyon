@@ -40,6 +40,8 @@ import 'package:halkyone_halkyon_client/src/protocol/federation/fediverse_follow
     as _ilij59lj;
 import 'package:halkyone_halkyon_client/src/protocol/feed/feed_branch.dart'
     as _iqr9d1ck;
+import 'package:halkyone_halkyon_client/src/protocol/feed/feed_link.dart'
+    as _iarxjg9b;
 import 'package:halkyone_halkyon_client/src/protocol/feed/feed_reply.dart'
     as _igr7d6ax;
 import 'package:halkyone_halkyon_client/src/protocol/feed/feed_source.dart'
@@ -103,11 +105,14 @@ import 'federation/fediverse_follower.dart' as _ift2aa12;
 import 'federation/reported_studyset.dart' as _iqzt3358;
 import 'feed/feed_branch.dart' as _icvzsnci;
 import 'feed/feed_item.dart' as _idk6ma2y;
+import 'feed/feed_link.dart' as _in3b8yr2;
 import 'feed/feed_page.dart' as _ih6xs6bz;
 import 'feed/feed_refusal.dart' as _ibpjdmsf;
 import 'feed/feed_refused_exception.dart' as _ilh99rxk;
 import 'feed/feed_reply.dart' as _iclerblb;
 import 'feed/feed_source.dart' as _ik47063k;
+import 'feed/feed_thread.dart' as _impu7b3q;
+import 'feed/feed_thread_comment.dart' as _iu49itd2;
 import 'feedback/feedback_decision.dart' as _idsmz0xa;
 import 'feedback/feedback_message.dart' as _iqqrr7at;
 import 'feedback/feedback_message_view.dart' as _inlv2ksv;
@@ -187,11 +192,14 @@ export 'federation/fediverse_follower.dart';
 export 'federation/reported_studyset.dart';
 export 'feed/feed_branch.dart';
 export 'feed/feed_item.dart';
+export 'feed/feed_link.dart';
 export 'feed/feed_page.dart';
 export 'feed/feed_refusal.dart';
 export 'feed/feed_refused_exception.dart';
 export 'feed/feed_reply.dart';
 export 'feed/feed_source.dart';
+export 'feed/feed_thread.dart';
+export 'feed/feed_thread_comment.dart';
 export 'feedback/feedback_decision.dart';
 export 'feedback/feedback_message.dart';
 export 'feedback/feedback_message_view.dart';
@@ -287,11 +295,14 @@ class Protocol extends _isd.DatabaseSerializationManager
           _isc.getType<_iqzt3358.ReportedStudyset>,
           _isc.getType<_icvzsnci.FeedBranch>,
           _isc.getType<_idk6ma2y.FeedItem>,
+          _isc.getType<_in3b8yr2.FeedLink>,
           _isc.getType<_ih6xs6bz.FeedPage>,
           _isc.getType<_ibpjdmsf.FeedRefusal>,
           _isc.getType<_ilh99rxk.FeedRefusedException>,
           _isc.getType<_iclerblb.FeedReply>,
           _isc.getType<_ik47063k.FeedSource>,
+          _isc.getType<_impu7b3q.FeedThread>,
+          _isc.getType<_iu49itd2.FeedThreadComment>,
           _isc.getType<_idsmz0xa.FeedbackDecision>,
           _isc.getType<_iqqrr7at.FeedbackMessage>,
           _isc.getType<_inlv2ksv.FeedbackMessageView>,
@@ -371,11 +382,14 @@ class Protocol extends _isd.DatabaseSerializationManager
           _isc.getType<_iqzt3358.ReportedStudyset?>,
           _isc.getType<_icvzsnci.FeedBranch?>,
           _isc.getType<_idk6ma2y.FeedItem?>,
+          _isc.getType<_in3b8yr2.FeedLink?>,
           _isc.getType<_ih6xs6bz.FeedPage?>,
           _isc.getType<_ibpjdmsf.FeedRefusal?>,
           _isc.getType<_ilh99rxk.FeedRefusedException?>,
           _isc.getType<_iclerblb.FeedReply?>,
           _isc.getType<_ik47063k.FeedSource?>,
+          _isc.getType<_impu7b3q.FeedThread?>,
+          _isc.getType<_iu49itd2.FeedThreadComment?>,
           _isc.getType<_idsmz0xa.FeedbackDecision?>,
           _isc.getType<_iqqrr7at.FeedbackMessage?>,
           _isc.getType<_inlv2ksv.FeedbackMessageView?>,
@@ -417,6 +431,7 @@ class Protocol extends _isd.DatabaseSerializationManager
           _isc.getType<List<_iqzt3358.ReportedStudyset>>,
           _isc.getType<List<_iclerblb.FeedReply>>,
           _isc.getType<List<_idk6ma2y.FeedItem>>,
+          _isc.getType<List<_iu49itd2.FeedThreadComment>>,
           _isc.getType<List<_inlv2ksv.FeedbackMessageView>>,
           _isc.getType<List<_ic4rezvx.GrammarMatch>>,
           _isc.getType<List<String>?>,
@@ -440,6 +455,7 @@ class Protocol extends _isd.DatabaseSerializationManager
           _isc.getType<List<_iumk9owd.FederationReportView>>,
           _isc.getType<List<_imxmztxo.FeedSource>>,
           _isc.getType<List<_iqr9d1ck.FeedBranch>>,
+          _isc.getType<List<_iarxjg9b.FeedLink>>,
           _isc.getType<List<_igr7d6ax.FeedReply>>,
           _isc.getType<List<_iu9rhxob.FeedbackView>>,
           _isc.getType<Map<String, String>?>,
@@ -500,11 +516,14 @@ class Protocol extends _isd.DatabaseSerializationManager
           'ReportedStudyset',
           'FeedBranch',
           'FeedItem',
+          'FeedLink',
           'FeedPage',
           'FeedRefusal',
           'FeedRefusedException',
           'FeedReply',
           'FeedSource',
+          'FeedThread',
+          'FeedThreadComment',
           'FeedbackDecision',
           'FeedbackMessage',
           'FeedbackMessageView',
@@ -3693,6 +3712,9 @@ class Protocol extends _isd.DatabaseSerializationManager
     if (t == _idk6ma2y.FeedItem) {
       return _idk6ma2y.FeedItem.fromJson(data) as T;
     }
+    if (t == _in3b8yr2.FeedLink) {
+      return _in3b8yr2.FeedLink.fromJson(data) as T;
+    }
     if (t == _ih6xs6bz.FeedPage) {
       return _ih6xs6bz.FeedPage.fromJson(data) as T;
     }
@@ -3707,6 +3729,12 @@ class Protocol extends _isd.DatabaseSerializationManager
     }
     if (t == _ik47063k.FeedSource) {
       return _ik47063k.FeedSource.fromJson(data) as T;
+    }
+    if (t == _impu7b3q.FeedThread) {
+      return _impu7b3q.FeedThread.fromJson(data) as T;
+    }
+    if (t == _iu49itd2.FeedThreadComment) {
+      return _iu49itd2.FeedThreadComment.fromJson(data) as T;
     }
     if (t == _idsmz0xa.FeedbackDecision) {
       return _idsmz0xa.FeedbackDecision.fromJson(data) as T;
@@ -3990,6 +4018,9 @@ class Protocol extends _isd.DatabaseSerializationManager
     if (t == _isc.getType<_idk6ma2y.FeedItem?>()) {
       return (data != null ? _idk6ma2y.FeedItem.fromJson(data) : null) as T;
     }
+    if (t == _isc.getType<_in3b8yr2.FeedLink?>()) {
+      return (data != null ? _in3b8yr2.FeedLink.fromJson(data) : null) as T;
+    }
     if (t == _isc.getType<_ih6xs6bz.FeedPage?>()) {
       return (data != null ? _ih6xs6bz.FeedPage.fromJson(data) : null) as T;
     }
@@ -4007,6 +4038,13 @@ class Protocol extends _isd.DatabaseSerializationManager
     }
     if (t == _isc.getType<_ik47063k.FeedSource?>()) {
       return (data != null ? _ik47063k.FeedSource.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_impu7b3q.FeedThread?>()) {
+      return (data != null ? _impu7b3q.FeedThread.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_iu49itd2.FeedThreadComment?>()) {
+      return (data != null ? _iu49itd2.FeedThreadComment.fromJson(data) : null)
+          as T;
     }
     if (t == _isc.getType<_idsmz0xa.FeedbackDecision?>()) {
       return (data != null ? _idsmz0xa.FeedbackDecision.fromJson(data) : null)
@@ -4175,6 +4213,12 @@ class Protocol extends _isd.DatabaseSerializationManager
               .toList()
           as T;
     }
+    if (t == List<_iu49itd2.FeedThreadComment>) {
+      return (data as List)
+              .map((e) => deserialize<_iu49itd2.FeedThreadComment>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_inlv2ksv.FeedbackMessageView>) {
       return (data as List)
               .map((e) => deserialize<_inlv2ksv.FeedbackMessageView>(e))
@@ -4309,6 +4353,12 @@ class Protocol extends _isd.DatabaseSerializationManager
               .toList()
           as T;
     }
+    if (t == List<_iarxjg9b.FeedLink>) {
+      return (data as List)
+              .map((e) => deserialize<_iarxjg9b.FeedLink>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_igr7d6ax.FeedReply>) {
       return (data as List)
               .map((e) => deserialize<_igr7d6ax.FeedReply>(e))
@@ -4405,11 +4455,14 @@ class Protocol extends _isd.DatabaseSerializationManager
       _iqzt3358.ReportedStudyset => 'ReportedStudyset',
       _icvzsnci.FeedBranch => 'FeedBranch',
       _idk6ma2y.FeedItem => 'FeedItem',
+      _in3b8yr2.FeedLink => 'FeedLink',
       _ih6xs6bz.FeedPage => 'FeedPage',
       _ibpjdmsf.FeedRefusal => 'FeedRefusal',
       _ilh99rxk.FeedRefusedException => 'FeedRefusedException',
       _iclerblb.FeedReply => 'FeedReply',
       _ik47063k.FeedSource => 'FeedSource',
+      _impu7b3q.FeedThread => 'FeedThread',
+      _iu49itd2.FeedThreadComment => 'FeedThreadComment',
       _idsmz0xa.FeedbackDecision => 'FeedbackDecision',
       _iqqrr7at.FeedbackMessage => 'FeedbackMessage',
       _inlv2ksv.FeedbackMessageView => 'FeedbackMessageView',
@@ -4552,6 +4605,8 @@ class Protocol extends _isd.DatabaseSerializationManager
         return 'FeedBranch';
       case _idk6ma2y.FeedItem():
         return 'FeedItem';
+      case _in3b8yr2.FeedLink():
+        return 'FeedLink';
       case _ih6xs6bz.FeedPage():
         return 'FeedPage';
       case _ibpjdmsf.FeedRefusal():
@@ -4562,6 +4617,10 @@ class Protocol extends _isd.DatabaseSerializationManager
         return 'FeedReply';
       case _ik47063k.FeedSource():
         return 'FeedSource';
+      case _impu7b3q.FeedThread():
+        return 'FeedThread';
+      case _iu49itd2.FeedThreadComment():
+        return 'FeedThreadComment';
       case _idsmz0xa.FeedbackDecision():
         return 'FeedbackDecision';
       case _iqqrr7at.FeedbackMessage():
@@ -4804,6 +4863,9 @@ class Protocol extends _isd.DatabaseSerializationManager
     if (dataClassName == 'FeedItem') {
       return deserialize<_idk6ma2y.FeedItem>(data['data']);
     }
+    if (dataClassName == 'FeedLink') {
+      return deserialize<_in3b8yr2.FeedLink>(data['data']);
+    }
     if (dataClassName == 'FeedPage') {
       return deserialize<_ih6xs6bz.FeedPage>(data['data']);
     }
@@ -4818,6 +4880,12 @@ class Protocol extends _isd.DatabaseSerializationManager
     }
     if (dataClassName == 'FeedSource') {
       return deserialize<_ik47063k.FeedSource>(data['data']);
+    }
+    if (dataClassName == 'FeedThread') {
+      return deserialize<_impu7b3q.FeedThread>(data['data']);
+    }
+    if (dataClassName == 'FeedThreadComment') {
+      return deserialize<_iu49itd2.FeedThreadComment>(data['data']);
     }
     if (dataClassName == 'FeedbackDecision') {
       return deserialize<_idsmz0xa.FeedbackDecision>(data['data']);

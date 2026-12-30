@@ -60,12 +60,16 @@ import 'package:halkyone_halkyon_client/src/protocol/federation/fediverse_follow
     as _ilij59lj;
 import 'package:halkyone_halkyon_client/src/protocol/feed/feed_branch.dart'
     as _iqr9d1ck;
+import 'package:halkyone_halkyon_client/src/protocol/feed/feed_link.dart'
+    as _iarxjg9b;
 import 'package:halkyone_halkyon_client/src/protocol/feed/feed_page.dart'
     as _ibi0c9m9;
 import 'package:halkyone_halkyon_client/src/protocol/feed/feed_reply.dart'
     as _igr7d6ax;
 import 'package:halkyone_halkyon_client/src/protocol/feed/feed_source.dart'
     as _imxmztxo;
+import 'package:halkyone_halkyon_client/src/protocol/feed/feed_thread.dart'
+    as _i85kkbut;
 import 'package:halkyone_halkyon_client/src/protocol/feedback/feedback_view.dart'
     as _iu9rhxob;
 import 'package:halkyone_halkyon_client/src/protocol/grammar/grammar_check.dart'
@@ -976,17 +980,56 @@ class EndpointFeed extends _isc.EndpointRef {
 
   /// Has the caller answer [post], the `FeedItem.id` of another server's
   /// post, with [text], plain text of at most 600 characters. Everyone can
-  /// read it. Throws a [FeedRefusedException], or a
+  /// read it. With [comment], the `FeedThreadComment.id` of a reply to it,
+  /// that is answered instead. Throws a [FeedRefusedException], or a
   /// [DiscussionRefusedException] for an empty or too long [text].
   _ida.Future<_igr7d6ax.FeedReply> reply(
     int post,
-    String text,
-  ) => caller.callServerEndpoint<_igr7d6ax.FeedReply>(
+    String text, {
+    int? comment,
+  }) => caller.callServerEndpoint<_igr7d6ax.FeedReply>(
     'feed',
     'reply',
     {
       'post': post,
       'text': text,
+      'comment': comment,
+    },
+  );
+
+  /// The [post], the `FeedItem.id` of another server's post, and what was
+  /// replied to it there and here, asking the other servers for it unless
+  /// they were a moment ago. Throws a [NotFoundException] (`post`) for one
+  /// the caller isn't shown.
+  _ida.Future<_i85kkbut.FeedThread> thread(int post) =>
+      caller.callServerEndpoint<_i85kkbut.FeedThread>(
+        'feed',
+        'thread',
+        {'post': post},
+      );
+
+  /// Which web pages the posts of other servers the caller is shown are
+  /// about, the latest first. The app finds the page they read among them
+  /// itself, so that the instance isn't told what they read.
+  _ida.Future<List<_iarxjg9b.FeedLink>> links() =>
+      caller.callServerEndpoint<List<_iarxjg9b.FeedLink>>(
+        'feed',
+        'links',
+        {},
+      );
+
+  /// Blocks for the caller who wrote [comment], the `FeedThreadComment.id` of
+  /// a reply to [post], as [block] does who wrote that. Throws a
+  /// [NotFoundException] (`comment`) for one the caller isn't shown.
+  _ida.Future<void> blockCommenter(
+    int post,
+    int comment,
+  ) => caller.callServerEndpoint<void>(
+    'feed',
+    'blockCommenter',
+    {
+      'post': post,
+      'comment': comment,
     },
   );
 

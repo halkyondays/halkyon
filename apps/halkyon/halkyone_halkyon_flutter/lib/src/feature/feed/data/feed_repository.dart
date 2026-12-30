@@ -1,5 +1,7 @@
+import 'package:clock/clock.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/feed/data/feed_gateway.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/feed/model/feed.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/feed/model/web_page.dart';
 
 /// Whom and what the person follows, here and on other servers, and what
 /// those post (ADR 0050). The instance keeps it, and nobody else here is told;
@@ -37,10 +39,32 @@ class FeedRepository(final FeedGateway _gateway) {
   /// What they are shown, the latest first, after a page's `next`.
   Future<FeedPage> posts({String? after}) => _gateway.posts(after: after);
 
-  /// Has the person answer [post], another server's, for everyone to read.
-  /// Throws a [FeedRefusedException].
-  Future<FeedReply> reply(FeedItem post, String text) =>
-      _gateway.reply(post.id, text);
+  /// Has the person answer [post], another server's, or with [comment] that
+  /// reply to it, for everyone to read. Throws a [FeedRefusedException].
+  Future<FeedReply> reply(FeedItem post, String text, {FeedComment? comment}) =>
+      _gateway.reply(post.id, text, comment: comment?.id);
+
+  /// The post [id] of another server and what was replied to it.
+  Future<FeedThread> thread(int id) => _gateway.thread(id);
+
+  /// The posts the person is shown that are about the web page at [address],
+  /// the latest first. The instance only gives which pages all of them are
+  /// about: it isn't told that the person is on this one.
+  Future<List<FeedLink>> postsAbout(String address) async {
+    final now = clock.now();
+    if (_linksAt == null || now.difference(_linksAt!) > _linksLifetime) {
+      _links = await _gateway.links();
+      _linksAt = now;
+    }
+    return [
+      for (final link in _links)
+        if (link.pages.any((page) => isSamePage('$page', address))) link,
+    ];
+  }
+
+  static const _linksLifetime = Duration(minutes: 5);
+  List<FeedLink> _links = const [];
+  DateTime? _linksAt;
 
   /// Everything they answered, the latest first, after the reply [after];
   /// none for no more.
@@ -53,4 +77,8 @@ class FeedRepository(final FeedGateway _gateway) {
   /// Blocks who wrote [post], another server's: they are followed no longer,
   /// and nothing of theirs is shown.
   Future<void> block(FeedItem post) => _gateway.block(post.id);
+
+  /// Blocks who wrote [comment], a reply to [post], likewise.
+  Future<void> blockCommenter(FeedItem post, FeedComment comment) =>
+      _gateway.blockCommenter(post.id, comment.id!);
 }

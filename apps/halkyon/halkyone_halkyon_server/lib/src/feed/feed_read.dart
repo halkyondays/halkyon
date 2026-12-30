@@ -17,12 +17,14 @@ const feedPageSize = 20;
 
 /// What [viewer] is shown by those they follow, the latest first, after what
 /// [after], a `FeedPage.next`, names; with [source], by that one alone. What
-/// is of here shows only as long as everyone may see it.
+/// is of here shows only as long as everyone may see it. With [only], a
+/// `FeedItem.id`, that alone, if they are shown it.
 Future<FeedPage> readFeed(
   Session session,
   UuidValue viewer, {
   String? after,
   String? source,
+  int? only,
 }) async {
   final (at, id) = _cursor(after);
   // Each post once, when it first came to them, whoever passed it on; not
@@ -32,22 +34,11 @@ Future<FeedPage> readFeed(
 SELECT p."id", min(e."at") AS "at",
   jsonb_object_agg(f."source", coalesce(f."displayName", f."name"))::text
     AS "through"
-FROM "feed_follow" f
-JOIN "feed_entry" e ON e."source" = f."source"
-JOIN "feed_post" p ON p."id" = e."postId"
-WHERE f."authUserId" = @viewer
+$_shown
   AND (@source::text IS NULL OR f."source" = @source)
+  AND (@only::bigint IS NULL OR p."id" = @only)
   AND (p."remote" IS NOT NULL OR p."questionId" IS NOT NULL
     OR p."version" IS NOT NULL)
-  AND NOT EXISTS (
-    SELECT 1 FROM "feed_mute" m
-    WHERE m."followId" = f."id"
-      AND strpos(p."topics", '|' || m."topic" || '|') > 0
-  )
-  AND NOT EXISTS (
-    SELECT 1 FROM "federation_block" b
-    WHERE b."authUserId" = @viewer AND b."remote" = p."remote"
-  )
 GROUP BY p."id"
 HAVING @at::timestamp IS NULL OR (min(e."at"), p."id") < (@at, @id)
 ORDER BY min(e."at") DESC, p."id" DESC
@@ -56,6 +47,7 @@ LIMIT ${feedPageSize + 1}
     parameters: QueryParameters.named({
       'viewer': viewer.uuid,
       'source': source,
+      'only': only,
       'at': at,
       'id': id,
     }),
@@ -125,6 +117,36 @@ LIMIT ${feedPageSize + 1}
   );
 }
 
+/// How many of the latest posts are looked through for one page.
+const maxFeedLinks = 1000;
+
+/// Which web pages the posts [viewer] is shown are about, the latest
+/// [maxFeedLinks] of other servers.
+Future<List<FeedLink>> feedLinks(Session session, UuidValue viewer) async {
+  final blockedServers = await HalkyoneFederation.of(
+    session.serverpod,
+  ).blockedDomains(session.federation());
+  return [
+    for (final row in await session.db.unsafeQuery(
+      '''
+SELECT p."id", p."link", p."url", p."host", p."name", p."displayName"
+$_shown AND p."remote" IS NOT NULL
+GROUP BY p."id"
+ORDER BY min(e."at") DESC, p."id" DESC
+LIMIT $maxFeedLinks
+''',
+      parameters: QueryParameters.named({'viewer': viewer.uuid}),
+    ))
+      if (!isWithin(row[3]! as String, blockedServers))
+        FeedLink(
+          id: row[0]! as int,
+          by: personElsewhere(row[4]! as String, row[5] as String?),
+          link: row[1] as String?,
+          url: row[2] as String?,
+        ),
+  ];
+}
+
 /// The post [id] of another server, where [viewer] is shown it by somebody
 /// they follow, and the community it came to them through; null for any
 /// other.
@@ -136,19 +158,7 @@ Future<({FeedPost post, String? group})?> shownPost(
   final through = await session.db.unsafeQuery(
     '''
 SELECT f."source", f."kind"
-FROM "feed_follow" f
-JOIN "feed_entry" e ON e."source" = f."source"
-JOIN "feed_post" p ON p."id" = e."postId"
-WHERE f."authUserId" = @viewer AND p."id" = @id AND p."remote" IS NOT NULL
-  AND NOT EXISTS (
-    SELECT 1 FROM "feed_mute" m
-    WHERE m."followId" = f."id"
-      AND strpos(p."topics", '|' || m."topic" || '|') > 0
-  )
-  AND NOT EXISTS (
-    SELECT 1 FROM "federation_block" b
-    WHERE b."authUserId" = @viewer AND b."remote" = p."remote"
-  )
+$_shown AND p."id" = @id AND p."remote" IS NOT NULL
 ORDER BY e."id"
 ''',
     parameters: QueryParameters.named({'viewer': viewer.uuid, 'id': id}),
@@ -172,6 +182,23 @@ ORDER BY e."id"
         .firstOrNull,
   );
 }
+
+/// Every post (`p`) that came (`e`) from one whom `@viewer` follows (`f`), but
+/// for what they switched off and whom they blocked.
+const _shown = '''
+FROM "feed_follow" f
+JOIN "feed_entry" e ON e."source" = f."source"
+JOIN "feed_post" p ON p."id" = e."postId"
+WHERE f."authUserId" = @viewer
+  AND NOT EXISTS (
+    SELECT 1 FROM "feed_mute" m
+    WHERE m."followId" = f."id"
+      AND strpos(p."topics", '|' || m."topic" || '|') > 0
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM "federation_block" b
+    WHERE b."authUserId" = @viewer AND b."remote" = p."remote"
+  )''';
 
 (DateTime?, int?) _cursor(String? after) {
   if (after?.split('-') case [final at, final id]) {
@@ -212,10 +239,10 @@ Future<FeedItem?> _question(
     }
     by = personElsewhere(known.name!, known.displayName);
   } else {
-    if (await _isBlocked(session, it.authUserId!, by: viewer)) {
+    if (await isBlockedHere(session, it.authUserId!, by: viewer)) {
       return null;
     }
-    by = await _personHere(session, it.authUserId!);
+    by = await personHere(session, it.authUserId!);
   }
   return FeedItem(
     id: post.id!,
@@ -257,7 +284,7 @@ Future<FeedItem?> _release(
           post.version,
         );
   if (note == null ||
-      await _isBlocked(session, published!.authUserId, by: viewer)) {
+      await isBlockedHere(session, published!.authUserId, by: viewer)) {
     return null;
   }
   // SELECT … FROM "studyset_release"
@@ -268,7 +295,7 @@ Future<FeedItem?> _release(
         t.publishedStudysetId.equals(published.id) &
         t.version.equals(post.version),
   ))!;
-  final by = await _personHere(session, published.authUserId);
+  final by = await personHere(session, published.authUserId);
   final writer = await federatedPerson(session, published.authUserId);
   return FeedItem(
     id: post.id!,
@@ -299,7 +326,7 @@ List<String> _but(String? writer, Map<String, String> through) => [
 
 /// Whether [by] and [person] have to do with each other no more: either
 /// blocked the other.
-Future<bool> _isBlocked(
+Future<bool> isBlockedHere(
   Session session,
   UuidValue person, {
   required UuidValue by,
@@ -314,7 +341,8 @@ Future<bool> _isBlocked(
     ) >
     0;
 
-Future<FeedbackPerson?> _personHere(Session session, UuidValue person) async {
+/// [person] of here, as their public profile shows them; null without one.
+Future<FeedbackPerson?> personHere(Session session, UuidValue person) async {
   final profile = await profileOf(session, person);
   return profile == null
       ? null

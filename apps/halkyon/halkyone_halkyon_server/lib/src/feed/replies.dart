@@ -8,6 +8,7 @@ import 'package:halkyone_halkyon_server/src/federation/public_threads.dart';
 import 'package:halkyone_halkyon_server/src/federation/rich_html.dart';
 import 'package:halkyone_halkyon_server/src/federation/told_posts.dart';
 import 'package:halkyone_halkyon_server/src/feed/feed_read.dart';
+import 'package:halkyone_halkyon_server/src/feed/feed_thread.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart' hide Note;
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
@@ -46,15 +47,16 @@ UuidValue? replyIn(String objectId) {
 }
 
 /// Has [person] answer [post], a `FeedItem.id` of another server's post they
-/// are shown, with [text], for everyone to read. Throws a
-/// [FeedRefusedException], or a [DiscussionRefusedException] for a [text]
-/// that is empty or too long.
+/// are shown, or with [comment] what somebody elsewhere replied to it, with
+/// [text], for everyone to read. Throws a [FeedRefusedException], or a
+/// [DiscussionRefusedException] for a [text] that is empty or too long.
 Future<FeedReply> replyFor(
   Session session,
   UuidValue person,
   int post,
-  String text,
-) async {
+  String text, {
+  int? comment,
+}) async {
   if (!federatesOn(session.serverpod)) {
     throw FeedRefusedException(reason: FeedRefusal.notOffered);
   }
@@ -63,7 +65,10 @@ Future<FeedReply> replyFor(
   }
   final body = checkedComment(text);
   final shown = await shownPost(session, person, post);
-  if (shown == null) {
+  final under = shown == null || comment == null
+      ? null
+      : await shownComment(session, person, shown.post, comment);
+  if (shown == null || (comment != null && under == null)) {
     throw FeedRefusedException(reason: FeedRefusal.notFound);
   }
   if (!await _repliesPerPerson.tryRecordAttempt(session, key: person.uuid)) {
@@ -77,9 +82,9 @@ Future<FeedReply> replyFor(
       session,
       FediverseReply(
         authUserId: person,
-        object: answered.uri,
-        author: answered.remote!,
-        name: answered.name!,
+        object: under?.uri ?? answered.uri,
+        author: under?.remote ?? answered.remote!,
+        name: under?.name ?? answered.name!,
         group: group,
         body: body,
         createdAt: clock.now().toUtc(),
@@ -93,7 +98,7 @@ Future<FeedReply> replyFor(
       note: note,
       audience: const Audience.public(),
     );
-    return _viewOf(reply);
+    return replyView(reply);
   });
 }
 
@@ -144,7 +149,7 @@ Future<Map<String, List<FeedReply>>> repliesOf(
       where: (t) => t.authUserId.equals(person) & t.object.inSet(objects),
       orderBy: (t) => t.createdAt,
     )) {
-      (replies[reply.object] ??= []).add(_viewOf(reply));
+      (replies[reply.object] ??= []).add(replyView(reply));
     }
   }
   return replies;
@@ -171,7 +176,7 @@ Future<List<FeedReply>> allRepliesOf(
     orderBy: (t) => t.id.desc(),
     limit: repliesPageSize,
   ))
-    _viewOf(reply),
+    replyView(reply),
 ];
 
 /// The reply [id] as other servers read it; null where there is none, or not
@@ -235,7 +240,8 @@ Set<Uri> _concernedBy(FediverseReply reply) => {
   if (reply.group case final group?) Uri.parse(group),
 };
 
-FeedReply _viewOf(FediverseReply reply) => FeedReply(
+/// [reply] as who wrote it is shown it.
+FeedReply replyView(FediverseReply reply) => FeedReply(
   id: reply.id!,
   text: reply.body,
   to: reply.name,

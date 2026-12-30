@@ -34,6 +34,8 @@ fields:
   ### for nothing to read.
   dueAt: DateTime?
   attempts: int, default=0
+  ### When its server was last asked what was replied to it; null for never.
+  repliesAt: DateTime?
 indexes:
   feed_post_uri_idx:
     fields: uri

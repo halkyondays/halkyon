@@ -15,6 +15,7 @@ import 'package:halkyone_halkyon_flutter/src/feature/feed/model/feed.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/feed/widget/following_screen.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/feed/widget/reply_sheet.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/feed/widget/reply_tile.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/feed/widget/thread_screen.dart';
 import 'package:halkyone_ui/halkyone_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -169,18 +170,14 @@ class const _Item(final FeedItem item) extends StatelessWidget {
                   style: muted,
                 ),
               ),
-              if (item.kind == FeedItemKind.post)
-                if (item.by case final writer?)
-                  PopupMenuButton<void>(
-                    icon: const Icon(LucideIcons.ellipsisVertical),
-                    itemBuilder: (menuContext) => [
-                      PopupMenuItem(
-                        // The menu's own context is gone by then.
-                        onTap: () => unawaited(_block(context, writer.name)),
-                        child: Text(l10n.fediverseBlockNamed(writer.name)),
-                      ),
-                    ],
-                  ),
+              PostMenu(
+                by: item.by,
+                content: item.content,
+                url: item.kind == FeedItemKind.release ? null : item.url,
+                onBlocked: item.kind == FeedItemKind.post
+                    ? () => _block(context)
+                    : null,
+              ),
             ],
           ),
           if (item.through.isNotEmpty)
@@ -225,6 +222,12 @@ class const _Item(final FeedItem item) extends StatelessWidget {
                   icon: const Icon(LucideIcons.reply, size: 18),
                   label: Text(l10n.feedReply),
                 ),
+              if (item.kind == FeedItemKind.post)
+                TextButton.icon(
+                  onPressed: () => unawaited(_openThread(context)),
+                  icon: const Icon(LucideIcons.messagesSquare, size: 18),
+                  label: Text(l10n.feedThread),
+                ),
               if (item.link case final link?)
                 TextButton.icon(
                   onPressed: () => unawaited(_open(link)),
@@ -259,7 +262,8 @@ class const _Item(final FeedItem item) extends StatelessWidget {
     );
   }
 
-  Future<void> _block(BuildContext context, String name) async {
+  Future<void> _block(BuildContext context) async {
+    final name = item.by!.name;
     final bloc = context.read<FeedBloc>();
     final l10n = AppLocalizations.of(context);
     if (await confirmDestructiveAction(
@@ -277,6 +281,14 @@ class const _Item(final FeedItem item) extends StatelessWidget {
     final reply = await showReplySheet(context, item);
     if (reply != null) {
       bloc.add(FeedEventReplied(item, reply));
+    }
+  }
+
+  Future<void> _openThread(BuildContext context) async {
+    final bloc = context.read<FeedBloc>();
+    final read = await showThreadScreen(context, item.id);
+    if (read != null) {
+      bloc.add(FeedEventThreadRead(read));
     }
   }
 

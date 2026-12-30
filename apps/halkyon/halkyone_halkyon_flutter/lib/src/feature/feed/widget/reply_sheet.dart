@@ -10,14 +10,19 @@ import 'package:halkyone_halkyon_flutter/src/feature/feed/widget/feed_texts.dart
 import 'package:halkyone_ui/halkyone_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Has the person answer [post], another server's; returns the reply once it
-/// is sent, null where they leave it. What they typed stays until then.
-Future<FeedReply?> showReplySheet(BuildContext context, FeedItem post) {
+/// Has the person answer [post], another server's, or with [comment] that
+/// reply to it; returns the reply once it is sent, null where they leave it.
+/// What they typed stays until then.
+Future<FeedReply?> showReplySheet(
+  BuildContext context,
+  FeedItem post, {
+  FeedComment? comment,
+}) {
   final feed = PersonDependencies.of(context).feed;
   return showAdaptiveSheet<FeedReply>(
     context,
     builder: (context) => BlocProvider(
-      create: (context) => ReplyCubit(feed, post),
+      create: (context) => ReplyCubit(feed, post, comment),
       child: const _ReplySheet(),
     ),
   );

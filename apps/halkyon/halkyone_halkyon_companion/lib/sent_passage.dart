@@ -20,6 +20,13 @@ enum SentTarget() {
 
   /// A note.
   note,
+
+  /// Nowhere: the page alone, without text, for the posts about it that the
+  /// person is shown (Halkyon's ADR 0050).
+  page;
+
+  /// What the browser offers it on: text selected, or the page.
+  String get context => this == page ? 'page' : 'selection';
 }
 
 /// Text sent from a page.
@@ -30,7 +37,7 @@ final class const SentPassage({
   /// Where it goes.
   required final SentTarget target,
 
-  /// The text selected, as the browser gives it.
+  /// The text selected, as the browser gives it; empty for the page alone.
   required final String text,
 
   /// The page's address.
@@ -101,9 +108,11 @@ Map<SentTarget, String> menuTitles(String languageTag) =>
         SentTarget.question: 'An die Frage senden',
         SentTarget.answer: 'An die Antwort senden',
         SentTarget.note: 'An die Notiz senden',
+        SentTarget.page: 'Beiträge zu dieser Seite zeigen',
       }
     : const {
         SentTarget.question: 'Send to question',
         SentTarget.answer: 'Send to answer',
         SentTarget.note: 'Send to note',
+        SentTarget.page: 'Show posts about this page',
       };

@@ -1,0 +1,11 @@
+### Which web page a post the caller is shown is about, for the app to tell
+### whether it is the one they read, without asking about that.
+class: FeedLink
+fields:
+  ### Names the post, as `FeedItem.id` does.
+  id: int
+  ### Who wrote it.
+  by: FeedbackPerson
+  ### What it links to first, and where it is read itself, as an article is.
+  link: String?
+  url: String?

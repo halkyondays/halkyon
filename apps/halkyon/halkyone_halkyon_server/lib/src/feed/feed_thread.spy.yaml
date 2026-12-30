@@ -1,0 +1,6 @@
+### A post of another server with what was replied to it.
+class: FeedThread
+fields:
+  post: FeedItem
+  ### The oldest first, whomever they answer.
+  comments: List<FeedThreadComment>

@@ -59,12 +59,16 @@ import 'package:halkyone_halkyon_server/src/generated/federation/fediverse_follo
     as _incucivk;
 import 'package:halkyone_halkyon_server/src/generated/feed/feed_branch.dart'
     as _ip2ub473;
+import 'package:halkyone_halkyon_server/src/generated/feed/feed_link.dart'
+    as _ir9dei2g;
 import 'package:halkyone_halkyon_server/src/generated/feed/feed_page.dart'
     as _iboe3qai;
 import 'package:halkyone_halkyon_server/src/generated/feed/feed_reply.dart'
     as _ikjuh2qf;
 import 'package:halkyone_halkyon_server/src/generated/feed/feed_source.dart'
     as _i6hymby3;
+import 'package:halkyone_halkyon_server/src/generated/feed/feed_thread.dart'
+    as _iw5v8xde;
 import 'package:halkyone_halkyon_server/src/generated/feedback/feedback_view.dart'
     as _ioiu4wfw;
 import 'package:halkyone_halkyon_server/src/generated/future_calls.dart'
@@ -2258,8 +2262,9 @@ class _FeedEndpoint {
   _ida.Future<_ikjuh2qf.FeedReply> reply(
     _ist.TestSessionBuilder sessionBuilder,
     int post,
-    String text,
-  ) async {
+    String text, {
+    int? comment,
+  }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
           (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
@@ -2274,6 +2279,7 @@ class _FeedEndpoint {
           parameters: _ist.testObjectToJson({
             'post': post,
             'text': text,
+            'comment': comment,
           }),
           serializationManager: _serializationManager,
         );
@@ -2281,6 +2287,96 @@ class _FeedEndpoint {
           _localUniqueSession,
           _localCallContext.arguments,
         ) as _ida.Future<_ikjuh2qf.FeedReply>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iw5v8xde.FeedThread> thread(
+    _ist.TestSessionBuilder sessionBuilder,
+    int post,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'feed',
+            method: 'thread',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'feed',
+          methodName: 'thread',
+          parameters: _ist.testObjectToJson({'post': post}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<_iw5v8xde.FeedThread>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<List<_ir9dei2g.FeedLink>> links(
+    _ist.TestSessionBuilder sessionBuilder,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'feed',
+            method: 'links',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'feed',
+          methodName: 'links',
+          parameters: _ist.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<List<_ir9dei2g.FeedLink>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<void> blockCommenter(
+    _ist.TestSessionBuilder sessionBuilder,
+    int post,
+    int comment,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'feed',
+            method: 'blockCommenter',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'feed',
+          methodName: 'blockCommenter',
+          parameters: _ist.testObjectToJson({
+            'post': post,
+            'comment': comment,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<void>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

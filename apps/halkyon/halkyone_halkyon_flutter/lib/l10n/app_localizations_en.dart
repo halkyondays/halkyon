@@ -2142,6 +2142,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Select text on a page, right-click it and send it to a question, an answer or a note.';
 
   @override
+  String companionPostBy(String name) {
+    return '$name posted about this page';
+  }
+
+  @override
+  String get companionNoPosts => 'Nobody you follow posted about this page.';
+
+  @override
   String get companionWebSource => 'Web source';
 
   @override
@@ -6704,6 +6712,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get feedReply => 'Reply';
+
+  @override
+  String get feedThread => 'Replies';
+
+  @override
+  String get feedNoComments =>
+      'No replies found. There may be some where the post is.';
+
+  @override
+  String get feedMoreComments => 'There may be more replies where the post is.';
+
+  @override
+  String get feedMakeCard => 'Make a flashcard';
+
+  @override
+  String get feedMakeNote => 'Write a note';
+
+  @override
+  String get feedFromPost => 'From this post';
 
   @override
   String get feedReplyHelp =>

@@ -1,3 +1,5 @@
+import 'package:halkyone_editor/halkyone_editor.dart';
+import 'package:halkyone_halkyon_core/core/profile/public_person.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/feed/data/feed_gateway.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/feed/model/feed.dart';
 
@@ -98,7 +100,7 @@ class FakeFeedGateway() implements FeedGateway {
   final answered = <(int, FeedReply)>[];
 
   @override
-  Future<FeedReply> reply(int post, String text) async {
+  Future<FeedReply> reply(int post, String text, {int? comment}) async {
     _reach();
     final reply = FeedReply(
       id: 'reply-${answered.length}',
@@ -108,7 +110,72 @@ class FakeFeedGateway() implements FeedGateway {
       post: Uri.parse('https://mastodon.example/@bob/$post'),
     );
     answered.add((post, reply));
+    if (comment != null) {
+      answeredComments[reply.id] = comment;
+    }
     return reply;
+  }
+
+  /// Which replies answer which comments, by their ids.
+  final answeredComments = <String, int>{};
+
+  /// What others replied, by post.
+  final comments = <int, List<FeedComment>>{};
+
+  /// How often each post's replies were asked for.
+  final threadsRead = <int>[];
+
+  @override
+  Future<FeedThread> thread(int post) async {
+    _reach();
+    threadsRead.add(post);
+    final others = comments[post] ?? const [];
+    return FeedThread(
+      post: items.firstWhere((item) => item.id == post),
+      comments: [
+        ...others,
+        for (final (id, reply) in answered)
+          if (id == post)
+            FeedComment(
+              by: const PublicPerson(handle: 'ada', displayName: 'Ada'),
+              to:
+                  others
+                      .where((it) => it.id == answeredComments[reply.id])
+                      .firstOrNull
+                      ?.by
+                      .handle ??
+                  '',
+              content: RichContent.plain(reply.text),
+              writtenAt: reply.writtenAt,
+              mine: reply,
+            ),
+      ],
+    );
+  }
+
+  @override
+  Future<List<FeedLink>> links() async {
+    _reach();
+    return [
+      for (final item in items)
+        if (item.kind == FeedItemKind.post)
+          FeedLink(
+            id: item.id,
+            by: item.by!,
+            pages: [?item.link, ?item.url],
+          ),
+    ];
+  }
+
+  @override
+  Future<void> blockCommenter(int post, int comment) async {
+    _reach();
+    final all = comments[post]!;
+    final writer = all.firstWhere((it) => it.id == comment).by;
+    comments[post] = [
+      for (final each in all)
+        if (each.by != writer) each,
+    ];
   }
 
   @override

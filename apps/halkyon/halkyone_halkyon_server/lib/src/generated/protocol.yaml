@@ -68,6 +68,9 @@ feed:
   - showBranch:
   - posts:
   - reply:
+  - thread:
+  - links:
+  - blockCommenter:
   - block:
   - replies:
   - deleteReply:

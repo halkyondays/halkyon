@@ -2,6 +2,7 @@ import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
 import 'package:halkyone_halkyon_server/src/federation/followers.dart';
 import 'package:halkyone_halkyon_server/src/feed/feed_read.dart';
+import 'package:halkyone_halkyon_server/src/feed/feed_thread.dart';
 import 'package:halkyone_halkyon_server/src/feed/following.dart';
 import 'package:halkyone_halkyon_server/src/feed/replies.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
@@ -99,10 +100,58 @@ class FeedEndpoint extends Endpoint {
 
   /// Has the caller answer [post], the `FeedItem.id` of another server's
   /// post, with [text], plain text of at most 600 characters. Everyone can
-  /// read it. Throws a [FeedRefusedException], or a
+  /// read it. With [comment], the `FeedThreadComment.id` of a reply to it,
+  /// that is answered instead. Throws a [FeedRefusedException], or a
   /// [DiscussionRefusedException] for an empty or too long [text].
-  Future<FeedReply> reply(Session session, int post, String text) async =>
-      await replyFor(session, session.authenticated!.authUserId, post, text);
+  Future<FeedReply> reply(
+    Session session,
+    int post,
+    String text, {
+    int? comment,
+  }) async => await replyFor(
+    session,
+    session.authenticated!.authUserId,
+    post,
+    text,
+    comment: comment,
+  );
+
+  /// The [post], the `FeedItem.id` of another server's post, and what was
+  /// replied to it there and here, asking the other servers for it unless
+  /// they were a moment ago. Throws a [NotFoundException] (`post`) for one
+  /// the caller isn't shown.
+  Future<FeedThread> thread(Session session, int post) async =>
+      (federatesOn(session.serverpod)
+          ? await threadFor(session, session.authenticated!.authUserId, post)
+          : null) ??
+      (throw NotFoundException(what: 'post'));
+
+  /// Which web pages the posts of other servers the caller is shown are
+  /// about, the latest first. The app finds the page they read among them
+  /// itself, so that the instance isn't told what they read.
+  Future<List<FeedLink>> links(Session session) async =>
+      federatesOn(session.serverpod)
+      ? await feedLinks(session, session.authenticated!.authUserId)
+      : const [];
+
+  /// Blocks for the caller who wrote [comment], the `FeedThreadComment.id` of
+  /// a reply to [post], as [block] does who wrote that. Throws a
+  /// [NotFoundException] (`comment`) for one the caller isn't shown.
+  Future<void> blockCommenter(Session session, int post, int comment) async {
+    final person = session.authenticated!.authUserId;
+    final shown = federatesOn(session.serverpod)
+        ? await shownPost(session, person, post)
+        : null;
+    final written = shown == null
+        ? null
+        : await shownComment(session, person, shown.post, comment);
+    if (written == null) {
+      throw NotFoundException(what: 'comment');
+    }
+    final remote = written.remote!;
+    await blockRemote(session, person, Uri.parse(remote), written.name!);
+    await unfollowFor(session, person, remote);
+  }
 
   /// Blocks for the caller who wrote [post], the `FeedItem.id` of another
   /// server's post: the caller follows them no longer and is shown nothing of

@@ -1,0 +1,35 @@
+### What somebody on another server replied to a post shown here (ADR 0050).
+### Only its address is kept until somebody opens the post's replies: then it
+### is read from its own server, and again once that was a while ago.
+### Forgotten with the post. Server only.
+class: FeedComment
+serverOnly: true
+table: feed_comment
+fields:
+  postId: int, relation(parent=feed_post, onDelete=Cascade)
+  ### Its address, and that of what it replies to.
+  uri: String
+  inReplyTo: String?
+  ### Who wrote it; null until it was read.
+  remote: String?
+  host: String?
+  name: String?
+  displayName: String?
+  ### What it says: the app's rich text, as its JSON.
+  body: String, default=''
+  ### Where people read it.
+  url: String?
+  ### When it was written, in UTC, as its server says.
+  writtenAt: DateTime
+  ### When its server was asked for it last; null for not yet.
+  askedAt: DateTime?
+indexes:
+  feed_comment_uri_idx:
+    fields: uri
+    unique: true
+  feed_comment_post_idx:
+    fields: postId
+  feed_comment_remote_idx:
+    fields: remote
+  feed_comment_host_idx:
+    fields: host

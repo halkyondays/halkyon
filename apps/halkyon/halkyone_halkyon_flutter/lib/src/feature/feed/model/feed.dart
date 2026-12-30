@@ -150,6 +150,58 @@ final class const FeedReply({
   List<Object?> get props => [id, text, writtenAt, to, post];
 }
 
+/// What somebody replied to another server's post, there or here.
+final class const FeedComment({
+  required final PublicPerson by,
+  required final DateTime writtenAt,
+
+  /// Names it, to answer it or block who wrote it; null for one of here.
+  final int? id,
+
+  /// Whom it answers; empty for who wrote the post.
+  final String to = '',
+
+  /// Its text; null for one this app can't read.
+  final RichContent? content,
+
+  /// Where it is read on the web; null for nowhere of its own.
+  final Uri? url,
+
+  /// The person's own, which they can take back; null for anybody else's.
+  final FeedReply? mine,
+}) with Equatable {
+  @override
+  List<Object?> get props => [id, by, writtenAt, to, content, url, mine];
+}
+
+/// Another server's post with what was replied to it, the oldest first.
+final class const FeedThread({
+  required final FeedItem post,
+  final List<FeedComment> comments = const [],
+}) with Equatable {
+  /// What the person answered to the post itself.
+  List<FeedReply> get ownReplies => [
+    for (final comment in comments)
+      if (comment.to.isEmpty) ?comment.mine,
+  ];
+
+  @override
+  List<Object?> get props => [post, comments];
+}
+
+/// Which web pages a post the person is shown is about.
+final class const FeedLink({
+  /// Names the post, as [FeedItem.id] does.
+  required final int id,
+  required final PublicPerson by,
+
+  /// What it links to first, and where it is read itself, as an article is.
+  required final List<Uri> pages,
+}) with Equatable {
+  @override
+  List<Object?> get props => [id, by, pages];
+}
+
 /// Some of what the person is shown, the latest first, and what names where
 /// the next begin; null for no more.
 typedef FeedPage = ({List<FeedItem> items, String? next});

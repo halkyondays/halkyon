@@ -3304,6 +3304,18 @@ abstract class AppLocalizations {
   /// **'Select text on a page, right-click it and send it to a question, an answer or a note.'**
   String get companionSendHint;
 
+  /// No description provided for @companionPostBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} posted about this page'**
+  String companionPostBy(String name);
+
+  /// No description provided for @companionNoPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody you follow posted about this page.'**
+  String get companionNoPosts;
+
   /// Tooltip of the button choosing the web source a page goes to
   ///
   /// In en, this message translates to:
@@ -10508,6 +10520,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reply'**
   String get feedReply;
+
+  /// No description provided for @feedThread.
+  ///
+  /// In en, this message translates to:
+  /// **'Replies'**
+  String get feedThread;
+
+  /// No description provided for @feedNoComments.
+  ///
+  /// In en, this message translates to:
+  /// **'No replies found. There may be some where the post is.'**
+  String get feedNoComments;
+
+  /// No description provided for @feedMoreComments.
+  ///
+  /// In en, this message translates to:
+  /// **'There may be more replies where the post is.'**
+  String get feedMoreComments;
+
+  /// No description provided for @feedMakeCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a flashcard'**
+  String get feedMakeCard;
+
+  /// No description provided for @feedMakeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a note'**
+  String get feedMakeNote;
+
+  /// No description provided for @feedFromPost.
+  ///
+  /// In en, this message translates to:
+  /// **'From this post'**
+  String get feedFromPost;
 
   /// No description provided for @feedReplyHelp.
   ///

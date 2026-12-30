@@ -24,3 +24,5 @@ fields:
 indexes:
   fediverse_reply_person_idx:
     fields: authUserId, object
+  fediverse_reply_object_idx:
+    fields: object

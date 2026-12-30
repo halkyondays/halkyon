@@ -38,6 +38,7 @@ abstract class FeedPost
     required this.writtenAt,
     this.dueAt,
     int? attempts,
+    this.repliesAt,
   }) : body = body ?? '',
        topics = topics ?? '',
        attempts = attempts ?? 0;
@@ -60,6 +61,7 @@ abstract class FeedPost
     required DateTime writtenAt,
     DateTime? dueAt,
     int? attempts,
+    DateTime? repliesAt,
   }) = _FeedPostImpl;
 
   factory FeedPost.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -89,6 +91,9 @@ abstract class FeedPost
           ? null
           : _is.DateTimeJsonExtension.fromJson(jsonSerialization['dueAt']),
       attempts: jsonSerialization['attempts'] as int?,
+      repliesAt: jsonSerialization['repliesAt'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(jsonSerialization['repliesAt']),
     );
   }
 
@@ -143,6 +148,9 @@ abstract class FeedPost
 
   int attempts;
 
+  /// When its server was last asked what was replied to it; null for never.
+  DateTime? repliesAt;
+
   @override
   _is.Table<int?> get table => t;
 
@@ -167,6 +175,7 @@ abstract class FeedPost
     DateTime? writtenAt,
     DateTime? dueAt = const _is.$UndefinedDateTime(),
     int? attempts,
+    DateTime? repliesAt = const _is.$UndefinedDateTime(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -190,6 +199,7 @@ abstract class FeedPost
       'writtenAt': writtenAt.toJson(),
       if (dueAt != null) 'dueAt': dueAt?.toJson(),
       'attempts': attempts,
+      if (repliesAt != null) 'repliesAt': repliesAt?.toJson(),
     };
   }
 
@@ -247,6 +257,7 @@ class _FeedPostImpl extends FeedPost {
     required DateTime writtenAt,
     DateTime? dueAt,
     int? attempts,
+    DateTime? repliesAt,
   }) : super._(
          id: id,
          uri: uri,
@@ -265,6 +276,7 @@ class _FeedPostImpl extends FeedPost {
          writtenAt: writtenAt,
          dueAt: dueAt,
          attempts: attempts,
+         repliesAt: repliesAt,
        );
 
   /// Returns a shallow copy of this [FeedPost]
@@ -289,6 +301,7 @@ class _FeedPostImpl extends FeedPost {
     DateTime? writtenAt,
     DateTime? dueAt = const _is.$UndefinedDateTime(),
     int? attempts,
+    DateTime? repliesAt = const _is.$UndefinedDateTime(),
   }) {
     return FeedPost(
       id: id is int? ? id : this.id,
@@ -312,6 +325,9 @@ class _FeedPostImpl extends FeedPost {
       writtenAt: writtenAt ?? this.writtenAt,
       dueAt: dueAt is _is.UndefinedSentinel ? this.dueAt : dueAt,
       attempts: attempts ?? this.attempts,
+      repliesAt: repliesAt is _is.UndefinedSentinel
+          ? this.repliesAt
+          : repliesAt,
     );
   }
 }
@@ -401,6 +417,12 @@ class FeedPostUpdateTable extends _is.UpdateTable<FeedPostTable> {
     table.attempts,
     value,
   );
+
+  _is.ColumnValue<DateTime, DateTime> repliesAt(DateTime? value) =>
+      _is.ColumnValue(
+        table.repliesAt,
+        value,
+      );
 }
 
 class FeedPostTable extends _is.Table<int?> {
@@ -473,6 +495,10 @@ class FeedPostTable extends _is.Table<int?> {
       this,
       hasDefault: true,
     );
+    repliesAt = _is.ColumnDateTime(
+      'repliesAt',
+      this,
+    );
   }
 
   late final FeedPostUpdateTable updateTable;
@@ -521,6 +547,9 @@ class FeedPostTable extends _is.Table<int?> {
 
   late final _is.ColumnInt attempts;
 
+  /// When its server was last asked what was replied to it; null for never.
+  late final _is.ColumnDateTime repliesAt;
+
   @override
   List<_is.Column> get columns => [
     id,
@@ -540,6 +569,7 @@ class FeedPostTable extends _is.Table<int?> {
     writtenAt,
     dueAt,
     attempts,
+    repliesAt,
   ];
 }
 

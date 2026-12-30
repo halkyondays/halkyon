@@ -5,16 +5,21 @@ import 'package:halkyone_halkyon_server/src/federation/followers.dart';
 import 'package:halkyone_halkyon_server/src/federation/foreign_posts.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_threads.dart';
 import 'package:halkyone_halkyon_server/src/federation/rich_html.dart';
+import 'package:halkyone_halkyon_server/src/feed/replies.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart' hide Note;
 import 'package:serverpod/serverpod.dart';
 
 // What reaches those who follow somebody (ADR 0050). A post of another server
 // is taken from its writer, whose server signed it. One passed on is only
 // named by who does, so it is read from its own server (`FeedReader`) before
-// anybody sees it. Replies aren't taken, nor what isn't for everyone.
+// anybody sees it. Of replies only the address is kept, and only under a post
+// here (`feed_thread.dart`); what isn't for everyone isn't taken.
 
 /// The most posts taken from one followed in an hour.
 const maxEntriesAnHour = 100;
+
+/// The most replies kept under a post.
+const maxComments = 200;
 
 /// How many characters of an article sent whole are kept: it is read where
 /// it was published.
@@ -27,6 +32,10 @@ Future<void> takeIntoFeed(
 ) async {
   final (:session, :transaction) = context;
   final ReceivedActivity(:object, :sender) = received;
+  if (object?.id case final id?
+      when object!.json['inReplyTo'] != null && isPostForEveryone(object)) {
+    return await _nameComment(session, id, object, transaction!);
+  }
   if (object?.id == null ||
       sender == null ||
       !isForFeed(object!) ||
@@ -61,6 +70,7 @@ Future<void> takeBoostIntoFeed(
   }
   if (isActivity && carried.type != 'Create') {
     if (const {'Update', 'Delete'}.contains(carried.type)) {
+      await _askAgain(session, uri, transaction);
       // UPDATE "feed_post" SET "dueAt" = $1
       //   WHERE "uri" = $2 AND "remote" IS NOT NULL AND "dueAt" IS NULL
       await FeedPost.db.updateWhere(
@@ -77,7 +87,7 @@ Future<void> takeBoostIntoFeed(
   }
   final object = isActivity ? carried.objects('object').firstOrNull : carried;
   if (object?.json['inReplyTo'] != null) {
-    return;
+    return await _nameComment(session, uri, object!, transaction!);
   }
   final server = HalkyoneFederation.of(session.serverpod);
   final FeedPost post;
@@ -114,6 +124,9 @@ Future<void> takeEditIntoFeed(
 ) async {
   final (:session, :transaction) = context;
   final ReceivedActivity(:object, :sender) = received;
+  if (object?.id case final id?) {
+    await _askAgain(session, id, transaction, by: received.senderId);
+  }
   final known = object?.id == null
       ? null
       : await _find(session, '${object!.id}', transaction);
@@ -149,12 +162,143 @@ Future<void> takeDeletionFromFeed(
       where: (t) => t.remote.equals(sender),
       transaction: transaction,
     );
+    // DELETE FROM "feed_comment" WHERE "remote" = $1
+    await FeedComment.db.deleteWhere(
+      session,
+      where: (t) => t.remote.equals(sender),
+      transaction: transaction,
+    );
     await forgetSource(session, sender, transaction: transaction);
   } else if (id != null) {
     // DELETE FROM "feed_post" WHERE "remote" = $1 AND "uri" = $2
     await FeedPost.db.deleteWhere(
       session,
       where: (t) => t.remote.equals(sender) & t.uri.equals('$id'),
+      transaction: transaction,
+    );
+    // DELETE FROM "feed_comment" WHERE "remote" = $1 AND "uri" = $2
+    await FeedComment.db.deleteWhere(
+      session,
+      where: (t) => t.remote.equals(sender) & t.uri.equals('$id'),
+      transaction: transaction,
+    );
+  }
+}
+
+/// Has the reply at [uri], if it is under a post here and is [by] whoever says
+/// so, read again before anybody sees it.
+Future<void> _askAgain(
+  Session session,
+  Uri uri,
+  Transaction? transaction, {
+  Uri? by,
+}) async {
+  // UPDATE "feed_comment" SET "askedAt" = NULL
+  //   WHERE "uri" = $1 [AND "remote" = $2]
+  await FeedComment.db.updateWhere(
+    session,
+    columnValues: (t) => [t.askedAt(null)],
+    where: (t) => by == null
+        ? t.uri.equals('$uri')
+        : t.uri.equals('$uri') & t.remote.equals('$by'),
+    transaction: transaction,
+  );
+}
+
+/// Keeps where the reply [object] is, at [uri], if it is under a post here. It
+/// is read when somebody asks for it.
+Future<void> _nameComment(
+  Session session,
+  Uri uri,
+  ApObject object,
+  Transaction transaction,
+) async {
+  final to = object.uri('inReplyTo');
+  if (to == null ||
+      isSameOrigin(
+        uri,
+        HalkyoneFederation.of(session.serverpod).addresses.origin,
+      )) {
+    return;
+  }
+  final post = await postAbove(session, to, transaction: transaction);
+  if (post != null) {
+    await nameComments(
+      session,
+      post,
+      {uri},
+      inReplyTo: to,
+      transaction: transaction,
+    );
+  }
+}
+
+/// The post here that what is at [uri] is, or is a reply to, whether that was
+/// written elsewhere or here; null for none.
+Future<int?> postAbove(
+  Session session,
+  Uri uri, {
+  Transaction? transaction,
+}) async {
+  final objectId = HalkyoneFederation.of(
+    session.serverpod,
+  ).addresses.objectAt(uri);
+  var at = '$uri';
+  if (objectId != null) {
+    final id = replyIn(objectId);
+    // SELECT … FROM "fediverse_reply" WHERE "id" = $1
+    final reply = id == null
+        ? null
+        : await FediverseReply.db.findById(
+            session,
+            id,
+            transaction: transaction,
+          );
+    if (reply == null) {
+      return null;
+    }
+    at = reply.object;
+  }
+  return (await _find(session, at, transaction))?.id ??
+      // SELECT … FROM "feed_comment" WHERE "uri" = $1
+      (await FeedComment.db.findFirstRow(
+        session,
+        where: (t) => t.uri.equals(at),
+        transaction: transaction,
+      ))?.postId;
+}
+
+/// Keeps that there are replies to [post] at [uris], where there aren't
+/// [maxComments] already.
+Future<void> nameComments(
+  Session session,
+  int post,
+  Set<Uri> uris, {
+  Uri? inReplyTo,
+  Transaction? transaction,
+}) async {
+  // SELECT count(*) FROM "feed_comment" WHERE "postId" = $1
+  final free =
+      maxComments -
+      await FeedComment.db.count(
+        session,
+        where: (t) => t.postId.equals(post),
+        transaction: transaction,
+      );
+  if (free > 0 && uris.isNotEmpty) {
+    // INSERT INTO "feed_comment" … ON CONFLICT DO NOTHING
+    await FeedComment.db.insert(
+      session,
+      [
+        for (final uri in uris.take(free))
+          FeedComment(
+            postId: post,
+            uri: '$uri',
+            inReplyTo: inReplyTo?.toString(),
+            writtenAt: clock.now().toUtc(),
+          ),
+      ],
+      ignoreConflicts: true,
       transaction: transaction,
     );
   }
@@ -437,6 +581,12 @@ Future<void> forgetServer(
   );
   // DELETE FROM "feed_post" WHERE "host" = $1 OR "host" LIKE $2
   await FeedPost.db.deleteWhere(
+    session,
+    where: (t) => t.host.equals(domain) | t.host.like('%.$domain'),
+    transaction: transaction,
+  );
+  // DELETE FROM "feed_comment" WHERE "host" = $1 OR "host" LIKE $2
+  await FeedComment.db.deleteWhere(
     session,
     where: (t) => t.host.equals(domain) | t.host.like('%.$domain'),
     transaction: transaction,

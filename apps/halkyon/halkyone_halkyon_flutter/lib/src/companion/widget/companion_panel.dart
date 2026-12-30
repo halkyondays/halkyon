@@ -8,6 +8,7 @@ import 'package:halkyone_halkyon_core/feature/note/model/note_content.dart';
 import 'package:halkyone_halkyon_core/feature/pdf_source/model/pdf_source.dart';
 import 'package:halkyone_halkyon_flutter/l10n/app_localizations.dart';
 import 'package:halkyone_halkyon_flutter/src/companion/model/web_source_match.dart';
+import 'package:halkyone_halkyon_flutter/src/companion/widget/page_posts.dart';
 import 'package:halkyone_halkyon_flutter/src/core/dependencies/person_dependencies.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/card/bloc/card_composer_bloc.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/card/widget/composer/card_draft_editor.dart';
@@ -45,6 +46,10 @@ enum _Mode() {
 class const CompanionPanel({
   required final String studysetId,
   required final SentClips clips,
+
+  /// Whether the posts about the page show, from those the person follows
+  /// (Halkyon's ADR 0050).
+  final bool showsPosts = false,
   super.key,
 }) extends StatefulWidget {
   @override
@@ -124,6 +129,9 @@ class _CompanionPanelState() extends State<CompanionPanel> {
         _sourceId = suggestedSource(_sources, passage.address)?.id;
       }
       switch (passage.target) {
+        case SentTarget.page:
+          // The page alone, which nothing is written from yet.
+          break;
         case SentTarget.note:
           _mode = _Mode.note;
           _noteBody.text = [
@@ -286,6 +294,12 @@ class _CompanionPanelState() extends State<CompanionPanel> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          if (widget.showsPosts)
+            PagePosts(
+              key: ValueKey((page.address, page.target == SentTarget.page)),
+              address: page.address,
+              isAsked: page.target == SentTarget.page,
+            ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: _SourceChoice(

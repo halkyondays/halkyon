@@ -3,9 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/feed/data/feed_repository.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/feed/model/feed.dart';
 
-/// Answering a post of another server.
-class ReplyCubit(final FeedRepository _feed, final FeedItem _post)
-    extends Cubit<ReplyState> {
+/// Answering a post of another server, or a reply to it.
+class ReplyCubit(
+  final FeedRepository _feed,
+  final FeedItem _post, [
+  final FeedComment? _comment,
+]) extends Cubit<ReplyState> {
   this : super(const ReplyState());
 
   Future<void> send(String text) async {
@@ -15,7 +18,9 @@ class ReplyCubit(final FeedRepository _feed, final FeedItem _post)
     emit(const ReplyState(isBusy: true));
     ReplyState outcome;
     try {
-      outcome = ReplyState(sent: await _feed.reply(_post, text));
+      outcome = ReplyState(
+        sent: await _feed.reply(_post, text, comment: _comment),
+      );
     } on Object catch (error, st) {
       addError(error, st);
       outcome = ReplyState(

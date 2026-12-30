@@ -1,0 +1,16 @@
+### A reply under a post of another server, by somebody there or here.
+class: FeedThreadComment
+fields:
+  ### Names it, to answer it or block who wrote it; null for one of here.
+  id: int?
+  by: FeedbackPerson
+  ### Whom it answers, where that isn't the post's writer.
+  to: String?
+  ### Its text: rich text, as its JSON.
+  body: String
+  ### Where it is read on the web; null for nowhere of its own.
+  url: String?
+  ### When it was written, in UTC.
+  writtenAt: DateTime
+  ### The caller's own, which they can take back.
+  mine: FeedReply?

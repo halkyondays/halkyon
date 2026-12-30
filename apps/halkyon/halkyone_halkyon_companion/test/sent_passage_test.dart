@@ -38,17 +38,29 @@ void main() {
     );
   });
 
+  test('only the page is offered without text selected', () {
+    expect(
+      [
+        for (final target in SentTarget.values)
+          if (target.context == 'page') target,
+      ],
+      [SentTarget.page],
+    );
+  });
+
   test("names each menu item in the browser's language, English "
       'otherwise', () {
     expect(menuTitles('de-DE'), {
       SentTarget.question: 'An die Frage senden',
       SentTarget.answer: 'An die Antwort senden',
       SentTarget.note: 'An die Notiz senden',
+      SentTarget.page: 'Beiträge zu dieser Seite zeigen',
     });
     expect(menuTitles('fr'), {
       SentTarget.question: 'Send to question',
       SentTarget.answer: 'Send to answer',
       SentTarget.note: 'Send to note',
+      SentTarget.page: 'Show posts about this page',
     });
   });
 }

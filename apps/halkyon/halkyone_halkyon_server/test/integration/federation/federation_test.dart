@@ -2229,6 +2229,335 @@ void main() {
           expect(await endpoints.federation.blocked(signedIn(ada)), isEmpty);
         });
 
+        group("A post's replies", () {
+          /// [who] on Mastodon wrote [note], which nobody sends here.
+          Uri keep(Note note, {String who = 'cem', Audience? audience}) {
+            mastodonians.posts[note.id] = mastodon.posts.documentOf(
+              note,
+              sender: who,
+              audience: audience ?? const Audience.public(),
+            );
+            return mastodon.addresses.object(note.id);
+          }
+
+          /// Bob's post says that [replies] are on its first page and [more]
+          /// on the next, as Mastodon does.
+          Future<Uri> postWith(List<Uri> replies, {List<Uri>? more}) async {
+            final uri = await post(noteOf('<p>Hello</p>', id: 'hello'));
+            final next = mastodon.addresses.object('hello-next');
+            mastodonians.posts['hello']!['replies'] = {
+              'type': 'Collection',
+              'first': {
+                'type': 'CollectionPage',
+                'items': ['$uri', for (final reply in replies) '$reply'],
+                if (more != null) 'next': '$next',
+              },
+            };
+            mastodonians.posts['hello-next'] = {
+              'id': '$next',
+              'type': 'CollectionPage',
+              'items': [for (final reply in more ?? const <Uri>[]) '$reply'],
+            };
+            return uri;
+          }
+
+          final hello = Uri.parse('https://mastodon.example/ap/objects/hello');
+
+          Future<FeedThread> thread({UuidValue? who, int? id}) async =>
+              await endpoints.feed.thread(
+                signedIn(who ?? bella),
+                id ?? (await feed()).single.id,
+              );
+
+          Future<List<String>> said({UuidValue? who}) async => [
+            for (final comment in (await thread(who: who)).comments)
+              RegExp(
+                '"insert":"([^"]*)"',
+              ).firstMatch(comment.body)!.group(1)!,
+          ];
+
+          /// Asks again as if it were a while later.
+          Future<void> later() async {
+            // UPDATE "feed_post" SET "repliesAt" = NULL
+            await FeedPost.db.updateWhere(
+              session,
+              columnValues: (t) => [t.repliesAt(null)],
+              where: (t) => t.id > 0,
+            );
+            // UPDATE "feed_comment" SET "askedAt" = NULL
+            await FeedComment.db.updateWhere(
+              session,
+              columnValues: (t) => [t.askedAt(null)],
+              where: (t) => t.id > 0,
+            );
+          }
+
+          setUp(() async {
+            await follow('@bob@mastodon.example');
+          });
+
+          tearDown(
+            () => FeedComment.db.deleteWhere(
+              session,
+              where: (t) => t.id > 0,
+            ),
+          );
+
+          test('are read from where they were written, page by page, only '
+              'when somebody asks, and not again at once', () async {
+            final one = keep(noteOf('<p>One</p>', id: 'one', replyTo: hello));
+            final two = keep(noteOf('<p>Two</p>', id: 'two', replyTo: one));
+            await postWith([one], more: [two]);
+            network.sent.clear();
+            await feed();
+            expect(network.sent, isEmpty);
+
+            final read = await thread();
+            expect(read.post.url, isNotNull);
+            expect(read.comments.map((each) => each.by.handle), [
+              'cem@mastodon.example',
+              'cem@mastodon.example',
+            ]);
+            expect(read.comments.map((each) => each.to), [
+              null,
+              '@cem@mastodon.example',
+            ]);
+            expect(read.comments.first.url, '$one');
+            expect(await said(), ['One', 'Two']);
+
+            network.sent.clear();
+            await thread();
+            expect(network.sent, isEmpty);
+          });
+
+          test('are nothing that is not one: not for everyone, to something '
+              'else, or by somebody else', () async {
+            final secret = keep(
+              noteOf('<p>Psst</p>', id: 'secret', replyTo: hello),
+              audience: const Audience.followers(),
+            );
+            final other = keep(
+              noteOf(
+                '<p>Beside it</p>',
+                id: 'other',
+                replyTo: Uri.parse('https://mastodon.example/elsewhere'),
+              ),
+            );
+            final alone = keep(noteOf('<p>A post</p>', id: 'alone'));
+            final forged = keep(
+              noteOf('<p>Forged</p>', id: 'forged', replyTo: hello),
+            );
+            mastodonians.posts['forged']!['attributedTo'] =
+                'https://other.example/users/dan';
+            await postWith([
+              secret,
+              other,
+              alone,
+              forged,
+              Uri.parse('https://nowhere.example/x'),
+            ]);
+            expect(await said(), isEmpty);
+          });
+
+          test('that change or go do so here', () async {
+            final one = keep(noteOf('<p>One</p>', id: 'one', replyTo: hello));
+            await postWith([one]);
+            expect(await said(), ['One']);
+
+            keep(noteOf('<p>Uno</p>', id: 'one', replyTo: hello));
+            await later();
+            expect(await said(), ['Uno']);
+
+            mastodonians.posts.remove('one');
+            await later();
+            expect(await said(), isEmpty);
+          });
+
+          test('are shown to nobody who is not shown the post', () async {
+            await postWith([]);
+            final id = (await feed()).single.id;
+            await expectLater(
+              thread(who: ada, id: id),
+              throwsA(isA<NotFoundException>()),
+            );
+            await expectLater(
+              endpoints.feed.thread(sessionBuilder, id),
+              throwsA(isA<ServerpodUnauthenticatedException>()),
+            );
+            expect(await endpoints.feed.links(signedIn(ada)), isEmpty);
+          });
+
+          test('are answered, by whoever is shown them, and what is answered '
+              'to that is seen', () async {
+            await choose(isOn: true);
+            await follow('@bob@mastodon.example', who: ada);
+            final one = keep(noteOf('<p>One</p>', id: 'one', replyTo: hello));
+            await postWith([one]);
+            final comment = (await thread()).comments.single;
+            final id = (await feed()).single.id;
+
+            final mine = await endpoints.feed.reply(
+              signedIn(bella),
+              id,
+              'Is it?',
+              comment: comment.id,
+            );
+            await settle();
+            final sent = heardOfReplies('Create').single;
+            expect(sent['inReplyTo'], '$one');
+            expect(
+              sent['tag'],
+              contains(containsPair('href', '${actorAt('cem')}')),
+            );
+
+            // Cem answers, which only Bella's server is told.
+            final answer = noteOf(
+              '<p>It is</p>',
+              id: 'answer',
+              replyTo: halkyon.addresses.object('replies/${mine.id.uuid}'),
+            );
+            await post(
+              answer,
+              who: 'cem',
+              audience: Audience.public(
+                actors: {
+                  halkyon.addresses.actor(
+                    (await FederatedPerson.db.findFirstRow(
+                      session,
+                      where: (t) => t.authUserId.equals(bella),
+                    ))!.actorId.uuid,
+                  ),
+                },
+              ),
+            );
+            expect(await feed(), hasLength(1), reason: 'No post of its own.');
+            final read = await thread();
+            final [first, last, hers] = read.comments;
+            expect(first.to, isNull);
+            expect(hers.mine!.id, mine.id);
+            expect(hers.to, '@cem@mastodon.example');
+            expect(hers.by.handle, 'bella');
+            expect(last.to, '@bella');
+
+            // Ada sees it too, but it isn't hers.
+            final adas = await thread(who: ada);
+            expect(adas.comments, hasLength(3));
+            expect(adas.comments.where((it) => it.mine != null), isEmpty);
+            // Unless Bella isn't visible, or they blocked each other.
+            await endpoints.federation.choose(signedIn(bella), false);
+            expect((await thread(who: ada)).comments, hasLength(2));
+            await endpoints.federation.choose(signedIn(bella), true);
+            await endpoints.inbox.block(signedIn(ada), 'bella');
+            expect((await thread(who: ada)).comments, hasLength(2));
+          });
+
+          test('to something else, or unseen, are not answered', () async {
+            await choose(isOn: true);
+            final one = keep(noteOf('<p>One</p>', id: 'one', replyTo: hello));
+            await postWith([one]);
+            final comment = (await thread()).comments.single.id!;
+            final id = (await feed()).single.id;
+            for (final (who, comment) in [
+              (ada, comment),
+              (bella, comment + 1),
+            ]) {
+              await expectLater(
+                endpoints.feed.reply(
+                  signedIn(who),
+                  id,
+                  'Hi',
+                  comment: comment,
+                ),
+                refused(FeedRefusal.notFound),
+              );
+              await expectLater(
+                endpoints.feed.blockCommenter(signedIn(who), id, comment),
+                throwsA(isA<NotFoundException>()),
+              );
+            }
+          });
+
+          test('by who is blocked show no more, for who blocked them or, '
+              'where an operator did, for everyone', () async {
+            await choose(isOn: true);
+            await follow('@bob@mastodon.example', who: ada);
+            final one = keep(noteOf('<p>One</p>', id: 'one', replyTo: hello));
+            await postWith([one]);
+            final comment = (await thread()).comments.single.id!;
+            await endpoints.feed.blockCommenter(
+              signedIn(bella),
+              (await feed()).single.id,
+              comment,
+            );
+            expect(await said(), isEmpty);
+            expect(await said(who: ada), ['One']);
+            expect(
+              (await endpoints.federation.blocked(
+                signedIn(bella),
+              )).single.name,
+              '@cem@mastodon.example',
+            );
+            await endpoints.federationOperator.blockServer(
+              operator(),
+              'mastodon.example',
+            );
+            expect(await FeedComment.db.count(session), 0);
+            await endpoints.federationOperator.unblockServer(
+              operator(),
+              'mastodon.example',
+            );
+          });
+
+          test('that a community passes on are known without asking its '
+              'server', () async {
+            await follow('@club@mastodon.example');
+            final uri = await post(noteOf('<p>Hello</p>', id: 'hello'));
+            final one = keep(noteOf('<p>One</p>', id: 'one', replyTo: uri));
+            await mastodon.publish(
+              '',
+              sender: 'club',
+              type: 'Announce',
+              object: {
+                'id': 'https://mastodon.example/activities/1',
+                'type': 'Create',
+                'actor': '${actorAt('cem')}',
+                'object': mastodonians.posts['one'],
+              },
+              audience: const Audience.public(),
+            );
+            await settleAll();
+            expect(await feed(), hasLength(1), reason: 'It is no post.');
+            expect((await FeedComment.db.find(session)).single.uri, '$one');
+            expect(await said(), ['One']);
+          });
+
+          test('are forgotten with the post', () async {
+            await postWith([
+              keep(noteOf('<p>One</p>', id: 'one', replyTo: hello)),
+            ]);
+            await thread();
+            await endpoints.feed.unfollow(
+              signedIn(bella),
+              '${actorAt('bob')}',
+            );
+            await forgetOldPosts(session);
+            expect(await FeedPost.db.count(session), 0);
+            expect(await FeedComment.db.count(session), 0);
+          });
+
+          test('are found from the page the post is about', () async {
+            final note = noteOf(
+              '<p>Read <a href="https://news.example/a">this</a></p>',
+            );
+            final uri = await post(note);
+            final link = (await endpoints.feed.links(signedIn(bella))).single;
+            expect(link.id, (await feed()).single.id);
+            expect(link.by.handle, 'bob@mastodon.example');
+            expect(link.link, 'https://news.example/a');
+            expect(link.url, '$uri');
+          });
+        });
+
         test('what can not be read is not tried for ever', () async {
           final now = DateTime.now().toUtc();
           // INSERT INTO "feed_post" …: one that broke each time so far.

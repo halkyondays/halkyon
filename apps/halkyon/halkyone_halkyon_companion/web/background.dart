@@ -4,7 +4,9 @@
 /// right-click menu on selected text (D6, step 4a): *Send to question /
 /// answer / note* opens the sidebar and hands it the text with the page's
 /// address and title, as the browser gives them with the click, through
-/// the session storage (`sent_passage.dart`). It reads no page (D4) and
+/// the session storage (`sent_passage.dart`). On a page without a selection
+/// *Show posts about this page* hands it the address and title alone
+/// (Halkyon's ADR 0050). It reads no page (D4) and
 /// keeps no state of its own, as either browser stops it when idle.
 library;
 
@@ -47,7 +49,7 @@ void main() {
         _MenuItem(
           id: target.name,
           title: titles[target]!,
-          contexts: ['selection'.toJS].toJS,
+          contexts: [target.context.toJS].toJS,
         ),
       );
     }
@@ -57,7 +59,7 @@ void main() {
       final target = SentTarget.values
           .where((each) => each.name == info.menuItemId.toString())
           .firstOrNull;
-      final text = info.selectionText;
+      final text = target == SentTarget.page ? '' : info.selectionText;
       final address = info.pageUrl ?? tab?.url;
       if (target == null || text == null || address == null) {
         return;

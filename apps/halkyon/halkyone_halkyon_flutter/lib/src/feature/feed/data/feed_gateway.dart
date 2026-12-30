@@ -32,9 +32,15 @@ abstract interface class FeedGateway() {
   /// What they are shown, the latest first, after a page's `next`.
   Future<FeedPage> posts({String? after});
 
-  /// Has the person answer [post], another server's, for everyone to read.
-  /// Throws a [FeedRefusedException].
-  Future<FeedReply> reply(int post, String text);
+  /// Has the person answer [post], another server's, or with [comment] that
+  /// reply to it, for everyone to read. Throws a [FeedRefusedException].
+  Future<FeedReply> reply(int post, String text, {int? comment});
+
+  /// [post], another server's, and what was replied to it.
+  Future<FeedThread> thread(int post);
+
+  /// Which web pages the posts of other servers they are shown are about.
+  Future<List<FeedLink>> links();
 
   /// Everything they answered, the latest first, after the one named
   /// [after]; none for no more.
@@ -45,6 +51,9 @@ abstract interface class FeedGateway() {
 
   /// Blocks who wrote [post], another server's.
   Future<void> block(int post);
+
+  /// Blocks who wrote [comment], a reply to [post].
+  Future<void> blockCommenter(int post, int comment);
 }
 
 /// [FeedGateway] on the instance's `feed` endpoint.
@@ -119,8 +128,43 @@ class ServerpodFeedGateway(final protocol.Client _client)
   }
 
   @override
-  Future<FeedReply> reply(int post, String text) async =>
-      _reply(await _asking(() => _client.feed.reply(post, text)));
+  Future<FeedReply> reply(int post, String text, {int? comment}) async =>
+      _reply(
+        await _asking(() => _client.feed.reply(post, text, comment: comment)),
+      );
+
+  @override
+  Future<FeedThread> thread(int post) async {
+    final thread = await _client.feed.thread(post);
+    return FeedThread(
+      post: _item(thread.post)!,
+      comments: [
+        for (final comment in thread.comments)
+          FeedComment(
+            id: comment.id,
+            by: _person(comment.by),
+            to: comment.to ?? '',
+            content: _content(comment.body),
+            url: _web(comment.url),
+            writtenAt: comment.writtenAt,
+            mine: switch (comment.mine) {
+              final mine? => _reply(mine),
+              null => null,
+            },
+          ),
+      ],
+    );
+  }
+
+  @override
+  Future<List<FeedLink>> links() async => [
+    for (final link in await _client.feed.links())
+      FeedLink(
+        id: link.id,
+        by: _person(link.by),
+        pages: [?_web(link.link), ?_web(link.url)],
+      ),
+  ];
 
   @override
   Future<List<FeedReply>> replies({String? after}) async => [
@@ -136,6 +180,17 @@ class ServerpodFeedGateway(final protocol.Client _client)
 
   @override
   Future<void> block(int post) => _client.feed.block(post);
+
+  @override
+  Future<void> blockCommenter(int post, int comment) =>
+      _client.feed.blockCommenter(post, comment);
+
+  static PublicPerson _person(protocol.FeedbackPerson person) => PublicPerson(
+    handle: person.handle,
+    displayName: person.displayName,
+    avatarUrl: person.avatarUrl,
+    agentOf: person.agentOf,
+  );
 
   static FeedReply _reply(protocol.FeedReply reply) => FeedReply(
     id: reply.id.uuid,
@@ -164,12 +219,7 @@ class ServerpodFeedGateway(final protocol.Client _client)
             kind: kind,
             writtenAt: item.writtenAt,
             by: switch (item.by) {
-              final by? => PublicPerson(
-                handle: by.handle,
-                displayName: by.displayName,
-                avatarUrl: by.avatarUrl,
-                agentOf: by.agentOf,
-              ),
+              final by? => _person(by),
               null => null,
             },
             through: item.through,

@@ -1527,6 +1527,11 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<String>(),
               nullable: false,
             ),
+            'comment': _is.ParameterDescription(
+              name: 'comment',
+              type: _is.getType<int?>(),
+              nullable: true,
+            ),
           },
           call:
               (
@@ -1536,7 +1541,61 @@ class Endpoints extends _is.EndpointDispatch {
                 session,
                 params['post'],
                 params['text'],
+                comment: params['comment'],
               ),
+        ),
+        'thread': _is.MethodConnector(
+          name: 'thread',
+          params: {
+            'post': _is.ParameterDescription(
+              name: 'post',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['feed'] as _idutgb02.FeedEndpoint).thread(
+                session,
+                params['post'],
+              ),
+        ),
+        'links': _is.MethodConnector(
+          name: 'links',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['feed'] as _idutgb02.FeedEndpoint).links(session),
+        ),
+        'blockCommenter': _is.MethodConnector(
+          name: 'blockCommenter',
+          params: {
+            'post': _is.ParameterDescription(
+              name: 'post',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'comment': _is.ParameterDescription(
+              name: 'comment',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['feed'] as _idutgb02.FeedEndpoint).blockCommenter(
+                    session,
+                    params['post'],
+                    params['comment'],
+                  ),
         ),
         'block': _is.MethodConnector(
           name: 'block',

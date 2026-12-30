@@ -2158,6 +2158,15 @@ class AppLocalizationsDe extends AppLocalizations {
       'Markiere Text auf einer Seite, klicke ihn mit rechts an und sende ihn an eine Frage, eine Antwort oder eine Notiz.';
 
   @override
+  String companionPostBy(String name) {
+    return '$name hat etwas zu dieser Seite veröffentlicht';
+  }
+
+  @override
+  String get companionNoPosts =>
+      'Niemand, dem du folgst, hat etwas zu dieser Seite veröffentlicht.';
+
+  @override
   String get companionWebSource => 'Webquelle';
 
   @override
@@ -6766,6 +6775,26 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get feedReply => 'Antworten';
+
+  @override
+  String get feedThread => 'Antworten lesen';
+
+  @override
+  String get feedNoComments =>
+      'Keine Antworten gefunden. Dort, wo der Beitrag steht, gibt es vielleicht welche.';
+
+  @override
+  String get feedMoreComments =>
+      'Dort, wo der Beitrag steht, gibt es vielleicht weitere Antworten.';
+
+  @override
+  String get feedMakeCard => 'Karteikarte erstellen';
+
+  @override
+  String get feedMakeNote => 'Notiz schreiben';
+
+  @override
+  String get feedFromPost => 'Aus diesem Beitrag';
 
   @override
   String get feedReplyHelp =>

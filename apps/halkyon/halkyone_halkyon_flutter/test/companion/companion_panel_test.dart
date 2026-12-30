@@ -2,8 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:halkyone_app/halkyone_app.dart';
 import 'package:halkyone_app/testing.dart';
 import 'package:halkyone_core/halkyone_core.dart';
+import 'package:halkyone_editor/halkyone_editor.dart';
 import 'package:halkyone_halkyon_companion/sent_passage.dart';
 import 'package:halkyone_halkyon_core/core/asset/data/asset_repository.dart';
+import 'package:halkyone_halkyon_core/core/profile/public_person.dart';
 import 'package:halkyone_halkyon_core/feature/card/data/card_repository.dart';
 import 'package:halkyone_halkyon_core/feature/note/data/note_repository.dart';
 import 'package:halkyone_halkyon_core/feature/pdf_source/data/pdf_source_repository.dart';
@@ -13,8 +15,10 @@ import 'package:halkyone_halkyon_core/feature/studyset/model/studyset_content.da
 import 'package:halkyone_halkyon_core/testing.dart';
 import 'package:halkyone_halkyon_flutter/src/app/halkyon_frame.dart';
 import 'package:halkyone_halkyon_flutter/src/companion/widget/companion_sessions.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/feed/model/feed.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/fake_feed_gateway.dart';
 import '../support/fake_sent_passages.dart';
 import '../support/test_dependencies.dart';
 
@@ -29,6 +33,7 @@ void main() {
   late FakePdfSourceGateway pdfGateway;
   late MemoryDocumentShelf shelf;
   late FakeSentPassages sent;
+  late FakeFeedGateway feed;
 
   setUp(() async {
     studysets = FakeStudysetGateway()
@@ -46,6 +51,7 @@ void main() {
     shelf = MemoryDocumentShelf();
     await shelf.document('companion.json').write('{"studyset":"go"}');
     sent = FakeSentPassages();
+    feed = FakeFeedGateway();
   });
 
   /// The studyset's web sources and files, as the app stores them.
@@ -78,6 +84,7 @@ void main() {
             noteGateway: noteGateway,
             pdfGateway: pdfGateway,
             chosenStudyset: shelf.document('companion.json'),
+            feedGateway: feed,
           ),
           child: CompanionSessions(sent: sent),
         ),
@@ -242,6 +249,87 @@ void main() {
     );
     expect(note.content.web?.webId, (await pdfs().sourcesOf('go')).single.id);
     expect(find.text('Note saved'), findsOneWidget);
+  });
+
+  group('Posts about the page (ADR 0050)', () {
+    setUp(() {
+      feed.items = [
+        FeedItem(
+          id: 3,
+          kind: FeedItemKind.post,
+          writtenAt: DateTime.utc(2026, 12, 30),
+          by: const PublicPerson(handle: 'bob@m.example', displayName: 'Bob'),
+          content: RichContent.plain('Worth a read'),
+          url: Uri.parse('https://m.example/@bob/3'),
+          link: Uri.parse('https://example.org/go/ch10.html?utm_source=m'),
+        ),
+      ];
+    });
+
+    testWidgets('show beside it and open with their replies, to be answered '
+        'there, and nothing is asked about any other page', (tester) async {
+      await pumpCompanion(tester);
+      await send(
+        tester,
+        SentTarget.question,
+        'What?',
+        address: 'https://example.org/other',
+      );
+      expect(find.text('Bob posted about this page'), findsNothing);
+      expect(feed.threadsRead, isEmpty);
+
+      await send(tester, SentTarget.question, 'What is a goroutine?');
+      await tester.tap(find.text('Bob posted about this page'));
+      await tester.pumpAndSettle();
+      expect(find.text('Worth a read', findRichText: true), findsOneWidget);
+      await tester.tap(find.text('Reply'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'It is');
+      await tester.pump();
+      await tester.tap(find.text('Post'));
+      await tester.pumpAndSettle();
+      expect(feed.answered.single.$2.text, 'It is');
+
+      // What was being written is still there.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('What is a goroutine?', findRichText: true),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('are asked for without text, which says where there are '
+        'none', (tester) async {
+      await pumpCompanion(tester);
+      await send(tester, SentTarget.page, '');
+      expect(find.text('Bob posted about this page'), findsOneWidget);
+      expect(find.text('Create flashcard'), findsOneWidget);
+
+      await send(
+        tester,
+        SentTarget.page,
+        '',
+        address: 'https://example.org/other',
+      );
+      expect(
+        find.text('Nobody you follow posted about this page.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('never keep anybody from writing where they can not be read', (
+      tester,
+    ) async {
+      feed.isDown = true;
+      await pumpCompanion(tester);
+      await send(tester, SentTarget.question, 'What is a goroutine?');
+      expect(find.text('Bob posted about this page'), findsNothing);
+      expect(
+        find.textContaining('What is a goroutine?', findRichText: true),
+        findsOneWidget,
+      );
+    });
   });
 
   testWidgets('text sent before a studyset is chosen waits for one', (

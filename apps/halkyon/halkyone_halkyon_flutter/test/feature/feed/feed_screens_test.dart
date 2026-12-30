@@ -2,6 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halkyone_editor/halkyone_editor.dart';
 import 'package:halkyone_halkyon_core/core/profile/public_person.dart';
+import 'package:halkyone_halkyon_core/feature/note/data/note_repository.dart';
+import 'package:halkyone_halkyon_core/feature/studyset/data/studyset_payload.dart';
+import 'package:halkyone_halkyon_core/feature/studyset/model/studyset_content.dart';
+import 'package:halkyone_halkyon_core/testing.dart';
 import 'package:halkyone_halkyon_flutter/src/core/router/route_paths.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/explore/model/explore_studyset.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/federation/model/fediverse_visibility.dart';
@@ -66,6 +70,8 @@ void main() {
     WidgetTester tester,
     String location, {
     FakeExploreGateway? explore,
+    FakeStudysetGateway? studysets,
+    FakeNoteGateway? notes,
     bool isOffered = true,
   }) async {
     tester.view.physicalSize = const Size(1200, 2400);
@@ -75,6 +81,8 @@ void main() {
       tester,
       testDependencies(
         feedGateway: feed,
+        studysetGateway: studysets,
+        noteGateway: notes,
         discussionGateway: discussions,
         exploreGateway: explore ?? FakeExploreGateway(published: [studyset]),
         federationGateway: FakeFederationGateway(
@@ -230,6 +238,132 @@ void main() {
     await block();
     expect(find.text('One'), findsNothing);
     expect(find.text('Two'), findsNothing);
+  });
+
+  const cem = PublicPerson(
+    handle: 'cem@mastodon.example',
+    displayName: 'Cem (@cem@mastodon.example)',
+  );
+  FeedComment comment(int id, String text, {String to = ''}) => FeedComment(
+    id: id,
+    by: cem,
+    to: to,
+    content: RichContent.plain(text),
+    url: Uri.parse('https://mastodon.example/@cem/$id'),
+    writtenAt: DateTime.utc(2026, 12, 30),
+  );
+
+  testWidgets("a post's replies open with it, are answered, and the answers "
+      'taken back', (tester) async {
+    feed
+      ..items = [item(1, title: 'A post')]
+      ..comments[1] = [
+        comment(7, 'I doubt it'),
+        comment(8, 'Me too', to: '@cem@mastodon.example'),
+      ];
+    await show(tester, RoutePaths.feed);
+    await tester.tap(find.text('Replies'));
+    await tester.pumpAndSettle();
+    expect(find.text('A post'), findsOneWidget);
+    expect(find.text('I doubt it', findRichText: true), findsOneWidget);
+    expect(find.textContaining('To @cem@mastodon.example'), findsOneWidget);
+    expect(
+      find.text('There may be more replies where the post is.'),
+      findsOneWidget,
+    );
+
+    Future<void> answer(int index, String text) async {
+      await tester.tap(find.text('Reply').at(index));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pump();
+      await tester.tap(find.text('Post'));
+      await tester.pumpAndSettle();
+    }
+
+    await answer(1, 'Why?');
+    expect(feed.answeredComments.values, [7]);
+    await answer(0, 'I agree');
+    expect(find.text('Why?'), findsOneWidget);
+    expect(find.text('I agree'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Delete reply').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete reply'));
+    await tester.pumpAndSettle();
+    expect(find.text('Why?'), findsNothing);
+
+    // The feed shows what was answered to the post itself.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('I agree'), findsOneWidget);
+  });
+
+  testWidgets('who wrote a reply is blocked', (tester) async {
+    feed
+      ..items = [item(1, title: 'A post')]
+      ..comments[1] = [comment(7, 'Nonsense')];
+    await show(tester, RoutePaths.feed);
+    await tester.tap(find.text('Replies'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(LucideIcons.ellipsisVertical).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Block Cem (@cem@mastodon.example)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Block'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nonsense', findRichText: true), findsNothing);
+    expect(
+      find.text('No replies found. There may be some where the post is.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('replies that can not be read are tried again', (tester) async {
+    feed.items = [item(1, title: 'A post')];
+    await show(tester, RoutePaths.feed);
+    feed.isDown = true;
+    await tester.tap(find.text('Replies'));
+    await tester.pumpAndSettle();
+    expect(find.text('A post'), findsNothing);
+    feed.isDown = false;
+    await tester.tap(find.byTooltip('Refresh'));
+    await tester.pumpAndSettle();
+    expect(find.text('A post'), findsOneWidget);
+  });
+
+  testWidgets('a note is written from a post, tied to it, in the studyset '
+      'chosen', (tester) async {
+    final studysets = FakeStudysetGateway()
+      ..receiveRemoteChange(
+        'go',
+        encodeStudysetPayload(StudysetContent.titled('Go')),
+      );
+    final notes = FakeNoteGateway();
+    feed.items = [item(1, content: RichContent.plain('Share by sending'))];
+    await show(
+      tester,
+      RoutePaths.feed,
+      studysets: studysets,
+      notes: notes,
+    );
+    await tester.tap(find.byIcon(LucideIcons.ellipsisVertical));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Write a note'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Go'));
+    await tester.pumpAndSettle();
+    expect(find.text('Share by sending'), findsOneWidget);
+    await tester.tap(find.text('Save note'));
+    await tester.pumpAndSettle();
+
+    final repository = NoteRepository(notes);
+    addTearDown(repository.dispose);
+    final note = (await repository.notesOf('go')).single;
+    expect(note.content.body.plainText, contains('Share by sending'));
+    expect(note.content.web!.address, 'https://mastodon.example/@bob/1');
+    expect(note.content.web!.quote, 'Share by sending');
+    expect(feed.answered, isEmpty, reason: 'It is private.');
   });
 
   testWidgets('a question opens its discussion', (tester) async {

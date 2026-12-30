@@ -57,6 +57,13 @@ class FeedBloc(final FeedRepository _feed) extends Bloc<FeedEvent, FeedState> {
         ),
       ),
     );
+    on<FeedEventThreadRead>(
+      (event, emit) => emit(
+        state.copyWith(
+          items: _with(event.thread.post, (_) => event.thread.ownReplies),
+        ),
+      ),
+    );
     on<FeedEventBlocked>((event, emit) async {
       emit(state.copyWith());
       try {
@@ -124,6 +131,10 @@ final class const FeedEventMoreWanted() extends FeedEvent;
 
 /// The person answered [item] with [reply].
 final class const FeedEventReplied(final FeedItem item, final FeedReply reply)
+    extends FeedEvent;
+
+/// The person comes back from [thread], where they may have answered.
+final class const FeedEventThreadRead(final FeedThread thread)
     extends FeedEvent;
 
 /// [reply], theirs to [item], is to be taken back.
