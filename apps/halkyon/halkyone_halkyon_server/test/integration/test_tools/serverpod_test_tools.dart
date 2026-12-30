@@ -57,6 +57,12 @@ import 'package:halkyone_halkyon_server/src/generated/federation/fediverse_block
     as _i4ycfe7j;
 import 'package:halkyone_halkyon_server/src/generated/federation/fediverse_follower.dart'
     as _incucivk;
+import 'package:halkyone_halkyon_server/src/generated/feed/feed_branch.dart'
+    as _ip2ub473;
+import 'package:halkyone_halkyon_server/src/generated/feed/feed_page.dart'
+    as _iboe3qai;
+import 'package:halkyone_halkyon_server/src/generated/feed/feed_source.dart'
+    as _i6hymby3;
 import 'package:halkyone_halkyon_server/src/generated/feedback/feedback_view.dart'
     as _ioiu4wfw;
 import 'package:halkyone_halkyon_server/src/generated/future_calls.dart'
@@ -224,6 +230,8 @@ class TestEndpoints {
 
   late final _FederationOperatorEndpoint federationOperator;
 
+  late final _FeedEndpoint feed;
+
   late final _FeedbackEndpoint feedback;
 
   late final _InboxEndpoint inbox;
@@ -275,6 +283,10 @@ class _InternalTestEndpoints extends TestEndpoints
       serializationManager,
     );
     federationOperator = _FederationOperatorEndpoint(
+      endpoints,
+      serializationManager,
+    );
+    feed = _FeedEndpoint(
       endpoints,
       serializationManager,
     );
@@ -1976,6 +1988,229 @@ class _FederationOperatorEndpoint {
           _localUniqueSession,
           _localCallContext.arguments,
         ) as _ida.Future<void>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+}
+
+class _FeedEndpoint {
+  _FeedEndpoint(
+    this._endpointDispatch,
+    this._serializationManager,
+  );
+
+  final _is.EndpointDispatch _endpointDispatch;
+
+  final _is.SerializationManager _serializationManager;
+
+  _ida.Future<_i6hymby3.FeedSource> follow(
+    _ist.TestSessionBuilder sessionBuilder,
+    String address,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'feed',
+            method: 'follow',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'feed',
+          methodName: 'follow',
+          parameters: _ist.testObjectToJson({'address': address}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<_i6hymby3.FeedSource>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_i6hymby3.FeedSource> followStudyset(
+    _ist.TestSessionBuilder sessionBuilder,
+    _is.UuidValue publicId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'feed',
+            method: 'followStudyset',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'feed',
+          methodName: 'followStudyset',
+          parameters: _ist.testObjectToJson({'publicId': publicId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<_i6hymby3.FeedSource>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<void> unfollow(
+    _ist.TestSessionBuilder sessionBuilder,
+    String source,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'feed',
+            method: 'unfollow',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'feed',
+          methodName: 'unfollow',
+          parameters: _ist.testObjectToJson({'source': source}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<void>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<List<_i6hymby3.FeedSource>> sources(
+    _ist.TestSessionBuilder sessionBuilder,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'feed',
+            method: 'sources',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'feed',
+          methodName: 'sources',
+          parameters: _ist.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<List<_i6hymby3.FeedSource>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<List<_ip2ub473.FeedBranch>> branches(
+    _ist.TestSessionBuilder sessionBuilder,
+    String source,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'feed',
+            method: 'branches',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'feed',
+          methodName: 'branches',
+          parameters: _ist.testObjectToJson({'source': source}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<List<_ip2ub473.FeedBranch>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<void> showBranch(
+    _ist.TestSessionBuilder sessionBuilder,
+    String source,
+    String topic, {
+    required bool shown,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'feed',
+            method: 'showBranch',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'feed',
+          methodName: 'showBranch',
+          parameters: _ist.testObjectToJson({
+            'source': source,
+            'topic': topic,
+            'shown': shown,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<void>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iboe3qai.FeedPage> posts(
+    _ist.TestSessionBuilder sessionBuilder, {
+    String? after,
+    String? source,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'feed',
+            method: 'posts',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'feed',
+          methodName: 'posts',
+          parameters: _ist.testObjectToJson({
+            'after': after,
+            'source': source,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<_iboe3qai.FeedPage>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

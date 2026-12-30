@@ -2,6 +2,7 @@ import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_federation_server/federation.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
 import 'package:halkyone_halkyon_server/src/federation/reports.dart';
+import 'package:halkyone_halkyon_server/src/feed/feed_intake.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 
@@ -65,8 +66,8 @@ class FederationOperatorEndpoint extends Endpoint {
 
   /// Blocks [server], named by its domain, an address on it or somebody
   /// there, and every server below its domain: nothing is taken from it or
-  /// sent to it any more, its people follow nobody here, and what it
-  /// reported goes. Returns the domain; null where [server] names none, or
+  /// sent to it any more, its people follow nobody here and are followed by
+  /// nobody, and what it reported goes. Returns the domain; null where [server] names none, or
   /// this instance.
   Future<String?> blockServer(Session session, String server) async {
     final federation = _server(session);
@@ -85,6 +86,7 @@ class FederationOperatorEndpoint extends Endpoint {
         where: (t) => t.host.equals(domain) | t.host.like('%.$domain'),
         transaction: transaction,
       );
+      await forgetServer(session, domain, transaction: transaction);
     });
     return domain;
   }

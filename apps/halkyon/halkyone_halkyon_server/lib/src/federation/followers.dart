@@ -25,13 +25,20 @@ final _username = RegExp(r'^[A-Za-z0-9_.-]{1,100}$');
 /// What [remote] calls itself, on one line and at most 40 characters; null
 /// for nothing. Anyone may call themselves anything, so it is shown only with
 /// [nameOf].
-String? displayNameOf(RemoteActor remote) {
-  final name = (remote.text('name') ?? '')
+String? displayNameOf(RemoteActor remote) =>
+    oneLine(remote.text('name') ?? '', length: 40);
+
+/// [name], as another server says it, on one line and at most [length]
+/// characters; null for nothing.
+String? oneLine(String name, {required int length}) {
+  final line = name
       // Nothing that turns the text around it, or hides in it, but for what
       // joins emoji.
       .replaceAll(RegExp(r'(?!\u200d)[\p{C}\p{Z}]+', unicode: true), ' ')
       .trim();
-  return name.isEmpty ? null : String.fromCharCodes(name.runes.take(40)).trim();
+  return line.isEmpty
+      ? null
+      : String.fromCharCodes(line.runes.take(length)).trim();
 }
 
 /// What other servers know [person] and every studyset they published by, gone

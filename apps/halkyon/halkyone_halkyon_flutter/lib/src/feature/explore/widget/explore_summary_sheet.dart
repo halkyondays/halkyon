@@ -11,6 +11,7 @@ import 'package:halkyone_halkyon_flutter/src/feature/explore/bloc/explore_bloc.d
 import 'package:halkyone_halkyon_flutter/src/feature/explore/bloc/explore_releases_cubit.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/explore/model/explore_studyset.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/explore/widget/explore_screen.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/feed/widget/follow_studyset_button.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/feedback/widget/feedback_threads.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/studyset/widget/license_footer.dart';
 import 'package:halkyone_ui/halkyone_ui.dart';
@@ -183,6 +184,8 @@ class _SummaryState() extends State<_Summary> {
                       ),
                     ),
                   ),
+                  if (studyset.yours == null)
+                    FollowStudysetButton(publicId: studyset.publicId),
                 ],
               ),
             ),

@@ -1,0 +1,13 @@
+### A studyset inside one a person follows whose questions they don't want to
+### be shown because of that. Server only.
+class: FeedMute
+serverOnly: true
+table: feed_mute
+fields:
+  followId: int, relation(parent=feed_follow, onDelete=Cascade)
+  ### The address other servers know that studyset by.
+  topic: String
+indexes:
+  feed_mute_pair_idx:
+    fields: followId, topic
+    unique: true

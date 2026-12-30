@@ -1,0 +1,6 @@
+### Some of what the caller is shown, the latest first.
+class: FeedPage
+fields:
+  items: List<FeedItem>
+  ### What names where the next ones begin; null for no more.
+  next: String?

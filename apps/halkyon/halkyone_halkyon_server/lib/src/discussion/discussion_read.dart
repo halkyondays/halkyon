@@ -328,19 +328,14 @@ final class DiscussionReading {
         version: question.targetVersion ?? 0,
       );
 
-  /// Who wrote [post], as their public profile shows them, somebody on another
-  /// server always with their address there: anyone may call themselves
-  /// anything. Null for nobody, or a person without a profile.
+  /// Who wrote [post], as their public profile shows them, or their server
+  /// ([personElsewhere]). Null for nobody, or a person without a profile.
   FeedbackPerson? _writerOf(DiscussionPost post) {
     if (_elsewhere[post.id] case FediversePost(
       name: final name?,
       :final displayName,
     )) {
-      return FeedbackPerson(
-        handle: name.startsWith('@') ? name.substring(1) : name,
-        displayName: displayName == null ? '' : '$displayName ($name)',
-        // Their picture is on their server, which would learn who reads.
-      );
+      return personElsewhere(name, displayName);
     }
     final profile = _profiles[post.authUserId];
     if (profile == null) {

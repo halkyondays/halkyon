@@ -1,0 +1,17 @@
+### Somebody or something the caller follows.
+class: FeedSource
+fields:
+  ### The address other servers know them by, which names them here.
+  source: String
+  ### `person`, `studyset`, or `group` for a community elsewhere.
+  kind: String
+  ### What people know them by (`@bob@mastodon.example`).
+  name: String
+  ### What they call themselves; null for nothing.
+  displayName: String?
+  ### Where people read about them.
+  url: String?
+  ### Whether they are on this instance.
+  here: bool
+  ### Whether they agreed; one elsewhere may take a while, or never do.
+  accepted: bool

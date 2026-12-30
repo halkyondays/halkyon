@@ -7,6 +7,9 @@ import 'package:halkyone_halkyon_server/src/federation/foreign_posts.dart';
 import 'package:halkyone_halkyon_server/src/federation/halkyon_actors.dart';
 import 'package:halkyone_halkyon_server/src/federation/reports.dart';
 import 'package:halkyone_halkyon_server/src/federation/told_posts.dart';
+import 'package:halkyone_halkyon_server/src/feed/feed_intake.dart';
+import 'package:halkyone_halkyon_server/src/feed/feed_reader.dart';
+import 'package:halkyone_halkyon_server/src/feed/following.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 
@@ -38,22 +41,37 @@ void setUpFederation(
     isOpenToSignUps: signUpModeOf(pod) == SignUpMode.open,
     listeners: {
       'Flag': takeReport,
-      'Create': takePost,
-      'Update': takeEdit,
-      'Delete': takeDeletion,
+      'Create': _both(takePost, takeIntoFeed),
+      'Update': _both(takeEdit, takeEditIntoFeed),
+      'Delete': _both(takeDeletion, takeDeletionFromFeed),
+      'Announce': takeBoostIntoFeed,
+      'Undo': takeBackFromFeed,
+      'Move': takeMoveIntoFeed,
     },
     transport: transport,
   );
   addFederationRoutes(pod);
 }
 
-/// Has [pod], which has started, deliver what its people's studysets post,
-/// and forget who is gone; nothing where it doesn't federate.
+/// What comes in goes to the discussions ([first]), then to who follows its
+/// sender ([then]).
+ActivityListener<FederationContext> _both(
+  ActivityListener<FederationContext> first,
+  ActivityListener<FederationContext> then,
+) => (context, activity) async {
+  await first(context, activity);
+  await then(context, activity);
+};
+
+/// Has [pod], which has started, deliver what its people and studysets post,
+/// and read what those followed elsewhere pass on; nothing where it doesn't
+/// federate.
 void startFederation(Serverpod pod) {
   if (!federatesOn(pod)) {
     return;
   }
   FederationWorker.start(pod);
+  FeedReader.start(pod);
 }
 
 /// Forgets, for other servers, [person] and the studysets they published,
@@ -96,6 +114,7 @@ Future<void> forgetFederated(
       await server.deleteActor(context, part.actorId.uuid);
     }
   }
+  await forgetFollowedBy(session, person, transaction: transaction);
   // Whom they blocked on other servers, and what those reported of them.
   // DELETE FROM "federation_block" WHERE "authUserId" = $1
   await FederationBlock.db.deleteWhere(

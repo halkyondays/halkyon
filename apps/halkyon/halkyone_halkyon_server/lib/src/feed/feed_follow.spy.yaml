@@ -1,0 +1,29 @@
+### Somebody or something a person follows (ADR 0050), for them alone: a
+### person or a studyset here, or anybody on another server. Kept while they
+### aren't visible in the fediverse. Server only.
+class: FeedFollow
+serverOnly: true
+table: feed_follow
+fields:
+  ### Who follows: the AuthUser's id.
+  authUserId: UuidValue
+  ### The address other servers know who is followed by, here or there.
+  source: String
+  ### Their server (`mastodon.example`); null for this one.
+  host: String?
+  ### `person`, `studyset`, or `group` for a community elsewhere.
+  kind: String
+  ### What people know them by (`@bob@mastodon.example`), and what they call
+  ### themselves; null for nothing.
+  name: String
+  displayName: String?
+  ### Where people read about them.
+  url: String?
+  ### When, in UTC.
+  createdAt: DateTime
+indexes:
+  feed_follow_pair_idx:
+    fields: authUserId, source
+    unique: true
+  feed_follow_source_idx:
+    fields: source

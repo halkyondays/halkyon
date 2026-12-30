@@ -224,7 +224,7 @@ final class ForeignText._(final List<Map<String, Object?>> _blocks) {
   }
 
   /// Its text without its formatting, a line per block, as a comment has it.
-  late final String plain = _cut(
+  late final String plain = firstCharacters(
     _blocks.map(_textOf).where((line) => line.isNotEmpty).join('\n'),
     maxTextFromElsewhere,
   );
@@ -304,16 +304,23 @@ final class ForeignText._(final List<Map<String, Object?>> _blocks) {
 }
 
 /// The first [length] characters of [text], none cut in two.
-String _cut(String text, int length) {
+String firstCharacters(String text, int length) {
   final characters = text.runes;
   return characters.length <= length
       ? text
       : '${String.fromCharCodes(characters.take(length - 1)).trimRight()}…';
 }
 
+/// Where the links in [clean], another server's HTML made safe, lead, in
+/// their order.
+List<String> linksIn(String clean) => [
+  for (final link in html.parseFragment(clean).querySelectorAll('a'))
+    ?link.attributes['href'],
+];
+
 /// [text]'s first line as a question's title, at most [length] characters.
 String titleFrom(String text, int length) =>
-    _cut(text.trim().split('\n').first.trim(), length);
+    firstCharacters(text.trim().split('\n').first.trim(), length);
 
 Map<String, Object?> _textBlock(
   String type,

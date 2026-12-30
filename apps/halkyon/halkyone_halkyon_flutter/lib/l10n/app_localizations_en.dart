@@ -6575,6 +6575,99 @@ class AppLocalizationsEn extends AppLocalizations {
       'Explore shows how many people on this instance learn a published studyset: those who chose this and studied it on 3 or more days in the last 30, rounded, from 5 on. Nothing about you is shown, and nothing leaves the instance.';
 
   @override
+  String get feedTitle => 'Following';
+
+  @override
+  String get feedManage => 'Whom you follow';
+
+  @override
+  String get feedRefresh => 'Refresh';
+
+  @override
+  String get feedFollow => 'Follow';
+
+  @override
+  String get feedFollowed => 'Following';
+
+  @override
+  String get feedUnfollow => 'Unfollow';
+
+  @override
+  String get feedEmpty => 'Nothing here yet';
+
+  @override
+  String get feedEmptyHint =>
+      'Follow people and studysets here, or people and news sources on Mastodon and other services. What they post shows up here.';
+
+  @override
+  String get feedNobody => 'You don\'t follow anyone yet.';
+
+  @override
+  String get feedWaiting => 'Hasn\'t agreed yet';
+
+  @override
+  String get feedAddress => 'Address';
+
+  @override
+  String get feedAddressHelp =>
+      'For example @name@mastodon.social, or the web address of a profile or a studyset\'s page. Whoever you follow on other services can see that you do.';
+
+  @override
+  String get feedBranches => 'Choose studysets';
+
+  @override
+  String get feedBranchesHelp =>
+      'Questions about the studysets switched on reach you.';
+
+  @override
+  String get feedNoBranches => 'There are no studysets inside this one.';
+
+  @override
+  String get feedOpenQuestion => 'Open discussion';
+
+  @override
+  String get feedOpenPage => 'Open page';
+
+  @override
+  String get feedNotVisible =>
+      'To follow others, first switch on Visible in the fediverse under Settings, Privacy.';
+
+  @override
+  String get feedNotFound => 'Nobody who can be followed was found there.';
+
+  @override
+  String get feedStudysetNotVisible =>
+      'This studyset can\'t be followed: its author isn\'t visible in the fediverse.';
+
+  @override
+  String get feedNotReached =>
+      'Their server isn\'t answering. Try again later.';
+
+  @override
+  String get feedOwn => 'That\'s you, or a studyset of yours.';
+
+  @override
+  String get feedTooMany => 'You already follow as many as you can.';
+
+  @override
+  String get feedTooOften => 'Too many tries. Try again in an hour.';
+
+  @override
+  String feedRelease(int version) {
+    return 'Version $version released';
+  }
+
+  @override
+  String feedThrough(String names) {
+    return 'Through $names';
+  }
+
+  @override
+  String feedOpenLink(String site) {
+    return 'Open $site';
+  }
+
+  @override
   String get fediverseVisible => 'Visible in the fediverse';
 
   @override

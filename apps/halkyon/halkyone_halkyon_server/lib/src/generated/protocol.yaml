@@ -58,6 +58,14 @@ federationOperator:
   - blockedServers:
   - blockServer:
   - unblockServer:
+feed:
+  - follow:
+  - followStudyset:
+  - unfollow:
+  - sources:
+  - branches:
+  - showBranch:
+  - posts:
 feedback:
   - threadsOf:
   - threadsInSpace:

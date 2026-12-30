@@ -1,0 +1,26 @@
+### Something the caller is shown by whom and what they follow.
+class: FeedItem
+fields:
+  ### Names it for the caller.
+  id: int
+  ### `question` or `release` here, or `post` of another server.
+  kind: String
+  ### Who wrote it.
+  by: FeedbackPerson?
+  ### The names of those followed that passed it on, but for who wrote it.
+  through: List<String>
+  title: String?
+  ### Its text: rich text, as its JSON; empty for none.
+  body: String
+  ### Where a post of another server is read there.
+  url: String?
+  ### What a post links to first, such as an article.
+  link: String?
+  ### The published studyset a question or a release here is of, its title,
+  ### and which question or release.
+  publicId: UuidValue?
+  studysetTitle: String?
+  questionId: UuidValue?
+  version: int?
+  ### When it was written, in UTC.
+  writtenAt: DateTime

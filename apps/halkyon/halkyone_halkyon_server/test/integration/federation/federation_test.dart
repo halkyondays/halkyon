@@ -21,6 +21,9 @@ import 'package:halkyone_halkyon_server/src/federation/federation_operator_endpo
 import 'package:halkyone_halkyon_server/src/federation/halkyon_federation.dart';
 import 'package:halkyone_halkyon_server/src/federation/question_page.dart';
 import 'package:halkyone_halkyon_server/src/federation/studyset_page.dart';
+import 'package:halkyone_halkyon_server/src/feed/feed_intake.dart';
+import 'package:halkyone_halkyon_server/src/feed/feed_read.dart';
+import 'package:halkyone_halkyon_server/src/feed/feed_reader.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart' hide Note;
 import 'package:halkyone_halkyon_server/src/publish/release_repository.dart';
 import 'package:serverpod/serverpod.dart';
@@ -32,17 +35,62 @@ import '../support/auth_fixtures.dart';
 import '../support/sync_database.dart';
 import '../test_tools/serverpod_test_tools.dart';
 
-/// Somebody on another server, `@bob@mastodon.example`.
+/// Who is on another server: `@bob@mastodon.example` and `@cem`, `@club`, a
+/// community, and `@nihongo`, a studyset of another Halkyon with `@bunpou`
+/// in it.
 final class _Bob extends LocalActors<String> {
+  /// What they posted, by what its address is made of.
+  final Map<String, Map<String, Object?>> posts = {};
+
+  /// Where `@bob` moved to.
+  Uri? movedTo;
+
+  static Uri _at(String identifier) =>
+      Uri.parse('https://mastodon.example/ap/actors/$identifier');
+
   @override
   Future<LocalActor?> byIdentifier(String context, String identifier) async =>
-      const {'bob', 'cem'}.contains(identifier)
-      ? LocalActor(identifier: identifier, username: identifier)
-      : null;
+      switch (identifier) {
+        'bob' => LocalActor(
+          identifier: identifier,
+          username: identifier,
+          movedTo: movedTo,
+        ),
+        'cem' => LocalActor(
+          identifier: identifier,
+          username: identifier,
+          alsoKnownAs: {_at('bob')},
+        ),
+        'club' => LocalActor(
+          identifier: identifier,
+          username: identifier,
+          type: ActorType.group,
+          name: 'The club',
+        ),
+        'nihongo' || 'bunpou' => LocalActor(
+          identifier: identifier,
+          username: identifier,
+          type: ActorType.group,
+          name: identifier == 'bunpou' ? 'Nihongo › Bunpou' : 'Nihongo',
+          more: {
+            'studysets': [
+              if (identifier == 'nihongo') ...[
+                '${_at('bunpou')}',
+                'https://elsewhere.example/ap/actors/x',
+              ],
+            ],
+          },
+        ),
+        _ => null,
+      };
 
   @override
   Future<String?> identifierOf(String context, String username) async =>
-      const {'bob', 'cem'}.contains(username) ? username : null;
+      await byIdentifier(context, username) == null ? null : username;
+
+  @override
+  Future<Map<String, Object?>?> object(String context, String id) async =>
+      posts[id];
 }
 
 ByteData _json(Map<String, Object?> json) =>
@@ -57,6 +105,7 @@ void main() {
       late TestNetwork network;
       late FederationServer<FederationContext> halkyon;
       late FederationServer<String> mastodon;
+      late _Bob mastodonians;
       late MemoryFederationStore<String> mastodons;
       late List<ReceivedActivity> heard;
       late UuidValue ada;
@@ -97,7 +146,7 @@ void main() {
         mastodon = FederationServer<String>(
           origin: Uri.parse('https://mastodon.example'),
           store: mastodons = MemoryFederationStore(),
-          actors: _Bob(),
+          actors: mastodonians = _Bob(),
           transport: network,
           software: Software(name: 'mastodon', version: '4.5'),
           listeners: {
@@ -335,6 +384,25 @@ void main() {
           isTrue,
         );
       }
+
+      Map<String, Object?> rich(String text) => {
+        'formatVersion': 1,
+        'editor': {
+          'document': {
+            'type': 'page',
+            'children': [
+              {
+                'type': 'paragraph',
+                'data': {
+                  'delta': [
+                    {'insert': text},
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      };
 
       /// Japanese with Grammar in it, and Katakana in that, a flashcard in
       /// each.
@@ -604,25 +672,6 @@ void main() {
 
         Future<UuidValue> publicId() async =>
             (await PublishedStudyset.db.find(session)).single.publicId;
-
-        Map<String, Object?> rich(String text) => {
-          'formatVersion': 1,
-          'editor': {
-            'document': {
-              'type': 'page',
-              'children': [
-                {
-                  'type': 'paragraph',
-                  'data': {
-                    'delta': [
-                      {'insert': text},
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        };
 
         /// Bella asks about Grammar.
         Future<UuidValue> ask({
@@ -1341,6 +1390,698 @@ void main() {
             isTrue,
           );
           expect(await listAs(ada), hasLength(1));
+        });
+      });
+
+      group('Following', () {
+        late UuidValue bella;
+
+        setUp(() async {
+          bella = await newPerson('bella');
+          await endpoints.federation.choose(signedIn(bella), true);
+        });
+
+        tearDown(() async {
+          // DELETE FROM "feed_post": what nobody here wrote.
+          await FeedPost.db.deleteWhere(session, where: (t) => t.id > 0);
+        });
+
+        /// Posts and boosts others passed on are read, and all is delivered.
+        Future<void> settleAll() async {
+          await settle();
+          while (await readDuePosts(pod) > 0) {}
+        }
+
+        Future<FeedSource> follow(String address, {UuidValue? who}) async {
+          final source = await endpoints.feed.follow(
+            signedIn(who ?? bella),
+            address,
+          );
+          await settle();
+          return source;
+        }
+
+        Future<List<FeedItem>> feed({UuidValue? who, String? source}) async =>
+            (await endpoints.feed.posts(
+              signedIn(who ?? bella),
+              source: source,
+            )).items;
+
+        Future<List<String?>> titles({UuidValue? who}) async => [
+          for (final item in await feed(who: who)) item.title,
+        ];
+
+        Uri actorAt(String name) => mastodon.addresses.actor(name);
+
+        Matcher refused(FeedRefusal reason) => throwsA(
+          isA<FeedRefusedException>().having(
+            (it) => it.reason,
+            'reason',
+            reason,
+          ),
+        );
+
+        var written = 0;
+
+        Note noteOf(
+          String text, {
+          String? id,
+          String? title,
+          Uri? group,
+          Uri? replyTo,
+          DateTime? editedAt,
+        }) => Note(
+          id: id ?? 'posts-${written++}',
+          type: title == null ? NoteType.note : NoteType.page,
+          title: title,
+          group: group,
+          publishedAt: DateTime.utc(2026, 12, 3),
+          editedAt: editedAt,
+          inReplyTo: replyTo == null
+              ? null
+              : (object: replyTo, author: actorAt('cem')),
+          text: NoteText(html: text),
+        );
+
+        /// [who] on Mastodon posts [note].
+        Future<Uri> post(
+          Note note, {
+          String who = 'bob',
+          Audience audience = const Audience.public(),
+        }) async {
+          mastodonians.posts[note.id] = mastodon.posts.documentOf(
+            note,
+            sender: who,
+            audience: audience,
+          );
+          await mastodon.posts.post(
+            '',
+            sender: who,
+            note: note,
+            audience: audience,
+          );
+          await settleAll();
+          return mastodon.addresses.object(note.id);
+        }
+
+        /// The one published part titled [title], as `@name`.
+        Future<String> nameOfPart(String title) async =>
+            '@${(await parts())[title]!.name}';
+
+        test('somebody elsewhere: their posts are shown to who follows them '
+            'and nobody else, with what becomes of them', () async {
+          final source = await follow('@bob@mastodon.example');
+          expect(source.name, '@bob@mastodon.example');
+          expect(source.here, isFalse);
+          final [followed] = await endpoints.feed.sources(signedIn(bella));
+          expect(followed.accepted, isTrue);
+          expect(
+            await mastodon.followers('', 'bob'),
+            hasLength(1),
+            reason: 'Bob sees that somebody follows him.',
+          );
+
+          final uri = await post(
+            noteOf(
+              '<p>Read <a href="https://news.example/a">this</a>'
+              '<script>x</script></p>',
+              id: 'one',
+            ),
+          );
+          final [item] = await feed();
+          expect(item.kind, 'post');
+          expect(item.by!.handle, 'bob@mastodon.example');
+          expect(item.through, isEmpty);
+          expect(item.url, '$uri');
+          expect(item.link, 'https://news.example/a');
+          expect(item.body, allOf(contains('this'), isNot(contains('script'))));
+          expect(item.writtenAt, DateTime.utc(2026, 12, 3));
+          expect(await feed(who: ada), isEmpty);
+          expect(await endpoints.feed.sources(signedIn(ada)), isEmpty);
+
+          await mastodon.posts.edit(
+            '',
+            sender: 'bob',
+            note: noteOf(
+              '<p>Better</p>',
+              id: 'one',
+              editedAt: DateTime.utc(2026, 12, 4),
+            ),
+            audience: const Audience.public(),
+          );
+          await settleAll();
+          expect((await feed()).single.body, contains('Better'));
+
+          await mastodon.posts.delete(
+            '',
+            sender: 'bob',
+            id: 'one',
+            audience: const Audience.public(),
+          );
+          await settleAll();
+          expect(await feed(), isEmpty);
+        });
+
+        test('replies are not shown, nor what is not for everyone', () async {
+          await follow('@bob@mastodon.example');
+          final first = await post(noteOf('<p>First</p>'));
+          await post(noteOf('<p>A reply</p>', replyTo: first));
+          await post(
+            noteOf('<p>For friends</p>'),
+            audience: const Audience.followers(),
+          );
+          expect((await feed()).single.body, contains('First'));
+          expect(await FeedPost.db.count(session), 1);
+        });
+
+        test('unfollowed, their server is told and nothing of theirs is '
+            'kept', () async {
+          final source = await follow('https://mastodon.example/ap/actors/bob');
+          await post(noteOf('<p>Hello</p>'));
+          await endpoints.feed.unfollow(signedIn(ada), source.source);
+          expect(await feed(), hasLength(1), reason: 'Not theirs to end.');
+
+          await endpoints.feed.unfollow(signedIn(bella), source.source);
+          await settle();
+          expect(await endpoints.feed.sources(signedIn(bella)), isEmpty);
+          expect(await mastodon.followers('', 'bob'), isEmpty);
+          expect(await feed(), isEmpty);
+          await post(noteOf('<p>Later</p>'));
+          await forgetOldPosts(session);
+          expect(await FeedPost.db.count(session), 0);
+        });
+
+        test('what a community passes on is read from where it was written, '
+            'whatever the community says it says', () async {
+          final club = await follow('@club@mastodon.example');
+          expect(club.kind, 'group');
+          final note = noteOf('<p>Truly</p>', title: 'A title');
+          final uri = mastodon.addresses.object(note.id);
+          mastodonians.posts[note.id] = mastodon.posts.documentOf(
+            note,
+            sender: 'cem',
+            audience: const Audience.public(),
+          );
+          await mastodon.posts.passOn(
+            '',
+            sender: 'club',
+            activity: {
+              'id': 'https://mastodon.example/ap/activities/x',
+              'type': 'Create',
+              'actor': '${actorAt('cem')}',
+              'object': {
+                'id': '$uri',
+                'type': 'Page',
+                'attributedTo': '${actorAt('cem')}',
+                'name': 'Forged',
+                'content': 'Forged',
+              },
+            },
+          );
+          await settle();
+          expect(await feed(), isEmpty, reason: 'Not read yet.');
+          await settleAll();
+          final [item] = await feed();
+          expect(item.title, 'A title');
+          expect(item.body, contains('Truly'));
+          expect(item.by!.handle, 'cem@mastodon.example');
+          expect(item.through, ['The club']);
+
+          final boost = await mastodon.posts.boost(
+            '',
+            sender: 'club',
+            object: uri,
+            author: actorAt('cem'),
+          );
+          await settleAll();
+          expect(await feed(), hasLength(1), reason: 'Once is enough.');
+          await mastodon.posts.unboost(
+            '',
+            sender: 'club',
+            activity: boost,
+            object: uri,
+            author: actorAt('cem'),
+          );
+          await settleAll();
+        });
+
+        test('what a community takes back is gone, and what can not be read is '
+            'never shown', () async {
+          await follow('@club@mastodon.example');
+          final note = noteOf('<p>Hm</p>');
+          final uri = mastodon.addresses.object(note.id);
+          mastodonians.posts[note.id] = mastodon.posts.documentOf(
+            note,
+            sender: 'cem',
+            audience: const Audience.public(),
+          );
+          Future<Uri> boost(Uri object) async {
+            final activity = await mastodon.posts.boost(
+              '',
+              sender: 'club',
+              object: object,
+              author: actorAt('cem'),
+            );
+            await settleAll();
+            return activity;
+          }
+
+          final activity = await boost(uri);
+          expect(await feed(), hasLength(1));
+          await mastodon.posts.unboost(
+            '',
+            sender: 'club',
+            activity: activity,
+            object: uri,
+            author: actorAt('cem'),
+          );
+          await settleAll();
+          expect(await feed(), isEmpty);
+
+          await boost(mastodon.addresses.object('gone'));
+          expect(await feed(), isEmpty);
+          await boost(Uri.parse('https://down.example/posts/1'));
+          expect(await feed(), isEmpty);
+          final waiting = await FeedPost.db.findFirstRow(
+            session,
+            where: (t) => t.uri.equals('https://down.example/posts/1'),
+          );
+          expect(
+            waiting!.dueAt!.isAfter(DateTime.now().toUtc()),
+            isTrue,
+            reason: 'Tried again later.',
+          );
+        });
+
+        test('nobody sends more than so much an hour to who follows '
+            'them', () async {
+          final source = await follow('@bob@mastodon.example');
+          for (var i = 0; i < maxEntriesAnHour; i++) {
+            final kept = await FeedPost.db.insertRow(
+              session,
+              FeedPost(uri: 'https://x.example/$i', writtenAt: DateTime.now()),
+            );
+            await FeedEntry.db.insertRow(
+              session,
+              FeedEntry(
+                postId: kept.id!,
+                source: source.source,
+                at: DateTime.now().toUtc(),
+              ),
+            );
+          }
+          await post(noteOf('<p>One more</p>'));
+          expect(await feed(), isEmpty);
+        });
+
+        test('somebody here: the first release of each studyset; a studyset: '
+            'every release, and the questions in it and what is inside of '
+            'it', () async {
+          await choose(isOn: true);
+          final person = await follow('@ada');
+          expect(person.here, isTrue);
+          expect(person.accepted, isTrue);
+          expect(person.name, '@ada@${halkyon.accountDomain}');
+          final studysets = await japanese();
+          await publish(studysets.root, notes: 'Begun.');
+          final [first] = await feed();
+          expect(first.kind, 'release');
+          expect(first.title, 'Japanese');
+          expect(first.body, contains('Begun.'));
+          expect(first.by!.handle, 'ada');
+          expect(first.through, isEmpty);
+          expect(first.version, 1);
+
+          await card(studysets.root);
+          await publish(studysets.root);
+          expect(await feed(), hasLength(1), reason: 'Only the first.');
+
+          final root = await endpoints.feed.followStudyset(
+            signedIn(bella),
+            first.publicId!,
+          );
+          expect(root.kind, 'studyset');
+          expect(root.name, startsWith(await nameOfPart('Japanese')));
+          expect(
+            (await feed(source: root.source)).map((each) => each.version),
+            [2, 1],
+          );
+          final cara = await newPerson('cara');
+          await endpoints.federation.choose(signedIn(cara), true);
+          final question = await endpoints.discussion.ask(
+            signedIn(cara),
+            first.publicId!,
+            DiscussionTarget(
+              kind: 'studyset',
+              item: studysets.katakana.uuid,
+              version: 1,
+            ),
+            'Why ツ?',
+            jsonEncode(rich('Well?')),
+          );
+          final asked = (await feed()).first;
+          expect(asked.kind, 'question');
+          expect(asked.questionId, question);
+          expect(asked.title, 'Why ツ?');
+          expect(asked.studysetTitle, 'Japanese › Grammar › Katakana');
+          expect(asked.by!.handle, 'cara');
+          expect(asked.through, ['Japanese']);
+
+          // As it is when it is shown, not as it was.
+          await endpoints.discussion.hide(signedIn(ada), question, true);
+          expect(await titles(), isNot(contains('Why ツ?')));
+          await endpoints.discussion.hide(signedIn(ada), question, false);
+          expect(await titles(), contains('Why ツ?'));
+          await endpoints.federation.choose(signedIn(cara), false);
+          expect(await titles(), isNot(contains('Why ツ?')));
+          await endpoints.federation.choose(signedIn(cara), true);
+          await choose(isOn: false);
+          expect(await feed(), isEmpty);
+          await choose(isOn: true);
+          expect(await feed(), hasLength(3));
+          await endpoints.discussion.delete(signedIn(cara), question);
+          expect(await titles(), isNot(contains('Why ツ?')));
+        });
+
+        test('a studyset inside one followed is switched off with what is '
+            'inside of it, for one person alone', () async {
+          await choose(isOn: true);
+          final studysets = await japanese();
+          final published = await publish(studysets.root);
+          final root = await follow(await nameOfPart('Japanese'));
+          await endpoints.feed.follow(
+            signedIn(
+              await newPerson('cara').then((cara) async {
+                await endpoints.federation.choose(signedIn(cara), true);
+                return cara;
+              }),
+            ),
+            await nameOfPart('Japanese'),
+          );
+          final cara = people.last;
+          Future<List<(String, int, bool)>> branches() async => [
+            for (final branch in await endpoints.feed.branches(
+              signedIn(bella),
+              root.source,
+            ))
+              (branch.title, branch.depth, branch.shown),
+          ];
+          expect(await branches(), [
+            ('Grammar', 1, true),
+            ('Katakana', 2, true),
+          ]);
+
+          Future<void> ask(UuidValue about, String title) =>
+              endpoints.discussion.ask(
+                signedIn(cara),
+                published.publicId,
+                DiscussionTarget(
+                  kind: 'studyset',
+                  item: about.uuid,
+                  version: 1,
+                ),
+                title,
+                jsonEncode(rich('Well?')),
+              );
+          await ask(studysets.root, 'On Japanese');
+          await ask(studysets.katakana, 'On Katakana');
+          final all = await titles();
+          expect(all, containsAll(['On Japanese', 'On Katakana']));
+
+          final grammar = '${actorOf((await parts())['Grammar']!)}';
+          await endpoints.feed.showBranch(
+            signedIn(bella),
+            root.source,
+            grammar,
+            shown: false,
+          );
+          expect(await branches(), [
+            ('Grammar', 1, false),
+            ('Katakana', 2, false),
+          ]);
+          expect(await titles(), contains('On Japanese'));
+          expect(await titles(), isNot(contains('On Katakana')));
+          expect(await titles(who: cara), contains('On Katakana'));
+          // Followed for itself, it is shown again.
+          final katakana = await follow(await nameOfPart('Katakana'));
+          expect(await titles(), contains('On Katakana'));
+          await endpoints.feed.unfollow(signedIn(bella), katakana.source);
+
+          await endpoints.feed.showBranch(
+            signedIn(bella),
+            root.source,
+            grammar,
+            shown: true,
+          );
+          expect(await titles(), all);
+
+          final missing = throwsA(isA<NotFoundException>());
+          await expectLater(
+            endpoints.feed.showBranch(
+              signedIn(ada),
+              root.source,
+              grammar,
+              shown: false,
+            ),
+            missing,
+          );
+          await expectLater(
+            endpoints.feed.showBranch(
+              signedIn(bella),
+              root.source,
+              'https://mastodon.example/ap/actors/club',
+              shown: false,
+            ),
+            missing,
+          );
+          expect(
+            await endpoints.feed.branches(signedIn(ada), root.source),
+            isEmpty,
+          );
+        });
+
+        test('a studyset of another Halkyon likewise', () async {
+          final nihongo = await follow('@nihongo@mastodon.example');
+          expect(nihongo.kind, 'studyset');
+          final [branch] = await endpoints.feed.branches(
+            signedIn(bella),
+            nihongo.source,
+          );
+          expect(branch.title, 'Bunpou');
+          expect(branch.topic, '${actorAt('bunpou')}');
+
+          Future<void> ask(String title) async {
+            final note = noteOf(
+              '<p>?</p>',
+              title: title,
+              group: actorAt('bunpou'),
+            );
+            mastodonians.posts[note.id] = mastodon.posts.documentOf(
+              note,
+              sender: 'cem',
+              audience: const Audience.public(),
+            );
+            await mastodon.posts.boost(
+              '',
+              sender: 'nihongo',
+              object: mastodon.addresses.object(note.id),
+              author: actorAt('cem'),
+            );
+            await settleAll();
+          }
+
+          await ask('One');
+          expect(await titles(), ['One']);
+          await endpoints.feed.showBranch(
+            signedIn(bella),
+            nihongo.source,
+            branch.topic,
+            shown: false,
+          );
+          await ask('Two');
+          expect(await titles(), isEmpty);
+        });
+
+        test('there is more the further one reads, each once', () async {
+          final source = await follow('@bob@mastodon.example');
+          final now = DateTime.now().toUtc();
+          for (var i = 0; i < feedPageSize + 5; i++) {
+            final kept = await FeedPost.db.insertRow(
+              session,
+              FeedPost(
+                uri: 'https://mastodon.example/$i',
+                remote: source.source,
+                host: 'mastodon.example',
+                name: '@bob@mastodon.example',
+                title: '$i',
+                writtenAt: now,
+              ),
+            );
+            await FeedEntry.db.insertRow(
+              session,
+              // Several at the same moment.
+              FeedEntry(
+                postId: kept.id!,
+                source: source.source,
+                at: now.subtract(Duration(seconds: i ~/ 3)),
+              ),
+            );
+          }
+          final first = await endpoints.feed.posts(signedIn(bella));
+          expect(first.items, hasLength(feedPageSize));
+          final rest = await endpoints.feed.posts(
+            signedIn(bella),
+            after: first.next,
+          );
+          expect(rest.next, isNull);
+          expect(
+            {
+              for (final item in [...first.items, ...rest.items]) item.title,
+            },
+            hasLength(feedPageSize + 5),
+          );
+          expect(
+            (await endpoints.feed.posts(signedIn(bella), after: 'x')).items,
+            hasLength(feedPageSize),
+          );
+        });
+
+        test('somebody who moves is followed where they are', () async {
+          await follow('@bob@mastodon.example');
+          mastodonians.movedTo = actorAt('cem');
+          await mastodon.moveActor('', 'bob', actorAt('cem'));
+          await settle();
+          final [source] = await endpoints.feed.sources(signedIn(bella));
+          expect(source.name, '@cem@mastodon.example');
+          expect(source.accepted, isTrue);
+          await post(noteOf('<p>Here now</p>'), who: 'cem');
+          expect((await feed()).single.body, contains('Here now'));
+        });
+
+        test('blocked people and servers are shown no more', () async {
+          await follow('@bob@mastodon.example');
+          await post(noteOf('<p>Hello</p>'));
+          await FederationBlock.db.insertRow(
+            session,
+            FederationBlock(
+              authUserId: bella,
+              remote: '${actorAt('bob')}',
+              name: '@bob@mastodon.example',
+              createdAt: DateTime.now().toUtc(),
+            ),
+          );
+          expect(await feed(), isEmpty);
+          await endpoints.federation.unblock(
+            signedIn(bella),
+            '${actorAt('bob')}',
+          );
+          expect(await feed(), hasLength(1));
+
+          final operator = sessionBuilder.copyWith(
+            authentication: AuthenticationOverride.authenticationInfo(
+              ada.uuid,
+              {identified, instanceOperator},
+            ),
+          );
+          await endpoints.federationOperator.blockServer(
+            operator,
+            'mastodon.example',
+          );
+          expect(await feed(), isEmpty);
+          expect(await endpoints.feed.sources(signedIn(bella)), isEmpty);
+          expect(await FeedPost.db.count(session), 0);
+          await expectLater(
+            follow('@bob@mastodon.example'),
+            refused(FeedRefusal.notFound),
+          );
+        });
+
+        test('it all goes with the person who follows, and with who is '
+            'followed', () async {
+          await follow('@bob@mastodon.example');
+          await deletePerson(session, bella);
+          people.remove(bella);
+          await settle();
+          expect(await FeedFollow.db.count(session), 0);
+          expect(await mastodon.followers('', 'bob'), isEmpty);
+
+          await choose(isOn: true);
+          await follow('@bob@mastodon.example', who: ada);
+          await post(noteOf('<p>Hello</p>'));
+          await mastodon.deleteActor('', 'bob');
+          await settle();
+          expect(await feed(who: ada), isEmpty);
+          expect(await FeedFollow.db.count(session), 0);
+          expect(await FeedPost.db.count(session), 0);
+        });
+
+        test('nobody follows who may not, or whom they may not', () async {
+          await expectLater(
+            follow('@bob@mastodon.example', who: ada),
+            refused(FeedRefusal.notVisible),
+          );
+          await choose(isOn: true);
+          for (final (address, reason) in [
+            ('', FeedRefusal.notFound),
+            ('nobody', FeedRefusal.notFound),
+            ('@nobody@mastodon.example', FeedRefusal.notFound),
+            ('https://mastodon.example/nobody', FeedRefusal.notFound),
+            ('https://halkyon.example/about', FeedRefusal.notFound),
+            ('@bob@down.example', FeedRefusal.notReached),
+            ('@bella', FeedRefusal.own),
+          ]) {
+            await expectLater(follow(address), refused(reason));
+          }
+          await endpoints.federation.choose(signedIn(bella), true);
+          final cara = await newPerson('cara');
+          await expectLater(
+            follow('@cara'),
+            refused(FeedRefusal.notFound),
+            reason: 'Cara is not visible.',
+          );
+          await endpoints.federation.choose(signedIn(cara), true);
+          await endpoints.inbox.block(signedIn(cara), 'bella');
+          await expectLater(follow('@cara'), refused(FeedRefusal.notFound));
+          await choose(isOn: false);
+          final hidden = await publish((await japanese()).root);
+          for (final studyset in [hidden.publicId, const Uuid().v4obj()]) {
+            await expectLater(
+              endpoints.feed.followStudyset(signedIn(bella), studyset),
+              refused(FeedRefusal.notFound),
+            );
+          }
+          await choose(isOn: true);
+          expect(await FeedFollow.db.count(session), 0);
+
+          final denied = throwsA(
+            anyOf(
+              isA<ServerpodUnauthenticatedException>(),
+              isA<ServerpodInsufficientAccessException>(),
+            ),
+          );
+          for (final caller in [
+            sessionBuilder,
+            signedIn(bella, anonymous: true),
+          ]) {
+            await expectLater(endpoints.feed.posts(caller), denied);
+            await expectLater(endpoints.feed.sources(caller), denied);
+            await expectLater(endpoints.feed.follow(caller, '@ada'), denied);
+            await expectLater(
+              endpoints.feed.followStudyset(caller, hidden.publicId),
+              denied,
+            );
+            await expectLater(endpoints.feed.unfollow(caller, 'x'), denied);
+            await expectLater(endpoints.feed.branches(caller, 'x'), denied);
+            await expectLater(
+              endpoints.feed.showBranch(caller, 'x', 'y', shown: true),
+              denied,
+            );
+          }
+
+          useFederation(pod, federates: false);
+          await expectLater(follow('@ada'), refused(FeedRefusal.notOffered));
+          expect(await feed(), isEmpty);
+          expect(await endpoints.feed.sources(signedIn(bella)), isEmpty);
         });
       });
 

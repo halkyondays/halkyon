@@ -1,0 +1,5 @@
+### Somebody can't be followed; nothing changed.
+exception: FeedRefusedException
+fields:
+  ### Why.
+  reason: FeedRefusal

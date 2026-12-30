@@ -13,6 +13,9 @@ abstract final class RoutePaths() {
   /// The profile tab.
   static const profile = '/profile';
 
+  /// What those the person follows posted, over the tabs.
+  static const feed = '/following';
+
   /// Settings, over the tabs.
   static const settings = '/settings';
 

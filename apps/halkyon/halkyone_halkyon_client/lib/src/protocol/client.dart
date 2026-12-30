@@ -58,6 +58,12 @@ import 'package:halkyone_halkyon_client/src/protocol/federation/fediverse_block.
     as _ijknxafg;
 import 'package:halkyone_halkyon_client/src/protocol/federation/fediverse_follower.dart'
     as _ilij59lj;
+import 'package:halkyone_halkyon_client/src/protocol/feed/feed_branch.dart'
+    as _iqr9d1ck;
+import 'package:halkyone_halkyon_client/src/protocol/feed/feed_page.dart'
+    as _ibi0c9m9;
+import 'package:halkyone_halkyon_client/src/protocol/feed/feed_source.dart'
+    as _imxmztxo;
 import 'package:halkyone_halkyon_client/src/protocol/feedback/feedback_view.dart'
     as _iu9rhxob;
 import 'package:halkyone_halkyon_client/src/protocol/grammar/grammar_check.dart'
@@ -838,8 +844,8 @@ class EndpointFederationOperator extends _isc.EndpointRef {
 
   /// Blocks [server], named by its domain, an address on it or somebody
   /// there, and every server below its domain: nothing is taken from it or
-  /// sent to it any more, its people follow nobody here, and what it
-  /// reported goes. Returns the domain; null where [server] names none, or
+  /// sent to it any more, its people follow nobody here and are followed by
+  /// nobody, and what it reported goes. Returns the domain; null where [server] names none, or
   /// this instance.
   _ida.Future<String?> blockServer(String server) =>
       caller.callServerEndpoint<String?>(
@@ -856,6 +862,94 @@ class EndpointFederationOperator extends _isc.EndpointRef {
         'unblockServer',
         {'server': server},
       );
+}
+
+/// Whom and what the caller follows, here and on other servers, and what
+/// those post (ADR 0050). It is the caller's alone: nobody here is told whom
+/// they follow, but whoever is followed elsewhere sees that they do, as
+/// everywhere in the fediverse.
+/// {@category Endpoint}
+class EndpointFeed extends _isc.EndpointRef {
+  EndpointFeed(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'feed';
+
+  /// Has the caller follow who or what [address] names: `@bob@example.org`,
+  /// a profile's or studyset's web address, or what stands before the
+  /// instance's own domain (`@ada`, `japanese-x7k2`). Somebody followed
+  /// already stays so. Throws a [FeedRefusedException].
+  _ida.Future<_imxmztxo.FeedSource> follow(String address) =>
+      caller.callServerEndpoint<_imxmztxo.FeedSource>(
+        'feed',
+        'follow',
+        {'address': address},
+      );
+
+  /// Has the caller follow the studyset published as [publicId], likewise.
+  _ida.Future<_imxmztxo.FeedSource> followStudyset(_isc.UuidValue publicId) =>
+      caller.callServerEndpoint<_imxmztxo.FeedSource>(
+        'feed',
+        'followStudyset',
+        {'publicId': publicId},
+      );
+
+  /// Has the caller follow [source], one of [sources], no longer.
+  _ida.Future<void> unfollow(String source) => caller.callServerEndpoint<void>(
+    'feed',
+    'unfollow',
+    {'source': source},
+  );
+
+  /// Whom and what the caller follows, by name.
+  _ida.Future<List<_imxmztxo.FeedSource>> sources() =>
+      caller.callServerEndpoint<List<_imxmztxo.FeedSource>>(
+        'feed',
+        'sources',
+        {},
+      );
+
+  /// The studysets inside [source], a studyset the caller follows, each
+  /// before what is inside of it; none for anybody else.
+  _ida.Future<List<_iqr9d1ck.FeedBranch>> branches(String source) =>
+      caller.callServerEndpoint<List<_iqr9d1ck.FeedBranch>>(
+        'feed',
+        'branches',
+        {'source': source},
+      );
+
+  /// Shows the caller the questions asked in [topic], one of the [branches]
+  /// of [source], and in what is inside of it, or with [shown] false no
+  /// longer. Throws a [NotFoundException] (`source`) for one the caller
+  /// doesn't follow.
+  _ida.Future<void> showBranch(
+    String source,
+    String topic, {
+    required bool shown,
+  }) => caller.callServerEndpoint<void>(
+    'feed',
+    'showBranch',
+    {
+      'source': source,
+      'topic': topic,
+      'shown': shown,
+    },
+  );
+
+  /// What those the caller follows posted, the latest first, 20 after
+  /// [after], a page's `next`; with [source], what came from that one alone.
+  /// Replies aren't in it.
+  _ida.Future<_ibi0c9m9.FeedPage> posts({
+    String? after,
+    String? source,
+  }) => caller.callServerEndpoint<_ibi0c9m9.FeedPage>(
+    'feed',
+    'posts',
+    {
+      'after': after,
+      'source': source,
+    },
+  );
 }
 
 /// The reports and suggestions on a published studyset (ADR 0005, rule 6),
@@ -1232,6 +1326,8 @@ class Client extends _isc.ServerpodClientShared {
   late final EndpointFederationOperator federationOperator =
       EndpointFederationOperator(this);
 
+  late final EndpointFeed feed = EndpointFeed(this);
+
   late final EndpointFeedback feedback = EndpointFeedback(this);
 
   late final EndpointInbox inbox = EndpointInbox(this);
@@ -1255,6 +1351,7 @@ class Client extends _isc.ServerpodClientShared {
     'learningCount': learningCount,
     'federation': federation,
     'federationOperator': federationOperator,
+    'feed': feed,
     'feedback': feedback,
     'inbox': inbox,
     'grammar': grammar,

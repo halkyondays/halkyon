@@ -67,6 +67,8 @@ import 'package:halkyone_halkyon_flutter/src/feature/federation/data/federation_
 import 'package:halkyone_halkyon_flutter/src/feature/federation/data/federation_repository.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/federation/data/fediverse_operator_gateway.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/federation/data/fediverse_operator_repository.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/feed/data/feed_gateway.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/feed/data/feed_repository.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/geo_map/data/geo_map_repository.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/jellyfin/data/book_uses.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/jellyfin/data/jellyfin_books.dart';
@@ -606,6 +608,7 @@ Future<PersonDependencies> _openPersonData(
       feedbackEnvelopes,
     ),
     federation: FederationRepository(ServerpodFederationGateway(client)),
+    feed: FeedRepository(ServerpodFeedGateway(client)),
     fediverseOperators: fediverseOperators,
     discussions: discussions,
     grammar: GrammarChecks(

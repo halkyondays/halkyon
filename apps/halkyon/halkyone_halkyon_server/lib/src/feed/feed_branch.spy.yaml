@@ -1,0 +1,10 @@
+### A studyset inside one the caller follows.
+class: FeedBranch
+fields:
+  ### The address other servers know it by, which names it here.
+  topic: String
+  title: String
+  ### How deep it is: 1 right inside the one followed.
+  depth: int
+  ### Whether its questions are shown to the caller.
+  shown: bool

@@ -37,6 +37,7 @@ import '../explore/explore_endpoint.dart' as _i897jtwc;
 import '../explore/learning_count_endpoint.dart' as _is6pj3q5;
 import '../federation/federation_endpoint.dart' as _ihnvbhu3;
 import '../federation/federation_operator_endpoint.dart' as _i6odpy9q;
+import '../feed/feed_endpoint.dart' as _idutgb02;
 import '../feedback/feedback_endpoint.dart' as _i3n4p88h;
 import '../grammar/grammar_endpoint.dart' as _icdgmtmg;
 import '../instance/instance_endpoint.dart' as _i3g8bfc2;
@@ -114,6 +115,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'federationOperator',
+          null,
+        ),
+      'feed': _idutgb02.FeedEndpoint()
+        ..initialize(
+          server,
+          'feed',
           null,
         ),
       'feedback': _i3n4p88h.FeedbackEndpoint()
@@ -1336,6 +1343,151 @@ class Endpoints extends _is.EndpointDispatch {
                         session,
                         params['server'],
                       ),
+        ),
+      },
+    );
+    connectors['feed'] = _is.EndpointConnector(
+      name: 'feed',
+      endpoint: endpoints['feed']!,
+      methodConnectors: {
+        'follow': _is.MethodConnector(
+          name: 'follow',
+          params: {
+            'address': _is.ParameterDescription(
+              name: 'address',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['feed'] as _idutgb02.FeedEndpoint).follow(
+                session,
+                params['address'],
+              ),
+        ),
+        'followStudyset': _is.MethodConnector(
+          name: 'followStudyset',
+          params: {
+            'publicId': _is.ParameterDescription(
+              name: 'publicId',
+              type: _is.getType<_is.UuidValue>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['feed'] as _idutgb02.FeedEndpoint).followStudyset(
+                    session,
+                    params['publicId'],
+                  ),
+        ),
+        'unfollow': _is.MethodConnector(
+          name: 'unfollow',
+          params: {
+            'source': _is.ParameterDescription(
+              name: 'source',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['feed'] as _idutgb02.FeedEndpoint).unfollow(
+                session,
+                params['source'],
+              ),
+        ),
+        'sources': _is.MethodConnector(
+          name: 'sources',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['feed'] as _idutgb02.FeedEndpoint).sources(
+                session,
+              ),
+        ),
+        'branches': _is.MethodConnector(
+          name: 'branches',
+          params: {
+            'source': _is.ParameterDescription(
+              name: 'source',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['feed'] as _idutgb02.FeedEndpoint).branches(
+                session,
+                params['source'],
+              ),
+        ),
+        'showBranch': _is.MethodConnector(
+          name: 'showBranch',
+          params: {
+            'source': _is.ParameterDescription(
+              name: 'source',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'topic': _is.ParameterDescription(
+              name: 'topic',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'shown': _is.ParameterDescription(
+              name: 'shown',
+              type: _is.getType<bool>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['feed'] as _idutgb02.FeedEndpoint).showBranch(
+                    session,
+                    params['source'],
+                    params['topic'],
+                    shown: params['shown'],
+                  ),
+        ),
+        'posts': _is.MethodConnector(
+          name: 'posts',
+          params: {
+            'after': _is.ParameterDescription(
+              name: 'after',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+            'source': _is.ParameterDescription(
+              name: 'source',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['feed'] as _idutgb02.FeedEndpoint).posts(
+                session,
+                after: params['after'],
+                source: params['source'],
+              ),
         ),
       },
     );

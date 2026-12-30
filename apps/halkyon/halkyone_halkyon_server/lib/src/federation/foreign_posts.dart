@@ -34,7 +34,7 @@ Future<void> takePost(
   if (object == null ||
       sender == null ||
       id == null ||
-      !_isForEveryone(object) ||
+      !isPostForEveryone(object) ||
       sender.type == 'Group' ||
       await _known(session, id, transaction) != null) {
     return;
@@ -154,7 +154,7 @@ Future<void> takeEdit(
     known.postId,
     transaction: transaction,
   ))!;
-  final said = _isForEveryone(object) ? _saying(object, post) : null;
+  final said = isPostForEveryone(object) ? _saying(object, post) : null;
   if (said == null) {
     // Nothing is left that everyone may read.
     return await _delete(session, post, received, transaction!);
@@ -246,7 +246,8 @@ Future<void> _passOnIn(
   }
 }
 
-bool _isForEveryone(ApObject object) =>
+/// Whether [object] is a post anybody may read.
+bool isPostForEveryone(ApObject object) =>
     _postTypes.contains(object.type) && object.isPublic;
 
 Future<FediversePost?> _known(
@@ -338,27 +339,7 @@ DiscussionPost _reply(DiscussionPost question, DiscussionPost parent) {
 
 /// [post] saying what [object] does; null for nothing.
 DiscussionPost? _saying(ApObject object, DiscussionPost post) {
-  final warning = switch (object.html('summary')) {
-    final html? => ForeignText.read(html).plain,
-    null => '',
-  };
-  final text = ForeignText.read(
-    object.html('content') ?? '',
-    warning: warning.isEmpty ? null : titleFrom(warning, maxTitleLength),
-    attachments: [
-      for (final attachment in object.objects('attachment').take(8))
-        if (attachment.uris('url').firstOrNull ??
-                attachment.uris('href').firstOrNull
-            case final url?)
-          (
-            url: url,
-            name: switch (attachment.text('name')?.trim()) {
-              null || '' => null,
-              final name => titleFrom(name, 500),
-            },
-          ),
-    ],
-  );
+  final text = foreignTextOf(object);
   final isQuestion = post.kind == 'question';
   final named = isQuestion ? (object.text('name') ?? '').trim() : '';
   if (text.isEmpty && named.isEmpty) {
@@ -431,4 +412,30 @@ Future<void> _markActive(
       transaction: transaction,
     );
   }
+}
+
+/// The text of [object], a post of another server, behind its warning where
+/// it has one, with what is attached to it as links.
+ForeignText foreignTextOf(ApObject object) {
+  final warning = switch (object.html('summary')) {
+    final html? => ForeignText.read(html).plain,
+    null => '',
+  };
+  return ForeignText.read(
+    object.html('content') ?? '',
+    warning: warning.isEmpty ? null : titleFrom(warning, maxTitleLength),
+    attachments: [
+      for (final attachment in object.objects('attachment').take(8))
+        if (attachment.uris('url').firstOrNull ??
+                attachment.uris('href').firstOrNull
+            case final url?)
+          (
+            url: url,
+            name: switch (attachment.text('name')?.trim()) {
+              null || '' => null,
+              final name => titleFrom(name, 500),
+            },
+          ),
+    ],
+  );
 }

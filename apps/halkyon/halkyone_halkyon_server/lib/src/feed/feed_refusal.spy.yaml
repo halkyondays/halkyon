@@ -1,0 +1,19 @@
+### Why somebody can't be followed; nothing changed.
+enum: FeedRefusal
+serialized: byName
+values:
+  ### The instance doesn't federate.
+  - notOffered
+  ### The caller isn't visible in the fediverse, where whom they follow has to
+  ### see who follows.
+  - notVisible
+  ### Nobody is found there, or nobody who can be followed.
+  - notFound
+  ### Their server doesn't answer now.
+  - notReached
+  ### It is the caller, or a studyset of theirs.
+  - own
+  ### The caller follows as many as they may.
+  - tooMany
+  ### The caller looked for more in the last hour than they may.
+  - tooOften

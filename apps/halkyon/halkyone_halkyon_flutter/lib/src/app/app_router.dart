@@ -23,6 +23,7 @@ import 'package:halkyone_halkyon_flutter/src/feature/discussion/widget/discussio
 import 'package:halkyone_halkyon_flutter/src/feature/discussion/widget/discussions_screen.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/draft/widget/suggestion_mode.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/explore/widget/explore_screen.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/feed/widget/feed_screen.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/feedback/bloc/inbox_count_bloc.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/home/widget/home_screen.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/jellyfin/widget/book_reader_screen.dart';
@@ -381,6 +382,11 @@ GoRouter buildRouter({String initialLocation = RoutePaths.home}) => GoRouter(
         pdfId: state.pathParameters['pdfId']!,
         page: int.tryParse(state.uri.queryParameters['page'] ?? ''),
       ),
+    ),
+    // What those the person follows posted (ADR 0050).
+    GoRoute(
+      path: RoutePaths.feed,
+      builder: (context, state) => const FramedScreen(child: FeedScreen()),
     ),
     // A published studyset's discussions, and each of them (ADR 0013).
     GoRoute(

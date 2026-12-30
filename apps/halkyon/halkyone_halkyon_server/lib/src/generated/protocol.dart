@@ -38,6 +38,10 @@ import 'package:halkyone_halkyon_server/src/generated/federation/fediverse_block
     as _i4ycfe7j;
 import 'package:halkyone_halkyon_server/src/generated/federation/fediverse_follower.dart'
     as _incucivk;
+import 'package:halkyone_halkyon_server/src/generated/feed/feed_branch.dart'
+    as _ip2ub473;
+import 'package:halkyone_halkyon_server/src/generated/feed/feed_source.dart'
+    as _i6hymby3;
 import 'package:halkyone_halkyon_server/src/generated/feedback/feedback_view.dart'
     as _ioiu4wfw;
 import 'package:halkyone_halkyon_server/src/generated/publish/release_info.dart'
@@ -101,6 +105,16 @@ import 'federation/fediverse_block.dart' as _ibtt7rsu;
 import 'federation/fediverse_follower.dart' as _ift2aa12;
 import 'federation/fediverse_post.dart' as _iwtpd5sp;
 import 'federation/reported_studyset.dart' as _iqzt3358;
+import 'feed/feed_branch.dart' as _icvzsnci;
+import 'feed/feed_entry.dart' as _izsoshxa;
+import 'feed/feed_follow.dart' as _i1z06mnk;
+import 'feed/feed_item.dart' as _idk6ma2y;
+import 'feed/feed_mute.dart' as _icf0dfjz;
+import 'feed/feed_page.dart' as _ih6xs6bz;
+import 'feed/feed_post.dart' as _i2iglvh5;
+import 'feed/feed_refusal.dart' as _ibpjdmsf;
+import 'feed/feed_refused_exception.dart' as _ilh99rxk;
+import 'feed/feed_source.dart' as _ik47063k;
 import 'feedback/feedback_block.dart' as _is663hjt;
 import 'feedback/feedback_decision.dart' as _idsmz0xa;
 import 'feedback/feedback_message.dart' as _iqqrr7at;
@@ -191,6 +205,16 @@ export 'federation/fediverse_block.dart';
 export 'federation/fediverse_follower.dart';
 export 'federation/fediverse_post.dart';
 export 'federation/reported_studyset.dart';
+export 'feed/feed_branch.dart';
+export 'feed/feed_entry.dart';
+export 'feed/feed_follow.dart';
+export 'feed/feed_item.dart';
+export 'feed/feed_mute.dart';
+export 'feed/feed_page.dart';
+export 'feed/feed_post.dart';
+export 'feed/feed_refusal.dart';
+export 'feed/feed_refused_exception.dart';
+export 'feed/feed_source.dart';
 export 'feedback/feedback_block.dart';
 export 'feedback/feedback_decision.dart';
 export 'feedback/feedback_message.dart';
@@ -296,6 +320,16 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ift2aa12.FediverseFollower>,
           _is.getType<_iwtpd5sp.FediversePost>,
           _is.getType<_iqzt3358.ReportedStudyset>,
+          _is.getType<_icvzsnci.FeedBranch>,
+          _is.getType<_izsoshxa.FeedEntry>,
+          _is.getType<_i1z06mnk.FeedFollow>,
+          _is.getType<_idk6ma2y.FeedItem>,
+          _is.getType<_icf0dfjz.FeedMute>,
+          _is.getType<_ih6xs6bz.FeedPage>,
+          _is.getType<_i2iglvh5.FeedPost>,
+          _is.getType<_ibpjdmsf.FeedRefusal>,
+          _is.getType<_ilh99rxk.FeedRefusedException>,
+          _is.getType<_ik47063k.FeedSource>,
           _is.getType<_is663hjt.FeedbackBlock>,
           _is.getType<_idsmz0xa.FeedbackDecision>,
           _is.getType<_iqqrr7at.FeedbackMessage>,
@@ -386,6 +420,16 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ift2aa12.FediverseFollower?>,
           _is.getType<_iwtpd5sp.FediversePost?>,
           _is.getType<_iqzt3358.ReportedStudyset?>,
+          _is.getType<_icvzsnci.FeedBranch?>,
+          _is.getType<_izsoshxa.FeedEntry?>,
+          _is.getType<_i1z06mnk.FeedFollow?>,
+          _is.getType<_idk6ma2y.FeedItem?>,
+          _is.getType<_icf0dfjz.FeedMute?>,
+          _is.getType<_ih6xs6bz.FeedPage?>,
+          _is.getType<_i2iglvh5.FeedPost?>,
+          _is.getType<_ibpjdmsf.FeedRefusal?>,
+          _is.getType<_ilh99rxk.FeedRefusedException?>,
+          _is.getType<_ik47063k.FeedSource?>,
           _is.getType<_is663hjt.FeedbackBlock?>,
           _is.getType<_idsmz0xa.FeedbackDecision?>,
           _is.getType<_iqqrr7at.FeedbackMessage?>,
@@ -433,6 +477,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<List<_iaswq7ap.ReleaseItem>>,
           _is.getType<List<_iqzt3358.ReportedStudyset>>,
           _is.getType<Map<String, String>>,
+          _is.getType<List<_idk6ma2y.FeedItem>>,
           _is.getType<List<_inlv2ksv.FeedbackMessageView>>,
           _is.getType<List<_ic4rezvx.GrammarMatch>>,
           _is.getType<List<String>?>,
@@ -454,6 +499,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<List<_incucivk.FediverseFollower>>,
           _is.getType<List<_i4ycfe7j.FediverseBlock>>,
           _is.getType<List<_ibkpgnkx.FederationReportView>>,
+          _is.getType<List<_i6hymby3.FeedSource>>,
+          _is.getType<List<_ip2ub473.FeedBranch>>,
           _is.getType<List<_ioiu4wfw.FeedbackView>>,
           _is.getType<Map<String, String>?>,
           _is.getType<List<_is.UuidValue>?>,
@@ -518,6 +565,16 @@ class Protocol extends _is.DatabaseSerializationManager
           'FediverseFollower',
           'FediversePost',
           'ReportedStudyset',
+          'FeedBranch',
+          'FeedEntry',
+          'FeedFollow',
+          'FeedItem',
+          'FeedMute',
+          'FeedPage',
+          'FeedPost',
+          'FeedRefusal',
+          'FeedRefusedException',
+          'FeedSource',
           'FeedbackBlock',
           'FeedbackDecision',
           'FeedbackMessage',
@@ -2753,6 +2810,463 @@ class Protocol extends _is.DatabaseSerializationManager
             _isp.IndexElementDefinition(
               type: _isp.IndexElementDefinitionType.column,
               definition: 'at',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'feed_entry',
+      dartName: 'FeedEntry',
+      schema: 'public',
+      module: 'halkyone_halkyon',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'postId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'source',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'activity',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'at',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'feed_entry_fk_0',
+          columns: ['postId'],
+          referenceTable: 'feed_post',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'feed_entry_pair_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'source',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'postId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'feed_entry_post_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'postId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'feed_entry_at_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'at',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'feed_follow',
+      dartName: 'FeedFollow',
+      schema: 'public',
+      module: 'halkyone_halkyon',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'authUserId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue',
+        ),
+        _isp.ColumnDefinition(
+          name: 'source',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'host',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'kind',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'name',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'displayName',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'url',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'feed_follow_pair_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'authUserId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'source',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'feed_follow_source_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'source',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'feed_mute',
+      dartName: 'FeedMute',
+      schema: 'public',
+      module: 'halkyone_halkyon',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'followId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'topic',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'feed_mute_fk_0',
+          columns: ['followId'],
+          referenceTable: 'feed_follow',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'feed_mute_pair_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'followId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'topic',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'feed_post',
+      dartName: 'FeedPost',
+      schema: 'public',
+      module: 'halkyone_halkyon',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'uri',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'questionId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: true,
+          dartType: 'UuidValue?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'publishedStudysetId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: true,
+          dartType: 'int?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'version',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: true,
+          dartType: 'int?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'remote',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'host',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'name',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'displayName',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'title',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'body',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+          columnDefault: '\'\'',
+        ),
+        _isp.ColumnDefinition(
+          name: 'url',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'link',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'topics',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+          columnDefault: '\'\'',
+        ),
+        _isp.ColumnDefinition(
+          name: 'writtenAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+        _isp.ColumnDefinition(
+          name: 'dueAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'attempts',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+          columnDefault: '0',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'feed_post_fk_0',
+          columns: ['questionId'],
+          referenceTable: 'discussion_post',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+        _isp.ForeignKeyDefinition(
+          constraintName: 'feed_post_fk_1',
+          columns: ['publishedStudysetId'],
+          referenceTable: 'published_studyset',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'feed_post_uri_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'uri',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'feed_post_due_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'dueAt',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'feed_post_host_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'host',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'feed_post_question_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'questionId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'feed_post_published_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'publishedStudysetId',
             ),
           ],
           type: 'btree',
@@ -5589,6 +6103,36 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _iqzt3358.ReportedStudyset) {
       return _iqzt3358.ReportedStudyset.fromJson(data) as T;
     }
+    if (t == _icvzsnci.FeedBranch) {
+      return _icvzsnci.FeedBranch.fromJson(data) as T;
+    }
+    if (t == _izsoshxa.FeedEntry) {
+      return _izsoshxa.FeedEntry.fromJson(data) as T;
+    }
+    if (t == _i1z06mnk.FeedFollow) {
+      return _i1z06mnk.FeedFollow.fromJson(data) as T;
+    }
+    if (t == _idk6ma2y.FeedItem) {
+      return _idk6ma2y.FeedItem.fromJson(data) as T;
+    }
+    if (t == _icf0dfjz.FeedMute) {
+      return _icf0dfjz.FeedMute.fromJson(data) as T;
+    }
+    if (t == _ih6xs6bz.FeedPage) {
+      return _ih6xs6bz.FeedPage.fromJson(data) as T;
+    }
+    if (t == _i2iglvh5.FeedPost) {
+      return _i2iglvh5.FeedPost.fromJson(data) as T;
+    }
+    if (t == _ibpjdmsf.FeedRefusal) {
+      return _ibpjdmsf.FeedRefusal.fromJson(data) as T;
+    }
+    if (t == _ilh99rxk.FeedRefusedException) {
+      return _ilh99rxk.FeedRefusedException.fromJson(data) as T;
+    }
+    if (t == _ik47063k.FeedSource) {
+      return _ik47063k.FeedSource.fromJson(data) as T;
+    }
     if (t == _is663hjt.FeedbackBlock) {
       return _is663hjt.FeedbackBlock.fromJson(data) as T;
     }
@@ -5907,6 +6451,39 @@ class Protocol extends _is.DatabaseSerializationManager
       return (data != null ? _iqzt3358.ReportedStudyset.fromJson(data) : null)
           as T;
     }
+    if (t == _is.getType<_icvzsnci.FeedBranch?>()) {
+      return (data != null ? _icvzsnci.FeedBranch.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_izsoshxa.FeedEntry?>()) {
+      return (data != null ? _izsoshxa.FeedEntry.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_i1z06mnk.FeedFollow?>()) {
+      return (data != null ? _i1z06mnk.FeedFollow.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_idk6ma2y.FeedItem?>()) {
+      return (data != null ? _idk6ma2y.FeedItem.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_icf0dfjz.FeedMute?>()) {
+      return (data != null ? _icf0dfjz.FeedMute.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_ih6xs6bz.FeedPage?>()) {
+      return (data != null ? _ih6xs6bz.FeedPage.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_i2iglvh5.FeedPost?>()) {
+      return (data != null ? _i2iglvh5.FeedPost.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_ibpjdmsf.FeedRefusal?>()) {
+      return (data != null ? _ibpjdmsf.FeedRefusal.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_ilh99rxk.FeedRefusedException?>()) {
+      return (data != null
+              ? _ilh99rxk.FeedRefusedException.fromJson(data)
+              : null)
+          as T;
+    }
+    if (t == _is.getType<_ik47063k.FeedSource?>()) {
+      return (data != null ? _ik47063k.FeedSource.fromJson(data) : null) as T;
+    }
     if (t == _is.getType<_is663hjt.FeedbackBlock?>()) {
       return (data != null ? _is663hjt.FeedbackBlock.fromJson(data) : null)
           as T;
@@ -6093,6 +6670,12 @@ class Protocol extends _is.DatabaseSerializationManager
         (k, v) => MapEntry(deserialize<String>(k), deserialize<String>(v)),
       ) as T;
     }
+    if (t == List<_idk6ma2y.FeedItem>) {
+      return (data as List)
+              .map((e) => deserialize<_idk6ma2y.FeedItem>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_inlv2ksv.FeedbackMessageView>) {
       return (data as List)
               .map((e) => deserialize<_inlv2ksv.FeedbackMessageView>(e))
@@ -6215,6 +6798,18 @@ class Protocol extends _is.DatabaseSerializationManager
               .toList()
           as T;
     }
+    if (t == List<_i6hymby3.FeedSource>) {
+      return (data as List)
+              .map((e) => deserialize<_i6hymby3.FeedSource>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_ip2ub473.FeedBranch>) {
+      return (data as List)
+              .map((e) => deserialize<_ip2ub473.FeedBranch>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_ioiu4wfw.FeedbackView>) {
       return (data as List)
               .map((e) => deserialize<_ioiu4wfw.FeedbackView>(e))
@@ -6309,6 +6904,16 @@ class Protocol extends _is.DatabaseSerializationManager
       _ift2aa12.FediverseFollower => 'FediverseFollower',
       _iwtpd5sp.FediversePost => 'FediversePost',
       _iqzt3358.ReportedStudyset => 'ReportedStudyset',
+      _icvzsnci.FeedBranch => 'FeedBranch',
+      _izsoshxa.FeedEntry => 'FeedEntry',
+      _i1z06mnk.FeedFollow => 'FeedFollow',
+      _idk6ma2y.FeedItem => 'FeedItem',
+      _icf0dfjz.FeedMute => 'FeedMute',
+      _ih6xs6bz.FeedPage => 'FeedPage',
+      _i2iglvh5.FeedPost => 'FeedPost',
+      _ibpjdmsf.FeedRefusal => 'FeedRefusal',
+      _ilh99rxk.FeedRefusedException => 'FeedRefusedException',
+      _ik47063k.FeedSource => 'FeedSource',
       _is663hjt.FeedbackBlock => 'FeedbackBlock',
       _idsmz0xa.FeedbackDecision => 'FeedbackDecision',
       _iqqrr7at.FeedbackMessage => 'FeedbackMessage',
@@ -6466,6 +7071,26 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'FediversePost';
       case _iqzt3358.ReportedStudyset():
         return 'ReportedStudyset';
+      case _icvzsnci.FeedBranch():
+        return 'FeedBranch';
+      case _izsoshxa.FeedEntry():
+        return 'FeedEntry';
+      case _i1z06mnk.FeedFollow():
+        return 'FeedFollow';
+      case _idk6ma2y.FeedItem():
+        return 'FeedItem';
+      case _icf0dfjz.FeedMute():
+        return 'FeedMute';
+      case _ih6xs6bz.FeedPage():
+        return 'FeedPage';
+      case _i2iglvh5.FeedPost():
+        return 'FeedPost';
+      case _ibpjdmsf.FeedRefusal():
+        return 'FeedRefusal';
+      case _ilh99rxk.FeedRefusedException():
+        return 'FeedRefusedException';
+      case _ik47063k.FeedSource():
+        return 'FeedSource';
       case _is663hjt.FeedbackBlock():
         return 'FeedbackBlock';
       case _idsmz0xa.FeedbackDecision():
@@ -6738,6 +7363,36 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName == 'ReportedStudyset') {
       return deserialize<_iqzt3358.ReportedStudyset>(data['data']);
     }
+    if (dataClassName == 'FeedBranch') {
+      return deserialize<_icvzsnci.FeedBranch>(data['data']);
+    }
+    if (dataClassName == 'FeedEntry') {
+      return deserialize<_izsoshxa.FeedEntry>(data['data']);
+    }
+    if (dataClassName == 'FeedFollow') {
+      return deserialize<_i1z06mnk.FeedFollow>(data['data']);
+    }
+    if (dataClassName == 'FeedItem') {
+      return deserialize<_idk6ma2y.FeedItem>(data['data']);
+    }
+    if (dataClassName == 'FeedMute') {
+      return deserialize<_icf0dfjz.FeedMute>(data['data']);
+    }
+    if (dataClassName == 'FeedPage') {
+      return deserialize<_ih6xs6bz.FeedPage>(data['data']);
+    }
+    if (dataClassName == 'FeedPost') {
+      return deserialize<_i2iglvh5.FeedPost>(data['data']);
+    }
+    if (dataClassName == 'FeedRefusal') {
+      return deserialize<_ibpjdmsf.FeedRefusal>(data['data']);
+    }
+    if (dataClassName == 'FeedRefusedException') {
+      return deserialize<_ilh99rxk.FeedRefusedException>(data['data']);
+    }
+    if (dataClassName == 'FeedSource') {
+      return deserialize<_ik47063k.FeedSource>(data['data']);
+    }
     if (dataClassName == 'FeedbackBlock') {
       return deserialize<_is663hjt.FeedbackBlock>(data['data']);
     }
@@ -6990,6 +7645,14 @@ class Protocol extends _is.DatabaseSerializationManager
         return _igmvp2wl.FederationReport.t;
       case _iwtpd5sp.FediversePost:
         return _iwtpd5sp.FediversePost.t;
+      case _izsoshxa.FeedEntry:
+        return _izsoshxa.FeedEntry.t;
+      case _i1z06mnk.FeedFollow:
+        return _i1z06mnk.FeedFollow.t;
+      case _icf0dfjz.FeedMute:
+        return _icf0dfjz.FeedMute.t;
+      case _i2iglvh5.FeedPost:
+        return _i2iglvh5.FeedPost.t;
       case _is663hjt.FeedbackBlock:
         return _is663hjt.FeedbackBlock.t;
       case _idsmz0xa.FeedbackDecision:

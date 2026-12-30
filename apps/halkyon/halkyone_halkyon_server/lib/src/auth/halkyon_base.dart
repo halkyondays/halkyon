@@ -91,7 +91,9 @@ const PrivacyPagePoint _federationPoint = (
       'in discussions here, their name, address and what they wrote, until '
       'they delete it. It also keeps whom you block there, until you unblock '
       'them, and what other services report about you to its operators, '
-      'until they have dealt with it.',
+      'until they have dealt with it. Whom you follow the instance keeps for '
+      'you alone, but those on other services see that you follow them. It '
+      'keeps what they post for 90 days, or until nobody here follows them.',
   german:
       'Solange „Im Fediverse sichtbar“ an ist, sehen alle dein Profil und '
       'die Seiten deiner veröffentlichten Lernsets (Titel, Beschreibung, '
@@ -106,7 +108,10 @@ const PrivacyPagePoint _federationPoint = (
       'die hier in Diskussionen schreiben, Name, Adresse und was sie '
       'schrieben, bis sie es löschen. Sie bewahrt auch auf, wen du dort '
       'blockierst, bis du sie freigibst, und was andere Dienste ihren Admins '
-      'über dich melden, bis diese es erledigt haben.',
+      'über dich melden, bis diese es erledigt haben. Wem du folgst, bewahrt '
+      'die Instanz nur für dich auf, aber Personen auf anderen Diensten '
+      'sehen, dass du ihnen folgst. Was sie veröffentlichen, bewahrt sie 90 '
+      'Tage auf oder bis ihnen hier niemand mehr folgt.',
 );
 
 /// What the instance's privacy page says of Learn's data (ADR 0019, point 4,

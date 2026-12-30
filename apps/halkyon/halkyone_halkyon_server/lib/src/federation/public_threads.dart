@@ -317,3 +317,13 @@ Future<PublicPost?> _publicPost(
 /// Whether [host] is one of [domains], or below one.
 bool isWithin(String host, Iterable<String> domains) =>
     domains.any((domain) => host == domain || host.endsWith('.$domain'));
+
+/// Somebody on another server, known there as [name] and calling themselves
+/// [displayName], as they are shown here: always with their address, as anyone
+/// may call themselves anything.
+FeedbackPerson personElsewhere(String name, String? displayName) =>
+    FeedbackPerson(
+      handle: name.startsWith('@') ? name.substring(1) : name,
+      displayName: displayName == null ? '' : '$displayName ($name)',
+      // Their picture is on their server, which would learn who reads.
+    );

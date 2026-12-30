@@ -10281,6 +10281,168 @@ abstract class AppLocalizations {
   /// **'Explore shows how many people on this instance learn a published studyset: those who chose this and studied it on 3 or more days in the last 30, rounded, from 5 on. Nothing about you is shown, and nothing leaves the instance.'**
   String get settingsCountLearningSubtitle;
 
+  /// No description provided for @feedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Following'**
+  String get feedTitle;
+
+  /// No description provided for @feedManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Whom you follow'**
+  String get feedManage;
+
+  /// No description provided for @feedRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get feedRefresh;
+
+  /// No description provided for @feedFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow'**
+  String get feedFollow;
+
+  /// No description provided for @feedFollowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Following'**
+  String get feedFollowed;
+
+  /// No description provided for @feedUnfollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfollow'**
+  String get feedUnfollow;
+
+  /// No description provided for @feedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get feedEmpty;
+
+  /// No description provided for @feedEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow people and studysets here, or people and news sources on Mastodon and other services. What they post shows up here.'**
+  String get feedEmptyHint;
+
+  /// No description provided for @feedNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t follow anyone yet.'**
+  String get feedNobody;
+
+  /// No description provided for @feedWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Hasn\'t agreed yet'**
+  String get feedWaiting;
+
+  /// No description provided for @feedAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get feedAddress;
+
+  /// No description provided for @feedAddressHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For example @name@mastodon.social, or the web address of a profile or a studyset\'s page. Whoever you follow on other services can see that you do.'**
+  String get feedAddressHelp;
+
+  /// No description provided for @feedBranches.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose studysets'**
+  String get feedBranches;
+
+  /// No description provided for @feedBranchesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions about the studysets switched on reach you.'**
+  String get feedBranchesHelp;
+
+  /// No description provided for @feedNoBranches.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no studysets inside this one.'**
+  String get feedNoBranches;
+
+  /// No description provided for @feedOpenQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Open discussion'**
+  String get feedOpenQuestion;
+
+  /// No description provided for @feedOpenPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open page'**
+  String get feedOpenPage;
+
+  /// No description provided for @feedNotVisible.
+  ///
+  /// In en, this message translates to:
+  /// **'To follow others, first switch on Visible in the fediverse under Settings, Privacy.'**
+  String get feedNotVisible;
+
+  /// No description provided for @feedNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody who can be followed was found there.'**
+  String get feedNotFound;
+
+  /// No description provided for @feedStudysetNotVisible.
+  ///
+  /// In en, this message translates to:
+  /// **'This studyset can\'t be followed: its author isn\'t visible in the fediverse.'**
+  String get feedStudysetNotVisible;
+
+  /// No description provided for @feedNotReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Their server isn\'t answering. Try again later.'**
+  String get feedNotReached;
+
+  /// No description provided for @feedOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s you, or a studyset of yours.'**
+  String get feedOwn;
+
+  /// No description provided for @feedTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'You already follow as many as you can.'**
+  String get feedTooMany;
+
+  /// No description provided for @feedTooOften.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Try again in an hour.'**
+  String get feedTooOften;
+
+  /// No description provided for @feedRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} released'**
+  String feedRelease(int version);
+
+  /// Which of those followed passed a post on
+  ///
+  /// In en, this message translates to:
+  /// **'Through {names}'**
+  String feedThrough(String names);
+
+  /// Opens an article a post links to; site is its host
+  ///
+  /// In en, this message translates to:
+  /// **'Open {site}'**
+  String feedOpenLink(String site);
+
   /// No description provided for @fediverseVisible.
   ///
   /// In en, this message translates to:

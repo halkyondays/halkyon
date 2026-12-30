@@ -1,0 +1,48 @@
+### Something shown to whoever follows where it came from. A question or a
+### release of here is only named, and read when it is shown, so that it shows
+### as it is then and to whom it may; a post of another server is kept as it
+### was read. Forgotten after a while. Server only.
+class: FeedPost
+serverOnly: true
+table: feed_post
+fields:
+  ### Its address, here or there.
+  uri: String
+  ### The question here.
+  questionId: UuidValue?, relation(parent=discussion_post, onDelete=Cascade)
+  ### The release here.
+  publishedStudysetId: int?, relation(parent=published_studyset, onDelete=Cascade)
+  version: int?
+  ### Who wrote it elsewhere; null until it was read.
+  remote: String?
+  host: String?
+  name: String?
+  displayName: String?
+  ### What it says: its title, if it has one, and its text, the app's rich
+  ### text as its JSON.
+  title: String?
+  body: String, default=''
+  ### Where people read it, and what it links to first, such as an article.
+  url: String?
+  link: String?
+  ### The studysets it was asked in, the outermost first, by the addresses
+  ### other servers know them by, each between `|`; empty for none.
+  topics: String, default=''
+  ### When it was written, in UTC, as its server says.
+  writtenAt: DateTime
+  ### When it is to be read from its server, and how often that failed; null
+  ### for nothing to read.
+  dueAt: DateTime?
+  attempts: int, default=0
+indexes:
+  feed_post_uri_idx:
+    fields: uri
+    unique: true
+  feed_post_due_idx:
+    fields: dueAt
+  feed_post_host_idx:
+    fields: host
+  feed_post_question_idx:
+    fields: questionId
+  feed_post_published_idx:
+    fields: publishedStudysetId

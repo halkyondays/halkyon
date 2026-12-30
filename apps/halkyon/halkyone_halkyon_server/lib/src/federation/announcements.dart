@@ -1,10 +1,11 @@
 import 'package:halkyone_federation_server/federation.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_studysets.dart';
 import 'package:halkyone_halkyon_server/src/federation/release_notes.dart';
+import 'package:halkyone_halkyon_server/src/feed/feed_intake.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 
-/// Tells the followers on other servers of release [version] of
+/// Tells the followers here and on other servers of release [version] of
 /// [published], in [transaction], so if and only if it holds: the author's
 /// where it is its first, else the studyset's. The studysets in it that it
 /// [changed] pass the same post on to followers of their own, so whoever
@@ -36,6 +37,17 @@ Future<void> announceRelease(
   if (post == null) {
     return;
   }
+  await addReleaseToFeed(
+    session,
+    published: published,
+    version: version,
+    uri: server.addresses.object(post.note.id),
+    sources: {
+      server.addresses.actor(post.sender),
+      for (final part in changed) server.addresses.actor(part.actorId.uuid),
+    },
+    transaction: transaction,
+  );
   final followed = [
     for (final part in changed)
       if ((await server.followers(

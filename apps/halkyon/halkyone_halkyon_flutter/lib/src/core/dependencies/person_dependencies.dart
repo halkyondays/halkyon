@@ -24,6 +24,7 @@ import 'package:halkyone_halkyon_flutter/src/feature/discussion/data/discussion_
 import 'package:halkyone_halkyon_flutter/src/feature/explore/data/explore_repository.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/federation/data/federation_repository.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/federation/data/fediverse_operator_repository.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/feed/data/feed_repository.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/jellyfin/data/book_uses.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/jellyfin/data/jellyfin_books.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/learning_path/data/learning_path_deletions.dart';
@@ -164,6 +165,9 @@ class PersonDependencies({
   /// Whether the person is visible in the fediverse.
   required final FederationRepository federation,
 
+  /// Whom and what the person follows, and what those post.
+  required final FeedRepository feed,
+
   /// What the instance's operators do about other servers; refused to anyone
   /// else.
   required final FediverseOperatorRepository fediverseOperators,
@@ -252,6 +256,7 @@ class PersonDependencies({
       explore: explore,
       feedback: feedback,
       federation: federation,
+      feed: feed,
       fediverseOperators: fediverseOperators,
       discussions: discussions,
       grammar: grammar,

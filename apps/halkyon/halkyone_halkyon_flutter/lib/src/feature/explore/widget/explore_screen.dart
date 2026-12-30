@@ -11,6 +11,7 @@ import 'package:halkyone_halkyon_flutter/src/core/widget/content_counts_line.dar
 import 'package:halkyone_halkyon_flutter/src/feature/explore/bloc/explore_bloc.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/explore/model/explore_studyset.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/explore/widget/explore_summary_sheet.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/feed/widget/feed_button.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/studyset/widget/studyset_language_scope.dart';
 import 'package:halkyone_ui/halkyone_ui.dart';
 import 'package:intl/intl.dart';
@@ -94,6 +95,7 @@ class _ExploreState() extends State<_Explore> {
             title: Text(l10n.exploreTitle),
             hintText: l10n.exploreSearch,
             onChanged: _search,
+            actions: const [FeedButton()],
           ),
           body: BlocConsumer<ExploreBloc, ExploreState>(
             listenWhen: (before, now) => now.outcome != null,

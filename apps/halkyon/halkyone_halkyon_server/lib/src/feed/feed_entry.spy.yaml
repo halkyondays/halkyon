@@ -1,0 +1,22 @@
+### That a post came from somebody or something people may follow: who wrote
+### it, or passed it on. Server only.
+class: FeedEntry
+serverOnly: true
+table: feed_entry
+fields:
+  postId: int, relation(parent=feed_post, onDelete=Cascade)
+  ### The address other servers know them by.
+  source: String
+  ### The activity that passed it on, which taking it back names; null for
+  ### who wrote it, and for here.
+  activity: String?
+  ### When it came, in UTC.
+  at: DateTime
+indexes:
+  feed_entry_pair_idx:
+    fields: source, postId
+    unique: true
+  feed_entry_post_idx:
+    fields: postId
+  feed_entry_at_idx:
+    fields: at

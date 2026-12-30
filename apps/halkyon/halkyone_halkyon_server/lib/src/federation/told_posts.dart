@@ -3,6 +3,7 @@ import 'package:halkyone_federation_server/federation.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_studysets.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_threads.dart';
+import 'package:halkyone_halkyon_server/src/feed/feed_intake.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart' hide Note;
 import 'package:serverpod/serverpod.dart';
 
@@ -267,13 +268,14 @@ Future<void> tellOfHiding(
   );
 }
 
-/// Has the studysets of [thread] that somebody follows show its question to
-/// their followers, those that don't yet.
+/// Has the studysets of [thread] show its question to their followers here,
+/// and those that somebody elsewhere follows, and don't yet, to theirs.
 Future<void> showQuestion(
   Session session,
   PublicThread thread, {
   required Transaction transaction,
 }) async {
+  await addQuestionToFeed(session, thread, transaction: transaction);
   final server = HalkyoneFederation.of(session.serverpod);
   final known = thread.question.known;
   final boosts = {...known.boosts};

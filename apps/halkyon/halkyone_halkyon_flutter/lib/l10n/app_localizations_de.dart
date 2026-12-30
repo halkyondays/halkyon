@@ -6634,6 +6634,101 @@ class AppLocalizationsDe extends AppLocalizations {
       'Entdecken zeigt, wie viele auf dieser Instanz ein veröffentlichtes Lernset lernen: Personen, die das gewählt und es in den letzten 30 Tagen an 3 oder mehr Tagen gelernt haben, gerundet, ab 5. Nichts über dich wird gezeigt, und nichts verlässt die Instanz.';
 
   @override
+  String get feedTitle => 'Folge ich';
+
+  @override
+  String get feedManage => 'Wem du folgst';
+
+  @override
+  String get feedRefresh => 'Aktualisieren';
+
+  @override
+  String get feedFollow => 'Folgen';
+
+  @override
+  String get feedFollowed => 'Du folgst';
+
+  @override
+  String get feedUnfollow => 'Nicht mehr folgen';
+
+  @override
+  String get feedEmpty => 'Noch nichts hier';
+
+  @override
+  String get feedEmptyHint =>
+      'Folge Personen und Lernsets hier oder Personen und Nachrichtenquellen auf Mastodon und anderen Diensten. Was sie veröffentlichen, erscheint hier.';
+
+  @override
+  String get feedNobody => 'Du folgst noch niemandem.';
+
+  @override
+  String get feedWaiting => 'Hat noch nicht zugestimmt';
+
+  @override
+  String get feedAddress => 'Adresse';
+
+  @override
+  String get feedAddressHelp =>
+      'Zum Beispiel @name@mastodon.social oder die Webadresse eines Profils oder der Seite eines Lernsets. Wem du auf anderen Diensten folgst, kann das sehen.';
+
+  @override
+  String get feedBranches => 'Lernsets auswählen';
+
+  @override
+  String get feedBranchesHelp =>
+      'Fragen zu den eingeschalteten Lernsets erreichen dich.';
+
+  @override
+  String get feedNoBranches => 'In diesem Lernset sind keine weiteren.';
+
+  @override
+  String get feedOpenQuestion => 'Diskussion öffnen';
+
+  @override
+  String get feedOpenPage => 'Seite öffnen';
+
+  @override
+  String get feedNotVisible =>
+      'Um anderen zu folgen, schalte zuerst unter Einstellungen, Privatsphäre „Im Fediverse sichtbar“ ein.';
+
+  @override
+  String get feedNotFound =>
+      'Dort wurde niemand gefunden, dem du folgen kannst.';
+
+  @override
+  String get feedStudysetNotVisible =>
+      'Diesem Lernset kannst du nicht folgen: Wer es veröffentlicht hat, ist nicht im Fediverse sichtbar.';
+
+  @override
+  String get feedNotReached =>
+      'Der andere Server antwortet nicht. Versuch es später noch einmal.';
+
+  @override
+  String get feedOwn => 'Das bist du oder ein Lernset von dir.';
+
+  @override
+  String get feedTooMany => 'Du folgst schon so vielen, wie es geht.';
+
+  @override
+  String get feedTooOften =>
+      'Zu viele Versuche. Versuch es in einer Stunde noch einmal.';
+
+  @override
+  String feedRelease(int version) {
+    return 'Version $version veröffentlicht';
+  }
+
+  @override
+  String feedThrough(String names) {
+    return 'Über $names';
+  }
+
+  @override
+  String feedOpenLink(String site) {
+    return '$site öffnen';
+  }
+
+  @override
   String get fediverseVisible => 'Im Fediverse sichtbar';
 
   @override

@@ -187,7 +187,7 @@ $ ./compose up -d
 | File | What | Needs |
 |---|---|---|
 | `halkyon-web.yaml`, `myrmex-web.yaml` | the app in a browser | a domain of its own (`…_WEB_ORIGIN`) |
-| `halkyon-federation.yaml` | Halkyon's people and published studysets followed from Mastodon and the like, and their discussions shared with them, each for who switches it on | `HALKYON_FEDERATION_KEY` in `.env`, 32 random characters or more (`openssl rand -hex 32`), kept for good like the other secrets; a domain that never changes. Operators block servers and read what other servers report under *Settings*, *This instance*, *Fediverse*; people remove and block their followers under *Settings*, *Privacy* |
+| `halkyon-federation.yaml` | Halkyon's people and published studysets followed from Mastodon and the like, and their discussions shared with them, and people there followed from Halkyon, each for who switches it on | `HALKYON_FEDERATION_KEY` in `.env`, 32 random characters or more (`openssl rand -hex 32`), kept for good like the other secrets; a domain that never changes. Operators block servers and read what other servers report under *Settings*, *This instance*, *Fediverse*; people remove and block their followers under *Settings*, *Privacy* |
 | `languagetool.yaml` | Halkyon's grammar checks | ~2 GB of memory |
 | `jellyfin.yaml` | Jellyfin, whose films Halkyon suggests | `JELLYFIN_DOMAIN`, `JELLYFIN_MEDIA` |
 | `maps.yaml` | Taygete's map from this host | ~90 GB of disk for Europe (45 GB, twice while refreshing), up to 1.5 GB of memory while it refreshes, a month apart |
