@@ -73,7 +73,7 @@ void addStudysetPageRoute(Serverpod pod) {
   if (pod.config.webServer == null) {
     return;
   }
-  pod.webServer.addRoute(_StudysetPageRoute(), '/s/*');
+  pod.webServer.addRoute(_StudysetPageRoute(), '/s/**');
 }
 
 class _StudysetPageRoute extends Route {

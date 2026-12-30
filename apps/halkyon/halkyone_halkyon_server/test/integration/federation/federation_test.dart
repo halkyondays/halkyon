@@ -314,6 +314,26 @@ void main() {
         ),
       );
 
+      /// What the web server answers at [path], over HTTP.
+      Future<(int, String)> get(String path) async {
+        if (!pod.webServer.running) {
+          await pod.webServer.start();
+        }
+        final client = HttpClient();
+        try {
+          final request = await client.getUrl(
+            Uri.parse('http://localhost:${pod.webServer.port}$path'),
+          );
+          final answer = await request.close();
+          return (
+            answer.statusCode,
+            await answer.transform(utf8.decoder).join(),
+          );
+        } finally {
+          client.close(force: true);
+        }
+      }
+
       Map<String, Object?> jsonOf(HttpAnswer answer) =>
           jsonDecode(utf8.decode(answer.body)) as Map<String, Object?>;
 
@@ -1028,6 +1048,17 @@ void main() {
           expect(page.html, contains('A little word.'));
           expect(page.html, contains('$named'));
           expect(page.html, isNot(contains('I never know.')));
+        });
+
+        test("a question's page is served over HTTP", () async {
+          await published();
+          final question = await ask();
+          final name = all['Grammar']!.name;
+          final (status, html) = await get('/s/$name/${question.uuid}');
+          expect(status, 200);
+          expect(html, contains('Why &lt;は&gt;?'));
+          expect((await get('/s/$name/nothing')).$1, 404);
+          expect((await get('/s/$name/${question.uuid}/more')).$1, 404);
         });
 
         test('what somebody elsewhere changes or deletes is changed and '
@@ -2704,20 +2735,6 @@ void main() {
           final studysets = await japanese();
           await publish(studysets.root);
           final part = (await parts())['Grammar']!;
-          await pod.webServer.start();
-          final client = HttpClient();
-          addTearDown(() => client.close(force: true));
-          Future<(int, String)> get(String path) async {
-            final request = await client.getUrl(
-              Uri.parse('http://localhost:${pod.webServer.port}$path'),
-            );
-            final answer = await request.close();
-            return (
-              answer.statusCode,
-              await answer.transform(utf8.decoder).join(),
-            );
-          }
-
           final (status, html) = await get('/s/${part.name}');
           expect(status, 200);
           expect(html, contains('Grammar'));
