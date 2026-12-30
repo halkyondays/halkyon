@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:halkyone_app/halkyone_app.dart';
+import 'package:halkyone_core/halkyone_core.dart' show DocumentShelf;
 import 'package:halkyone_halkyon_core/feature/jellyfin/data/jellyfin_gateway.dart';
 import 'package:halkyone_halkyon_flutter/src/app/start/halkyon_root.dart';
 import 'package:halkyone_halkyon_flutter/src/core/asset/data/sound_player.dart';
@@ -16,6 +17,8 @@ import 'package:halkyone_halkyon_flutter/src/feature/dictionary/data/japanese_an
 import 'package:halkyone_halkyon_flutter/src/feature/export/data/export_archive.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/jellyfin/data/jellyfin_repository.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/jellyfin/data/jellyfin_store.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/news/data/local_notifications.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/news/data/news_switch.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pdf_source/data/pdfrx_engine.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pomodoro/data/pomodoro_platforms.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/practice/data/loopback_host.dart';
@@ -55,6 +58,8 @@ Future<void> syncHalkyonAfterPush({required Instance builtIn}) async {
         final person = await dependencies.openPerson(signedIn);
         return PushedPerson(
           sync: person.sync,
+          // Which also tells what is new, once it is read (D13).
+          catchUp: person.news?.check,
           close: () async {
             await person.dispose();
             await dependencies.dispose();
@@ -112,6 +117,7 @@ Future<DeviceParts> openDeviceParts(
       shelf.document('push.json'),
       distributor: await UnifiedPushDistributor.forDevice(),
     ),
+    news: await _openNews(shelf),
     jellyfin: JellyfinRepository(
       (device) => HttpJellyfinGateway(http.Client(), device: device),
       SecureJellyfinStore(),
@@ -142,4 +148,16 @@ Future<DeviceParts> openDeviceParts(
       Directory(p.join(cache, 'people', authUserId, 'jellyfin_books')),
     ),
   );
+}
+
+/// Whether the device notifies of news, kept on [shelf]; none where the system
+/// shows no notifications, nor on iOS, which nothing wakes for them yet.
+Future<NewsSwitch?> _openNews(DocumentShelf shelf) async {
+  if (Platform.isIOS) {
+    return null;
+  }
+  final system = await LocalNotifications.forDevice();
+  return system == null
+      ? null
+      : await NewsSwitch.open(shelf.document('news.json'), system: system);
 }

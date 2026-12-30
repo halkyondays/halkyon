@@ -10407,6 +10407,144 @@ abstract class AppLocalizations {
   /// **'Explore shows how many people on this instance learn a published studyset: those who chose this and studied it on 3 or more days in the last 30, rounded, from 5 on. Nothing about you is shown, and nothing leaves the instance.'**
   String get settingsCountLearningSubtitle;
 
+  /// No description provided for @newsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get newsTitle;
+
+  /// No description provided for @newsSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify me on this device'**
+  String get newsSwitch;
+
+  /// No description provided for @newsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Halkyon tells you when someone answers in a discussion you take part in, when there is something new about a report or a suggestion, and when someone you follow with the bell on posts something. Your server only wakes the app; what is new never passes through the service that wakes it.'**
+  String get newsHelp;
+
+  /// No description provided for @newsNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device doesn\'t let Halkyon show notifications.'**
+  String get newsNotAllowed;
+
+  /// No description provided for @newsOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open device settings'**
+  String get newsOpenSettings;
+
+  /// No description provided for @newsWhileRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'You are notified while Halkyon is running.'**
+  String get newsWhileRunning;
+
+  /// No description provided for @newsWhileOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'You are notified while Halkyon is open: your server doesn\'t wake it once it is closed.'**
+  String get newsWhileOpen;
+
+  /// No description provided for @newsNeedsSync.
+  ///
+  /// In en, this message translates to:
+  /// **'You are notified while Halkyon is open. To be notified when it is closed too, set up “{setting}” above.'**
+  String newsNeedsSync(String setting);
+
+  /// No description provided for @newsChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers, reports and people you follow'**
+  String get newsChannel;
+
+  /// No description provided for @newsQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'New question about {studyset}'**
+  String newsQuestion(String studyset);
+
+  /// No description provided for @newsAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'New in the discussion about {studyset}'**
+  String newsAnswers(String studyset);
+
+  /// No description provided for @newsReport.
+  ///
+  /// In en, this message translates to:
+  /// **'New report on {studyset}'**
+  String newsReport(String studyset);
+
+  /// No description provided for @newsSuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'New suggestion for {studyset}'**
+  String newsSuggestion(String studyset);
+
+  /// No description provided for @newsReportReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply to a report on {studyset}'**
+  String newsReportReply(String studyset);
+
+  /// No description provided for @newsSuggestionReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply to a suggestion for {studyset}'**
+  String newsSuggestionReply(String studyset);
+
+  /// No description provided for @newsAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your suggestion for {studyset} was accepted'**
+  String newsAccepted(String studyset);
+
+  /// No description provided for @newsDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Your suggestion for {studyset} was declined'**
+  String newsDeclined(String studyset);
+
+  /// No description provided for @newsClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your report on {studyset} was closed'**
+  String newsClosed(String studyset);
+
+  /// No description provided for @newsRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} of {title} released'**
+  String newsRelease(String title, int version);
+
+  /// No description provided for @feedNotify.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify me'**
+  String get feedNotify;
+
+  /// No description provided for @feedNotifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t notify me'**
+  String get feedNotifying;
+
+  /// No description provided for @feedNotifyOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off on this device.'**
+  String get feedNotifyOff;
+
+  /// No description provided for @feedNotifySwitchOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch on'**
+  String get feedNotifySwitchOn;
+
   /// No description provided for @feedTitle.
   ///
   /// In en, this message translates to:

@@ -102,6 +102,21 @@ void main() {
       return h;
     }
 
+    test('tells of news the host has for a person, to them alone, as '
+        'news', () async {
+      final phone = await listening(anna, annasPhone);
+      final bens = await listening(ben, bensPhone);
+
+      await wakeDevices(session, {annasPhone: anna});
+      await _settled();
+
+      expect(
+        [for (final n in phone.notices) (n.opened, n.news)],
+        [(true, false), (false, true)],
+      );
+      expect(bens.changes, 0);
+    });
+
     test('tells a device as it connects, so it catches up', () async {
       final laptop = await listening(anna, annasLaptop);
 

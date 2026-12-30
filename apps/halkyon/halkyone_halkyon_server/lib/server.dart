@@ -13,6 +13,7 @@ import 'package:halkyone_halkyon_server/src/federation/studyset_page.dart';
 import 'package:halkyone_halkyon_server/src/generated/serverpod.dart';
 import 'package:halkyone_halkyon_server/src/grammar/grammar_checking.dart';
 import 'package:halkyone_halkyon_server/src/instance/jellyfin_suggestion.dart';
+import 'package:halkyone_halkyon_server/src/news/news.dart';
 import 'package:halkyone_halkyon_server/src/publish/published_files.dart';
 import 'package:halkyone_halkyon_server/src/publish/published_parts.dart';
 import 'package:halkyone_sync_server/halkyone_sync_server.dart';
@@ -36,7 +37,8 @@ Serverpod halkyonPod(
   );
   // A push to the other devices of a space's members once a sync stored
   // rows there, so they sync while closed (Halkyon's ADR 0054, D2).
-  pushAfterSync(pod);
+  // The reports and suggestions it brought are news to others (D13).
+  pushAfterSync(pod, onReceived: noteFeedbackNewsAfterSync);
   // What every Halkyon server has (ADR 0014): sign-in, the account and its
   // deletion, the pruning, the instance's basics, set up for Learn.
   // Learn holds the instance's register of accounts (ADR 0016), telling the
@@ -95,6 +97,8 @@ Future<void> run(List<String> args) async {
   // Start the server.
   await pod.start();
   startFederation(pod);
+  // Wakes the devices whose people want to be notified (ADR 0054, D13).
+  NewsTeller.start(pod);
   unawaited(forgetTheGone(pod));
 
   // Whether a Jellyfin server answers where the instance would suggest one

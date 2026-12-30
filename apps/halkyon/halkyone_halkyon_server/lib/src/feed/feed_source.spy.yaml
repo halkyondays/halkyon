@@ -15,3 +15,5 @@ fields:
   here: bool
   ### Whether they agreed; one elsewhere may take a while, or never do.
   accepted: bool
+  ### Whether the caller wants to be notified of what comes from there.
+  notifies: bool, default=false

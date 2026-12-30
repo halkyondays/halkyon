@@ -5,6 +5,7 @@ import 'package:halkyone_halkyon_server/src/discussion/discussion_read.dart';
 import 'package:halkyone_halkyon_server/src/discussion/discussion_rules.dart';
 import 'package:halkyone_halkyon_server/src/federation/told_posts.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
+import 'package:halkyone_halkyon_server/src/news/news.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
 
@@ -169,6 +170,12 @@ class DiscussionEndpoint extends Endpoint {
       );
       await markRead(session, writer, question.id!, now, transaction);
       await tellOfPost(session, question, transaction: transaction);
+      await noteDiscussionNews(
+        session,
+        question,
+        by: writer,
+        transaction: transaction,
+      );
       return question.id!;
     });
   }
@@ -332,6 +339,14 @@ class DiscussionEndpoint extends Endpoint {
         columns: (t) => [t.acceptedAnswerId, t.acceptedAt, t.activeAt],
         transaction: transaction,
       );
+      if (answerId != null) {
+        await noteDiscussionNews(
+          session,
+          question,
+          by: question.authUserId,
+          transaction: transaction,
+        );
+      }
       await markRead(
         session,
         question.authUserId!,
@@ -464,6 +479,12 @@ class DiscussionEndpoint extends Endpoint {
         transaction,
       );
       await tellOfPost(session, inserted, transaction: transaction);
+      await noteDiscussionNews(
+        session,
+        inserted,
+        by: reply.authUserId,
+        transaction: transaction,
+      );
       return inserted.id!;
     });
   }

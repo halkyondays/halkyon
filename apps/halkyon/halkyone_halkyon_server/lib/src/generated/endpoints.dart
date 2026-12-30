@@ -42,6 +42,7 @@ import '../feedback/elsewhere_feedback_endpoint.dart' as _i8c6bvjb;
 import '../feedback/feedback_endpoint.dart' as _i3n4p88h;
 import '../grammar/grammar_endpoint.dart' as _icdgmtmg;
 import '../instance/instance_endpoint.dart' as _i3g8bfc2;
+import '../news/news_endpoint.dart' as _ie7101m3;
 import '../publish/publish_endpoint.dart' as _iyiav298;
 export 'future_calls.dart' show ServerpodFutureCallsGetter;
 
@@ -152,6 +153,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'instance',
+          null,
+        ),
+      'news': _ie7101m3.NewsEndpoint()
+        ..initialize(
+          server,
+          'news',
           null,
         ),
       'publish': _iyiav298.PublishEndpoint()
@@ -1526,6 +1533,30 @@ class Endpoints extends _is.EndpointDispatch {
                     shown: params['shown'],
                   ),
         ),
+        'notify': _is.MethodConnector(
+          name: 'notify',
+          params: {
+            'source': _is.ParameterDescription(
+              name: 'source',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'on': _is.ParameterDescription(
+              name: 'on',
+              type: _is.getType<bool>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['feed'] as _idutgb02.FeedEndpoint).notify(
+                session,
+                params['source'],
+                on: params['on'],
+              ),
+        ),
         'posts': _is.MethodConnector(
           name: 'posts',
           params: {
@@ -2105,6 +2136,40 @@ class Endpoints extends _is.EndpointDispatch {
                 Map<String, dynamic> params,
               ) async => (endpoints['instance'] as _i3g8bfc2.InstanceEndpoint)
                   .info(session),
+        ),
+      },
+    );
+    connectors['news'] = _is.EndpointConnector(
+      name: 'news',
+      endpoint: endpoints['news']!,
+      methodConnectors: {
+        'wake': _is.MethodConnector(
+          name: 'wake',
+          params: {
+            'on': _is.ParameterDescription(
+              name: 'on',
+              type: _is.getType<bool>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['news'] as _ie7101m3.NewsEndpoint).wake(
+                session,
+                on: params['on'],
+              ),
+        ),
+        'posts': _is.MethodConnector(
+          name: 'posts',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['news'] as _ie7101m3.NewsEndpoint).posts(session),
         ),
       },
     );

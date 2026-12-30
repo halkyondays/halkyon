@@ -85,6 +85,8 @@ import 'package:halkyone_halkyon_flutter/src/feature/jellyfin/data/jellyfin_sugg
 import 'package:halkyone_halkyon_flutter/src/feature/kanji/data/stroke_repository.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/learning_path/data/learning_path_deletions.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/learning_path/data/path_progress_repository.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/news/data/news_notifier.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/news/data/news_switch.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pdf_source/data/pdf_deletions.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pdf_source/data/pdf_engine.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pomodoro/data/pomodoro_platform.dart';
@@ -188,6 +190,8 @@ Dependencies testDependencies({
   FeedbackEnvelopes? feedbackEnvelopes,
   FederationGateway? federationGateway,
   FeedGateway? feedGateway,
+  NewsSwitch? news,
+  NewsNotifier? newsNotifier,
   FediverseOperatorGateway? fediverseOperatorGateway,
   DiscussionGateway? discussionGateway,
   SharedSpaceGateway? sharedSpaces,
@@ -298,6 +302,7 @@ Dependencies testDependencies({
     jellyfinSuggestion:
         jellyfinSuggestion ?? JellyfinSuggestion(() async => null),
     webAppAddress: webAppAddress ?? WebAppAddress(() async => null),
+    news: news,
     mediaPlayers: mediaPlayers ?? FakeMediaPlayers(),
     openPerson:
         openPerson ??
@@ -498,6 +503,7 @@ Dependencies testDependencies({
               federationGateway ?? FakeFederationGateway(),
             ),
             feed: FeedRepository(feedGateway ?? FakeFeedGateway()),
+            news: newsNotifier,
             fediverseOperators: FediverseOperatorRepository(
               fediverseOperatorGateway ?? FakeFediverseOperatorGateway(),
             ),

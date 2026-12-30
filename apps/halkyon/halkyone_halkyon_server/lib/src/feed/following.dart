@@ -224,6 +224,28 @@ Future<void> showBranchTo(
   });
 }
 
+/// Has [person] notified of what comes from [source], which they follow, from
+/// now on, or not.
+Future<void> notifyOf(
+  Session session,
+  UuidValue person,
+  String source, {
+  required bool on,
+}) async {
+  final follow = await _followOf(session, person, source);
+  if (follow == null) {
+    throw NotFoundException(what: 'source');
+  }
+  if (on != (follow.notifySince != null)) {
+    // UPDATE "feed_follow" SET "notifySince" = $1 WHERE "id" = $2
+    await FeedFollow.db.updateRow(
+      session,
+      follow.copyWith(notifySince: on ? clock.now().toUtc() : null),
+      columns: (t) => [t.notifySince],
+    );
+  }
+}
+
 /// Forgets whom [person] follows, who is being deleted; whoever they are is
 /// told with the rest.
 Future<void> forgetFollowedBy(
@@ -381,6 +403,7 @@ Future<FeedSource> _sourceOf(
     displayName: actor?.name ?? follow.displayName,
     url: follow.url,
     here: isHere,
+    notifies: follow.notifySince != null,
     accepted:
         isHere ||
         ((await server.following(

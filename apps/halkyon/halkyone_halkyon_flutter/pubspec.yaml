@@ -61,6 +61,9 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_bloc: ^9.1.1
+  # Notifications of news, which the app shows itself once woken (ADR 0054,
+  # D13).
+  flutter_local_notifications: ^22.3.3
   flutter_localizations:
     sdk: flutter
   flutter_math_fork: ^0.7.4

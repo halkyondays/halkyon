@@ -63,6 +63,54 @@ Future<void> pushSpaceChanged(
           : ofMembers & t.sessionId.notEquals(fromSession);
     },
   );
+  await _pushToAll(session, settings, addresses);
+}
+
+/// Wakes [devices], each a server-side session and whose it is, for something
+/// a host itself has for them, as [pushSpaceChanged] does for a change:
+/// their people's running apps hear it over their stream, and a push says no
+/// more than that something changed. The host says which devices want it.
+Future<void> wakeDevices(
+  Session session,
+  Map<UuidValue, UuidValue> devices,
+) async {
+  if (devices.isEmpty) {
+    return;
+  }
+  for (final person in devices.values.toSet()) {
+    await session.messages.postMessage(
+      changesChannelOf(person),
+      SpaceChange(news: true),
+    );
+  }
+  final settings = pushSettingsOf(session.serverpod);
+  if (settings == null) {
+    return;
+  }
+  // SELECT * FROM "push_address" WHERE "sessionId" IN (…)
+  final addresses = await PushAddress.db.find(
+    session,
+    where: (t) => t.sessionId.inSet(devices.keys.toSet()),
+  );
+  // Many people may follow one source: not all at once.
+  for (var from = 0; from < addresses.length; from += _atOnce) {
+    await _pushToAll(
+      session,
+      settings,
+      addresses.skip(from).take(_atOnce).toList(),
+    );
+  }
+}
+
+/// How many devices [wakeDevices] pushes to at once.
+const _atOnce = 50;
+
+/// Pushes to each of [addresses], now or once its minute is up.
+Future<void> _pushToAll(
+  Session session,
+  PushSettings settings,
+  List<PushAddress> addresses,
+) async {
   final now = clock.now().toUtc();
   await Future.wait([
     for (final address in addresses)

@@ -17,28 +17,45 @@ import 'package:serverpod_client/serverpod_client.dart' as _isc;
 /// connects, so that it catches up on what it missed meanwhile.
 abstract class ChangeNotice
     implements _isc.SerializableModel, _isc.ProtocolSerialization {
-  ChangeNotice._({required this.opened});
+  ChangeNotice._({
+    required this.opened,
+    bool? news,
+  }) : news = news ?? false;
 
-  factory ChangeNotice({required bool opened}) = _ChangeNoticeImpl;
+  factory ChangeNotice({
+    required bool opened,
+    bool? news,
+  }) = _ChangeNoticeImpl;
 
   factory ChangeNotice.fromJson(Map<String, dynamic> jsonSerialization) {
     return ChangeNotice(
       opened: _isc.BoolJsonExtension.fromJson(jsonSerialization['opened']),
+      news: jsonSerialization['news'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(jsonSerialization['news']),
     );
   }
 
   /// Whether the stream just connected, rather than told of a change.
   bool opened;
 
+  /// Whether there is news for the person, which the app asks its server for
+  /// (D13), rather than something to sync.
+  bool news;
+
   /// Returns a shallow copy of this [ChangeNotice]
   /// with some or all fields replaced by the given arguments.
   @_isc.useResult
-  ChangeNotice copyWith({bool? opened});
+  ChangeNotice copyWith({
+    bool? opened,
+    bool? news,
+  });
   @override
   Map<String, dynamic> toJson() {
     return {
       '__className__': 'halkyone_base.ChangeNotice',
       'opened': opened,
+      'news': news,
     };
   }
 
@@ -47,6 +64,7 @@ abstract class ChangeNotice
     return {
       '__className__': 'halkyone_base.ChangeNotice',
       'opened': opened,
+      'news': news,
     };
   }
 
@@ -57,13 +75,25 @@ abstract class ChangeNotice
 }
 
 class _ChangeNoticeImpl extends ChangeNotice {
-  _ChangeNoticeImpl({required bool opened}) : super._(opened: opened);
+  _ChangeNoticeImpl({
+    required bool opened,
+    bool? news,
+  }) : super._(
+         opened: opened,
+         news: news,
+       );
 
   /// Returns a shallow copy of this [ChangeNotice]
   /// with some or all fields replaced by the given arguments.
   @_isc.useResult
   @override
-  ChangeNotice copyWith({bool? opened}) {
-    return ChangeNotice(opened: opened ?? this.opened);
+  ChangeNotice copyWith({
+    bool? opened,
+    bool? news,
+  }) {
+    return ChangeNotice(
+      opened: opened ?? this.opened,
+      news: news ?? this.news,
+    );
   }
 }

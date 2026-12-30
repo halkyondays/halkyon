@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:halkyone_halkyon_flutter/l10n/app_localizations.dart';
 import 'package:halkyone_halkyon_flutter/src/core/dependencies/person_dependencies.dart';
@@ -12,11 +14,13 @@ import 'package:material_ui/material_ui.dart';
 /// feature can't know them), then the reports and suggestions on their published
 /// studysets and those they wrote, the most recently active first, those
 /// with something new marked; for people with an identity. Its heading
-/// left out where its screen's title names it ([titled]).
+/// left out where its screen's title names it ([titled]); the thread
+/// [threadId] opened once it is read.
 class const InboxSection({
   required final Widget shared,
   required final Widget discussions,
   final bool titled = true,
+  final String? threadId,
   super.key,
 }) extends StatelessWidget {
   @override
@@ -32,31 +36,61 @@ class const InboxSection({
         // Each reading is a new list.
         listenWhen: (before, now) => !identical(before.threads, now.threads),
         listener: (context, state) => refreshInboxCount(context),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (titled) ...[
-              Text(l10n.inboxTitle, style: theme.textTheme.titleMedium),
-              const SizedBox(height: 4),
-            ],
-            Text(
-              l10n.inboxIntro,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+        child: _Opened(
+          threadId: threadId,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (titled) ...[
+                Text(l10n.inboxTitle, style: theme.textTheme.titleMedium),
+                const SizedBox(height: 4),
+              ],
+              Text(
+                l10n.inboxIntro,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            shared,
-            Text(l10n.inboxDiscussions, style: theme.textTheme.titleSmall),
-            const SizedBox(height: 4),
-            discussions,
-            const SizedBox(height: 12),
-            Text(l10n.inboxFeedback, style: theme.textTheme.titleSmall),
-            const SizedBox(height: 4),
-            const FeedbackThreadList(),
-          ],
+              const SizedBox(height: 12),
+              shared,
+              Text(l10n.inboxDiscussions, style: theme.textTheme.titleSmall),
+              const SizedBox(height: 4),
+              discussions,
+              const SizedBox(height: 12),
+              Text(l10n.inboxFeedback, style: theme.textTheme.titleSmall),
+              const SizedBox(height: 4),
+              const FeedbackThreadList(),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// Opens the thread [threadId] of the [FeedbackListBloc] above, once, when it
+/// is read.
+class const _Opened({
+  required final String? threadId,
+  required final Widget child,
+}) extends StatefulWidget {
+  @override
+  State<_Opened> createState() => _OpenedState();
+}
+
+class _OpenedState() extends State<_Opened> {
+  late String? _waiting = widget.threadId;
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocListener<FeedbackListBloc, FeedbackListState>(
+        listener: (context, state) {
+          final threadId = _waiting;
+          if (threadId != null && state.byId(threadId) != null) {
+            _waiting = null;
+            unawaited(showFeedbackThread(context, threadId));
+          }
+        },
+        child: widget.child,
+      );
 }

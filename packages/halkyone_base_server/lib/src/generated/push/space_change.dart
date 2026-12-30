@@ -17,9 +17,15 @@ import 'package:serverpod/serverpod.dart' as _is;
 /// isn't told; never sent to a device.
 abstract class SpaceChange
     implements _is.SerializableModel, _is.ProtocolSerialization {
-  SpaceChange._({this.fromSession});
+  SpaceChange._({
+    this.fromSession,
+    bool? news,
+  }) : news = news ?? false;
 
-  factory SpaceChange({_is.UuidValue? fromSession}) = _SpaceChangeImpl;
+  factory SpaceChange({
+    _is.UuidValue? fromSession,
+    bool? news,
+  }) = _SpaceChangeImpl;
 
   factory SpaceChange.fromJson(Map<String, dynamic> jsonSerialization) {
     return SpaceChange(
@@ -28,23 +34,32 @@ abstract class SpaceChange
           : _is.UuidValueJsonExtension.fromJson(
               jsonSerialization['fromSession'],
             ),
+      news: jsonSerialization['news'] == null
+          ? null
+          : _is.BoolJsonExtension.fromJson(jsonSerialization['news']),
     );
   }
 
   /// The writing device's server-side session, where one wrote it.
   _is.UuidValue? fromSession;
 
+  /// Whether it isn't a change in a space but news the host has for them
+  /// (D13).
+  bool news;
+
   /// Returns a shallow copy of this [SpaceChange]
   /// with some or all fields replaced by the given arguments.
   @_is.useResult
   SpaceChange copyWith({
     _is.UuidValue? fromSession = const _is.$UndefinedUuidValue(),
+    bool? news,
   });
   @override
   Map<String, dynamic> toJson() {
     return {
       '__className__': 'halkyone_base.SpaceChange',
       if (fromSession != null) 'fromSession': fromSession?.toJson(),
+      'news': news,
     };
   }
 
@@ -60,8 +75,13 @@ abstract class SpaceChange
 }
 
 class _SpaceChangeImpl extends SpaceChange {
-  _SpaceChangeImpl({_is.UuidValue? fromSession})
-    : super._(fromSession: fromSession);
+  _SpaceChangeImpl({
+    _is.UuidValue? fromSession,
+    bool? news,
+  }) : super._(
+         fromSession: fromSession,
+         news: news,
+       );
 
   /// Returns a shallow copy of this [SpaceChange]
   /// with some or all fields replaced by the given arguments.
@@ -69,11 +89,13 @@ class _SpaceChangeImpl extends SpaceChange {
   @override
   SpaceChange copyWith({
     _is.UuidValue? fromSession = const _is.$UndefinedUuidValue(),
+    bool? news,
   }) {
     return SpaceChange(
       fromSession: fromSession is _is.UndefinedSentinel
           ? this.fromSession
           : fromSession,
+      news: news ?? this.news,
     );
   }
 }

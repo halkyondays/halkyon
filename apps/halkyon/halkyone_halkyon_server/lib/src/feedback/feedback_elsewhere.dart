@@ -17,6 +17,7 @@ import 'package:halkyone_halkyon_server/src/federation/told_posts.dart';
 import 'package:halkyone_halkyon_server/src/feed/feed_read.dart'
     show personHere;
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart' hide Note;
+import 'package:halkyone_halkyon_server/src/news/news.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
 
@@ -403,6 +404,7 @@ Future<void> _takeThread(
       ),
       transaction: transaction,
     );
+    await noteNews(session, {known.authUserId}, transaction: transaction);
     return;
   }
   final address = StudysetAddress.tryParse(
@@ -468,6 +470,7 @@ Future<void> _takeThread(
     ignoreConflicts: true,
     transaction: transaction,
   );
+  await noteNews(session, {thread.authUserId}, transaction: transaction);
 }
 
 Future<void> _takeAnswer(
@@ -508,6 +511,7 @@ Future<void> _takeAnswer(
       ),
       transaction: transaction,
     );
+    await noteNews(session, {known.authUserId}, transaction: transaction);
   }
 }
 

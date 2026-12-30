@@ -21,6 +21,9 @@ fields:
   url: String?
   ### When, in UTC.
   createdAt: DateTime
+  ### Since when they want to be notified of what comes from there (ADR 0054,
+  ### D13), in UTC; null for not.
+  notifySince: DateTime?
 indexes:
   feed_follow_pair_idx:
     fields: authUserId, source

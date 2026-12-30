@@ -6,3 +6,6 @@ serverOnly: true
 fields:
   ### The writing device's server-side session, where one wrote it.
   fromSession: UuidValue?
+  ### Whether it isn't a change in a space but news the host has for them
+  ### (D13).
+  news: bool, default=false

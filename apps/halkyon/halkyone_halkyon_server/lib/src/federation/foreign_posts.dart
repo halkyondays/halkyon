@@ -8,6 +8,7 @@ import 'package:halkyone_halkyon_server/src/federation/public_threads.dart';
 import 'package:halkyone_halkyon_server/src/federation/rich_html.dart';
 import 'package:halkyone_halkyon_server/src/federation/told_posts.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart' hide Note;
+import 'package:halkyone_halkyon_server/src/news/news.dart';
 import 'package:serverpod/serverpod.dart';
 
 // What people on other servers write in discussions (ADR 0050): a reply to
@@ -118,6 +119,7 @@ Future<void> takePost(
     transaction: transaction,
   );
   await _markActive(session, kept, transaction);
+  await noteDiscussionNews(session, kept, transaction: transaction);
   await passOn(
     session,
     received.activity.json,

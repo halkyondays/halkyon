@@ -23,7 +23,8 @@ abstract class FeedSource
     this.url,
     required this.here,
     required this.accepted,
-  });
+    bool? notifies,
+  }) : notifies = notifies ?? false;
 
   factory FeedSource({
     required String source,
@@ -33,6 +34,7 @@ abstract class FeedSource
     String? url,
     required bool here,
     required bool accepted,
+    bool? notifies,
   }) = _FeedSourceImpl;
 
   factory FeedSource.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -44,6 +46,9 @@ abstract class FeedSource
       url: jsonSerialization['url'] as String?,
       here: _is.BoolJsonExtension.fromJson(jsonSerialization['here']),
       accepted: _is.BoolJsonExtension.fromJson(jsonSerialization['accepted']),
+      notifies: jsonSerialization['notifies'] == null
+          ? null
+          : _is.BoolJsonExtension.fromJson(jsonSerialization['notifies']),
     );
   }
 
@@ -68,6 +73,9 @@ abstract class FeedSource
   /// Whether they agreed; one elsewhere may take a while, or never do.
   bool accepted;
 
+  /// Whether the caller wants to be notified of what comes from there.
+  bool notifies;
+
   /// Returns a shallow copy of this [FeedSource]
   /// with some or all fields replaced by the given arguments.
   @_is.useResult
@@ -79,6 +87,7 @@ abstract class FeedSource
     String? url,
     bool? here,
     bool? accepted,
+    bool? notifies,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -91,6 +100,7 @@ abstract class FeedSource
       if (url != null) 'url': url,
       'here': here,
       'accepted': accepted,
+      'notifies': notifies,
     };
   }
 
@@ -105,6 +115,7 @@ abstract class FeedSource
       if (url != null) 'url': url,
       'here': here,
       'accepted': accepted,
+      'notifies': notifies,
     };
   }
 
@@ -125,6 +136,7 @@ class _FeedSourceImpl extends FeedSource {
     String? url,
     required bool here,
     required bool accepted,
+    bool? notifies,
   }) : super._(
          source: source,
          kind: kind,
@@ -133,6 +145,7 @@ class _FeedSourceImpl extends FeedSource {
          url: url,
          here: here,
          accepted: accepted,
+         notifies: notifies,
        );
 
   /// Returns a shallow copy of this [FeedSource]
@@ -147,6 +160,7 @@ class _FeedSourceImpl extends FeedSource {
     Object? url = _Undefined,
     bool? here,
     bool? accepted,
+    bool? notifies,
   }) {
     return FeedSource(
       source: source ?? this.source,
@@ -156,6 +170,7 @@ class _FeedSourceImpl extends FeedSource {
       url: url is String? ? url : this.url,
       here: here ?? this.here,
       accepted: accepted ?? this.accepted,
+      notifies: notifies ?? this.notifies,
     );
   }
 }

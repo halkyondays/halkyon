@@ -7,6 +7,7 @@ import 'package:halkyone_halkyon_server/src/federation/public_threads.dart';
 import 'package:halkyone_halkyon_server/src/federation/rich_html.dart';
 import 'package:halkyone_halkyon_server/src/feed/replies.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart' hide Note;
+import 'package:halkyone_halkyon_server/src/news/news.dart';
 import 'package:serverpod/serverpod.dart';
 
 // What reaches those who follow somebody (ADR 0050). A post of another server
@@ -485,6 +486,9 @@ Future<void> addToFeed(
     ignoreConflicts: true,
     transaction: transaction,
   );
+  if (post.remote != null || post.questionId != null || post.version != null) {
+    await noteFeedNews(session, post.id!, transaction: transaction);
+  }
 }
 
 /// Shows the question of [thread] to whoever here follows who asked it, the

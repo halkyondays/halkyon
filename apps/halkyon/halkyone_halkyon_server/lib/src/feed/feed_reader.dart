@@ -5,6 +5,7 @@ import 'package:clock/clock.dart';
 import 'package:halkyone_federation_server/federation.dart';
 import 'package:halkyone_halkyon_server/src/feed/feed_intake.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
+import 'package:halkyone_halkyon_server/src/news/news.dart';
 import 'package:serverpod/serverpod.dart';
 
 /// How long what reached followers is kept.
@@ -161,6 +162,10 @@ Future<void> _readPost(Session session, int id) async {
         where: (t) => t.id.equals(id),
         transaction: transaction,
       );
+      // Not of an edit.
+      if (post.remote == null) {
+        await noteFeedNews(session, id, transaction: transaction);
+      }
       return;
     }
     // SELECT … FROM "feed_entry" WHERE "postId" = $1

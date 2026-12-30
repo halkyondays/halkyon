@@ -25,9 +25,29 @@ final class const FeedSource({
 
   /// Whether they agreed; one elsewhere may take a while, or never do.
   final bool isAccepted = true,
+
+  /// Whether the person wants to be notified of what comes from there.
+  final bool notifies = false,
 }) with Equatable {
+  /// It with [notifies].
+  FeedSource notifying({required bool notifies}) => FeedSource(
+    id: id,
+    kind: kind,
+    name: name,
+    displayName: displayName,
+    isAccepted: isAccepted,
+    notifies: notifies,
+  );
+
   @override
-  List<Object?> get props => [id, kind, name, displayName, isAccepted];
+  List<Object?> get props => [
+    id,
+    kind,
+    name,
+    displayName,
+    isAccepted,
+    notifies,
+  ];
 }
 
 /// A studyset inside one the person follows.

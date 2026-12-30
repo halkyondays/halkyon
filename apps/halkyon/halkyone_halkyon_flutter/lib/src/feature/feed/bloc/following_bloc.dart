@@ -22,6 +22,18 @@ class FollowingBloc(final FeedRepository _feed)
         return await _feed.sources();
       }),
     );
+    on<FollowingEventNotified>(
+      (event, emit) => _change(emit, () async {
+        await _feed.notify(event.source, isOn: event.isOn);
+        return [
+          for (final source in state.sources)
+            if (source.id == event.source.id)
+              source.notifying(notifies: event.isOn)
+            else
+              source,
+        ];
+      }),
+    );
     on<FollowingEventUnfollowed>(
       (event, emit) => _change(emit, () async {
         await _feed.unfollow(event.source);
@@ -68,6 +80,12 @@ final class const FollowingEventStarted() extends FollowingEvent;
 /// Who or what [address] names is to be followed.
 final class const FollowingEventFollowed(final String address)
     extends FollowingEvent;
+
+/// The person is to be notified of what comes from [source], or no longer.
+final class const FollowingEventNotified(
+  final FeedSource source, {
+  required final bool isOn,
+}) extends FollowingEvent;
 
 /// [source] is to be followed no longer.
 final class const FollowingEventUnfollowed(final FeedSource source)

@@ -6716,6 +6716,101 @@ class AppLocalizationsDe extends AppLocalizations {
       'Entdecken zeigt, wie viele auf dieser Instanz ein veröffentlichtes Lernset lernen: Personen, die das gewählt und es in den letzten 30 Tagen an 3 oder mehr Tagen gelernt haben, gerundet, ab 5. Nichts über dich wird gezeigt, und nichts verlässt die Instanz.';
 
   @override
+  String get newsTitle => 'Benachrichtigungen';
+
+  @override
+  String get newsSwitch => 'Auf diesem Gerät benachrichtigen';
+
+  @override
+  String get newsHelp =>
+      'Halkyon sagt dir Bescheid, wenn jemand in einer Diskussion antwortet, an der du beteiligt bist, wenn es zu einer Meldung oder einem Vorschlag etwas Neues gibt und wenn jemand etwas schreibt, dem du mit eingeschalteter Glocke folgst. Dein Server weckt nur die App; was es Neues gibt, erfährt der Dienst, der sie weckt, nie.';
+
+  @override
+  String get newsNotAllowed =>
+      'Dein Gerät erlaubt Halkyon keine Benachrichtigungen.';
+
+  @override
+  String get newsOpenSettings => 'Geräteeinstellungen öffnen';
+
+  @override
+  String get newsWhileRunning =>
+      'Du wirst benachrichtigt, solange Halkyon läuft.';
+
+  @override
+  String get newsWhileOpen =>
+      'Du wirst benachrichtigt, solange Halkyon geöffnet ist: Dein Server weckt die App nicht, wenn sie geschlossen ist.';
+
+  @override
+  String newsNeedsSync(String setting) {
+    return 'Du wirst benachrichtigt, solange Halkyon geöffnet ist. Damit das auch bei geschlossener App klappt, richte oben „$setting“ ein.';
+  }
+
+  @override
+  String get newsChannel => 'Antworten, Meldungen und wem du folgst';
+
+  @override
+  String newsQuestion(String studyset) {
+    return 'Neue Frage zu $studyset';
+  }
+
+  @override
+  String newsAnswers(String studyset) {
+    return 'Neues in der Diskussion zu $studyset';
+  }
+
+  @override
+  String newsReport(String studyset) {
+    return 'Neue Meldung zu $studyset';
+  }
+
+  @override
+  String newsSuggestion(String studyset) {
+    return 'Neuer Vorschlag zu $studyset';
+  }
+
+  @override
+  String newsReportReply(String studyset) {
+    return 'Antwort auf eine Meldung zu $studyset';
+  }
+
+  @override
+  String newsSuggestionReply(String studyset) {
+    return 'Antwort auf einen Vorschlag zu $studyset';
+  }
+
+  @override
+  String newsAccepted(String studyset) {
+    return 'Dein Vorschlag zu $studyset wurde angenommen';
+  }
+
+  @override
+  String newsDeclined(String studyset) {
+    return 'Dein Vorschlag zu $studyset wurde abgelehnt';
+  }
+
+  @override
+  String newsClosed(String studyset) {
+    return 'Deine Meldung zu $studyset wurde geschlossen';
+  }
+
+  @override
+  String newsRelease(String title, int version) {
+    return 'Version $version von $title veröffentlicht';
+  }
+
+  @override
+  String get feedNotify => 'Benachrichtigen';
+
+  @override
+  String get feedNotifying => 'Nicht mehr benachrichtigen';
+
+  @override
+  String get feedNotifyOff => 'Auf diesem Gerät sind Benachrichtigungen aus.';
+
+  @override
+  String get feedNotifySwitchOn => 'Einschalten';
+
+  @override
   String get feedTitle => 'Folge ich';
 
   @override

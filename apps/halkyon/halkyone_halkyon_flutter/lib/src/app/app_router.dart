@@ -12,6 +12,7 @@ import 'package:halkyone_halkyon_flutter/src/core/router/route_paths.dart';
 import 'package:halkyone_halkyon_flutter/src/core/router/tab_visibility.dart';
 import 'package:halkyone_halkyon_flutter/src/core/widget/studyset_access.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/assistant/widget/assistant_pane.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/auth/widget/inbox_screen.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/auth/widget/profile_screen.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/card/bloc/card_composer_bloc.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/card/widget/card_browser_screen.dart';
@@ -410,6 +411,12 @@ GoRouter buildRouter({String initialLocation = RoutePaths.home}) => GoRouter(
           ),
         ),
       ],
+    ),
+    GoRoute(
+      path: RoutePaths.inbox,
+      builder: (context, state) => FramedScreen(
+        child: InboxScreen(threadId: state.uri.queryParameters['thread']),
+      ),
     ),
     GoRoute(
       path: RoutePaths.settings,

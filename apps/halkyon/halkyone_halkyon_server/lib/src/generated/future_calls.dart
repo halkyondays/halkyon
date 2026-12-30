@@ -362,7 +362,8 @@ class PruningPruneAccountsFutureCall extends _is.FutureCall
 /// addresses, the email sign-in codes past their time, the password
 /// sign-ins never finished and authenticators never confirmed (ADR 0017),
 /// and the invitations to shared spaces mailed that lapsed (Halkyon's ADR
-/// 0044, D37) with the agents' tokens unused for 90 days (D12), and logs
+/// 0044, D37) with the agents' tokens unused for 90 days (D12), and that
+/// devices signed out since were to be notified (ADR 0054, D13), and logs
 /// how many.
 class PruningForgetSignUpAttemptsFutureCall extends _is.FutureCall
     implements _is.InvokableFutureCall {

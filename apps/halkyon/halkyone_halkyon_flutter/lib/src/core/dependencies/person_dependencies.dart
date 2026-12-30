@@ -30,6 +30,7 @@ import 'package:halkyone_halkyon_flutter/src/feature/jellyfin/data/jellyfin_book
 import 'package:halkyone_halkyon_flutter/src/feature/learning_path/data/learning_path_deletions.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/learning_path/data/memory_path_answer_gateway.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/learning_path/data/path_progress_repository.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/news/data/news_notifier.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pdf_source/data/pdf_deletions.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pomodoro/data/pomodoro_run_store.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/practice/data/practice_link.dart';
@@ -168,6 +169,9 @@ class PersonDependencies({
   /// Whom and what the person follows, and what those post.
   required final FeedRepository feed,
 
+  /// Notifies the person of news on this device; none where it can't.
+  final NewsNotifier? news,
+
   /// What the instance's operators do about other servers; refused to anyone
   /// else.
   required final FediverseOperatorRepository fediverseOperators,
@@ -257,6 +261,7 @@ class PersonDependencies({
       feedback: feedback,
       federation: federation,
       feed: feed,
+      news: news,
       fediverseOperators: fediverseOperators,
       discussions: discussions,
       grammar: grammar,

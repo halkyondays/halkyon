@@ -84,6 +84,13 @@ Future<AfterDeletion?> deleteHalkyonData(
         t.authorId.equals(authUserId) | t.blockedId.equals(authUserId),
     transaction: transaction,
   );
+  // DELETE FROM "news_device" WHERE "authUserId" = $1; what is due to nobody
+  //   wakes nobody.
+  await NewsDevice.db.deleteWhere(
+    session,
+    where: (t) => t.authUserId.equals(authUserId),
+    transaction: transaction,
+  );
   // DELETE FROM "feedback_seen" WHERE "authUserId" = $1
   await FeedbackSeen.db.deleteWhere(
     session,

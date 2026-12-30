@@ -134,7 +134,7 @@ export 'src/profile/profiles.dart';
 export 'src/push/push_config.dart' show PushSchedule, PushSettings, usePush;
 export 'src/push/push_sender.dart';
 export 'src/push/pushes.dart'
-    show forgetEndedSessionsPushAddresses, pushInterval, pushSpaceChanged;
+    show forgetEndedSessionsPushAddresses, pushInterval, pushSpaceChanged, wakeDevices;
 export 'src/push/web_push_crypto.dart' show P256Keys, newVapidKeys, vapidKeysOf;
 export 'src/register/account_register.dart';
 export 'src/register/accounts_mode.dart';

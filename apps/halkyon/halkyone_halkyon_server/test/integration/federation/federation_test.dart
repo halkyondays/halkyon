@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:clock/clock.dart';
 import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_federation/testing.dart';
 import 'package:halkyone_federation_server/federation.dart';
@@ -32,6 +33,7 @@ import 'package:serverpod_offline_sync_server/serverpod_offline_sync_server.dart
 import 'package:test/test.dart';
 
 import '../support/auth_fixtures.dart';
+import '../support/news_due.dart';
 import '../support/sync_database.dart';
 import '../test_tools/serverpod_test_tools.dart';
 
@@ -1572,6 +1574,111 @@ void main() {
           );
           await settleAll();
           expect(await feed(), isEmpty);
+        });
+
+        group('with the bell on', () {
+          setUp(
+            () => signInNotified(session, sessionBuilder, endpoints, bella),
+          );
+
+          tearDown(() => newsDue(session));
+
+          Future<List<FeedItem>> news(UuidValue who) =>
+              endpoints.news.posts(signedIn(who));
+
+          Future<void> ring(FeedSource source, {bool on = true}) =>
+              endpoints.feed.notify(signedIn(bella), source.source, on: on);
+
+          test('what comes from then on is news, once it can be shown, until '
+              'it is off again', () async {
+            final bob = await follow('@bob@mastodon.example');
+            final club = await follow('@club@mastodon.example');
+            expect(club.notifies, isFalse);
+            await post(noteOf('<p>Before</p>'));
+            expect(await newsDue(session), isEmpty);
+
+            await ring(bob);
+            expect(
+              {
+                for (final source in await endpoints.feed.sources(
+                  signedIn(bella),
+                ))
+                  source.name: source.notifies,
+              },
+              {'@bob@mastodon.example': true, '@club@mastodon.example': false},
+            );
+            expect(await news(bella), isEmpty);
+            await post(noteOf('<p>After</p>'));
+            expect(await newsDue(session), {bella});
+            expect((await news(bella)).single.body, contains('After'));
+            expect(await feed(), hasLength(2));
+
+            // The club's bell is off; on, it rings once the post is read.
+            final note = noteOf('<p>Passed on</p>');
+            mastodonians.posts[note.id] = mastodon.posts.documentOf(
+              note,
+              sender: 'cem',
+              audience: const Audience.public(),
+            );
+            Future<void> boost() => mastodon.posts.boost(
+              '',
+              sender: 'club',
+              object: mastodon.addresses.object(note.id),
+              author: actorAt('cem'),
+            );
+            await ring(club);
+            await boost();
+            await settle();
+            expect(await newsDue(session), isEmpty, reason: 'Not read yet.');
+            await settleAll();
+            expect(await newsDue(session), {bella});
+            expect(await news(bella), hasLength(2));
+
+            await ring(bob, on: false);
+            await ring(club, on: false);
+            await post(noteOf('<p>Quietly</p>'));
+            expect(await newsDue(session), isEmpty);
+            expect(await news(bella), isEmpty);
+          });
+
+          test("is news to nobody else, nor of what isn't followed", () async {
+            await choose(isOn: true);
+            final bob = await follow('@bob@mastodon.example');
+            await ring(bob);
+            await follow('@bob@mastodon.example', who: ada);
+            await signInNotified(session, sessionBuilder, endpoints, ada);
+            await post(noteOf('<p>Hello</p>'));
+            expect(await newsDue(session), {bella});
+            expect(await news(ada), isEmpty);
+
+            await endpoints.feed.unfollow(signedIn(ada), bob.source);
+            await expectLater(
+              () => endpoints.feed.notify(signedIn(ada), bob.source, on: true),
+              throwsA(isA<NotFoundException>()),
+            );
+            await expectLater(
+              () => endpoints.feed.notify(
+                signedIn(bella, anonymous: true),
+                bob.source,
+                on: false,
+              ),
+              throwsA(anything),
+            );
+            expect(await news(bella), hasLength(1));
+          });
+
+          test('is news for two days', () async {
+            await ring(await follow('@bob@mastodon.example'));
+            await post(noteOf('<p>Hello</p>'));
+            expect(
+              await withClock(
+                Clock.fixed(clock.now().add(const Duration(days: 3))),
+                () => news(bella),
+              ),
+              isEmpty,
+            );
+            expect(await feed(), hasLength(1));
+          });
         });
 
         test('replies are not shown, nor what is not for everyone', () async {

@@ -15,6 +15,7 @@ import 'package:halkyone_halkyon_flutter/src/feature/federation/bloc/federation_
 import 'package:halkyone_halkyon_flutter/src/feature/federation/widget/fediverse_operator_screen.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/federation/widget/fediverse_switch.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/jellyfin/widget/jellyfin_settings_card.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/news/widget/news_settings_card.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pomodoro/widget/pomodoro_profiles_sheet.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/practice/widget/practice_link_card.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/settings/bloc/path_view_bloc.dart';
@@ -63,6 +64,11 @@ class const SettingsScreen({super.key}) extends StatelessWidget {
                 children: [
                   SyncStatusCard(push: PersonDependencies.of(context).push),
                   const SizedBox(height: 12),
+                  // Below the switch for syncing while closed, which it needs.
+                  NewsSettingsCard(
+                    push: PersonDependencies.of(context).push,
+                    below: 12,
+                  ),
                   // For whoever operates the instance alone (ADR 0021,
                   // D34): what the cogs' count leads to, so it comes first
                   // after the Sync card their dot leads to.

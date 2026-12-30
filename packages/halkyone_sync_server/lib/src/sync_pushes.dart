@@ -10,12 +10,22 @@ import 'package:serverpod_offline_sync_server/serverpod_offline_sync_server.dart
 /// what this server sent a device changed nothing here (ADR 0084, D8: the
 /// fork's `onOfflineSyncInboundMerge`, which offline sync 1.0.0's events by
 /// direction replace). The sync goes on without waiting.
-void pushAfterSync(Serverpod pod) => pod.configureOfflineSync(
+///
+/// [onReceived] is the host's own part after such a merge, which the sync
+/// doesn't wait for either.
+void pushAfterSync(
+  Serverpod pod, {
+  Future<void> Function(Session session, OfflineSyncReceivedMerge merge)?
+  onReceived,
+}) => pod.configureOfflineSync(
   onMergeSuccess: (session, event) {
     if (event is OfflineSyncReceivedMerge) {
       unawaited(
         pushOnInboundMerge(session, event.spaceUuid, event.syncingUserId),
       );
+      if (onReceived != null) {
+        unawaited(onReceived(session, event));
+      }
     }
   },
 );

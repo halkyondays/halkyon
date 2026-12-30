@@ -1,5 +1,6 @@
 import 'package:clock/clock.dart';
 import 'package:halkyone_base_server/base.dart';
+import 'package:halkyone_halkyon_server/src/news/news.dart';
 import 'package:serverpod/serverpod.dart';
 
 /// Deletes the anonymous accounts left from before (ADR 0020, D25), daily,
@@ -32,7 +33,8 @@ class PruningFutureCall extends FutureCall {
   /// addresses, the email sign-in codes past their time, the password
   /// sign-ins never finished and authenticators never confirmed (ADR 0017),
   /// and the invitations to shared spaces mailed that lapsed (Halkyon's ADR
-  /// 0044, D37) with the agents' tokens unused for 90 days (D12), and logs
+  /// 0044, D37) with the agents' tokens unused for 90 days (D12), and that
+  /// devices signed out since were to be notified (ADR 0054, D13), and logs
   /// how many.
   Future<void> forgetSignUpAttempts(Session session) async {
     final now = clock.now();
@@ -44,10 +46,12 @@ class PruningFutureCall extends FutureCall {
     );
     final invitations = await forgetLapsedSpaceInvitations(session, now: now);
     final agentTokens = await forgetLapsedAgentTokens(session);
+    final newsDevices = await forgetEndedNewsDevices(session);
     session.log(
       'Forgot $forgotten sign-up attempts, $codes email codes, '
       '$unfinished unfinished sign-ins and authenticators, $invitations '
-      'lapsed invitations by mail and $agentTokens lapsed agent tokens.',
+      'lapsed invitations by mail, $agentTokens lapsed agent tokens and '
+      '$newsDevices signed-out devices that were notified.',
     );
   }
 

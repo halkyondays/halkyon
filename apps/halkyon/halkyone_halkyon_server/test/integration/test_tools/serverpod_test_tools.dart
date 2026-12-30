@@ -61,6 +61,8 @@ import 'package:halkyone_halkyon_server/src/generated/federation/fediverse_follo
     as _incucivk;
 import 'package:halkyone_halkyon_server/src/generated/feed/feed_branch.dart'
     as _ip2ub473;
+import 'package:halkyone_halkyon_server/src/generated/feed/feed_item.dart'
+    as _iv30ul7n;
 import 'package:halkyone_halkyon_server/src/generated/feed/feed_link.dart'
     as _ir9dei2g;
 import 'package:halkyone_halkyon_server/src/generated/feed/feed_page.dart'
@@ -250,6 +252,8 @@ class TestEndpoints {
 
   late final _InstanceEndpoint instance;
 
+  late final _NewsEndpoint news;
+
   late final _PublishEndpoint publish;
 }
 
@@ -317,6 +321,10 @@ class _InternalTestEndpoints extends TestEndpoints
       serializationManager,
     );
     instance = _InstanceEndpoint(
+      endpoints,
+      serializationManager,
+    );
+    news = _NewsEndpoint(
       endpoints,
       serializationManager,
     );
@@ -2289,6 +2297,39 @@ class _FeedEndpoint {
     });
   }
 
+  _ida.Future<void> notify(
+    _ist.TestSessionBuilder sessionBuilder,
+    String source, {
+    required bool on,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'feed',
+            method: 'notify',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'feed',
+          methodName: 'notify',
+          parameters: _ist.testObjectToJson({
+            'source': source,
+            'on': on,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<void>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
   _ida.Future<_iboe3qai.FeedPage> posts(
     _ist.TestSessionBuilder sessionBuilder, {
     String? after,
@@ -3182,6 +3223,74 @@ class _InstanceEndpoint {
           _localUniqueSession,
           _localCallContext.arguments,
         ) as _ida.Future<_itdl271j.InstanceInfo>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+}
+
+class _NewsEndpoint {
+  _NewsEndpoint(
+    this._endpointDispatch,
+    this._serializationManager,
+  );
+
+  final _is.EndpointDispatch _endpointDispatch;
+
+  final _is.SerializationManager _serializationManager;
+
+  _ida.Future<void> wake(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required bool on,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'news',
+            method: 'wake',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'news',
+          methodName: 'wake',
+          parameters: _ist.testObjectToJson({'on': on}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<void>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<List<_iv30ul7n.FeedItem>> posts(
+    _ist.TestSessionBuilder sessionBuilder,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'news',
+            method: 'posts',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'news',
+          methodName: 'posts',
+          parameters: _ist.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<List<_iv30ul7n.FeedItem>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

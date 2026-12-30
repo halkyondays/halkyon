@@ -96,7 +96,7 @@ class PushEndpoint extends Endpoint {
     yield ChangeNotice(opened: true);
     await for (final change in told) {
       if (change.fromSession?.uuid != authenticated.authId) {
-        yield ChangeNotice(opened: false);
+        yield ChangeNotice(opened: false, news: change.news);
       }
     }
   }

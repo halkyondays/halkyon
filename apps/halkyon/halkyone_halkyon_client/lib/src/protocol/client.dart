@@ -62,6 +62,8 @@ import 'package:halkyone_halkyon_client/src/protocol/federation/fediverse_follow
     as _ilij59lj;
 import 'package:halkyone_halkyon_client/src/protocol/feed/feed_branch.dart'
     as _iqr9d1ck;
+import 'package:halkyone_halkyon_client/src/protocol/feed/feed_item.dart'
+    as _ixmt6e2g;
 import 'package:halkyone_halkyon_client/src/protocol/feed/feed_link.dart'
     as _iarxjg9b;
 import 'package:halkyone_halkyon_client/src/protocol/feed/feed_page.dart'
@@ -987,6 +989,22 @@ class EndpointFeed extends _isc.EndpointRef {
     },
   );
 
+  /// Has the caller notified, on the devices where they want to be, of what
+  /// comes from [source], which they follow, from now on, or with [on] false
+  /// no longer. Throws a [NotFoundException] (`source`) for one the caller
+  /// doesn't follow.
+  _ida.Future<void> notify(
+    String source, {
+    required bool on,
+  }) => caller.callServerEndpoint<void>(
+    'feed',
+    'notify',
+    {
+      'source': source,
+      'on': on,
+    },
+  );
+
   /// What those the caller follows posted, the latest first, 20 after
   /// [after], a page's `next`; with [source], what came from that one alone.
   /// Replies aren't in it.
@@ -1389,6 +1407,33 @@ class EndpointInstance extends _isc.EndpointRef {
       );
 }
 
+/// Being notified of news on the caller's device (ADR 0054, D13).
+/// {@category Endpoint}
+class EndpointNews extends _isc.EndpointRef {
+  EndpointNews(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'news';
+
+  /// Has the caller's device woken when there is news for them, or with [on]
+  /// false no longer. The device names none but its own: the session comes
+  /// from the call.
+  _ida.Future<void> wake({required bool on}) => caller.callServerEndpoint<void>(
+    'news',
+    'wake',
+    {'on': on},
+  );
+
+  /// What those the caller switched the bell on for posted since, within the
+  /// last [newsLifetime], the latest first; nothing the caller wrote.
+  _ida.Future<List<_ixmt6e2g.FeedItem>> posts() =>
+      caller.callServerEndpoint<List<_ixmt6e2g.FeedItem>>(
+        'news',
+        'posts',
+        {},
+      );
+}
+
 /// Publishing your studysets (ADR 0005, rule 3): each release a commit and
 /// a tag in a git repository of the studyset's own, which the server builds
 /// from your synced rows. Only for people with an identity and a public
@@ -1587,6 +1632,8 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointInstance instance = EndpointInstance(this);
 
+  late final EndpointNews news = EndpointNews(this);
+
   late final EndpointPublish publish = EndpointPublish(this);
 
   late final Modules modules = Modules(this);
@@ -1608,6 +1655,7 @@ class Client extends _isc.ServerpodClientShared {
     'inbox': inbox,
     'grammar': grammar,
     'instance': instance,
+    'news': news,
     'publish': publish,
   };
 

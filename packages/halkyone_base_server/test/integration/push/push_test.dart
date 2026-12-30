@@ -165,6 +165,24 @@ void main() {
       }
     }
 
+    test('news of the host wakes the devices named alone, with nothing said '
+        'of it', () async {
+      await registerAll();
+      await atNow(
+        () => wakeDevices(session, {annasPhone: anna, bensPhone: ben}),
+      );
+
+      expect(distributors.addresses, {
+        'https://push.example/annas-phone',
+        'https://push.example/bens-phone',
+      });
+      await atNow(() => wakeDevices(session, {annasPhone: anna}));
+      expect(distributors.sent, hasLength(2), reason: 'Once a minute.');
+      expect(scheduled, hasLength(1));
+      await atNow(() => wakeDevices(session, const {}));
+      expect(distributors.sent, hasLength(2));
+    });
+
     group('registering', () {
       test("the instance's VAPID key, for the distributor", () async {
         expect(

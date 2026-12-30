@@ -16,6 +16,15 @@ abstract final class RoutePaths() {
   /// What those the person follows posted, over the tabs.
   static const feed = '/following';
 
+  /// The Profile tab's inbox, over the tabs.
+  static const inbox = '/inbox';
+
+  /// It with the report or suggestion [threadId] opened.
+  static String inboxAt(String threadId) => Uri(
+    path: inbox,
+    queryParameters: {'thread': threadId},
+  ).toString();
+
   /// Settings, over the tabs.
   static const settings = '/settings';
 

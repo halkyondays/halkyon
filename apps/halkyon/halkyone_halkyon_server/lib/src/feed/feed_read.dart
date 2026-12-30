@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_federation_server/federation.dart';
 import 'package:halkyone_halkyon_distribution/halkyone_halkyon_distribution.dart';
@@ -18,13 +19,16 @@ const feedPageSize = 20;
 /// What [viewer] is shown by those they follow, the latest first, after what
 /// [after], a `FeedPage.next`, names; with [source], by that one alone. What
 /// is of here shows only as long as everyone may see it. With [only], a
-/// `FeedItem.id`, that alone, if they are shown it.
+/// `FeedItem.id`, that alone, if they are shown it. With [isNews], what they
+/// want to be notified of alone: what came since they switched the bell on for
+/// where it is from, within the last [newsLifetime], but for what they wrote.
 Future<FeedPage> readFeed(
   Session session,
   UuidValue viewer, {
   String? after,
   String? source,
   int? only,
+  bool isNews = false,
 }) async {
   final (at, id) = _cursor(after);
   // Each post once, when it first came to them, whoever passed it on; not
@@ -37,6 +41,7 @@ SELECT p."id", min(e."at") AS "at",
 $_shown
   AND (@source::text IS NULL OR f."source" = @source)
   AND (@only::bigint IS NULL OR p."id" = @only)
+${isNews ? _isNews : ''}
   AND (p."remote" IS NOT NULL OR p."questionId" IS NOT NULL
     OR p."version" IS NOT NULL)
 GROUP BY p."id"
@@ -48,6 +53,7 @@ LIMIT ${feedPageSize + 1}
       'viewer': viewer.uuid,
       'source': source,
       'only': only,
+      if (isNews) 'since': clock.now().toUtc().subtract(newsLifetime),
       'at': at,
       'id': id,
     }),
@@ -116,6 +122,17 @@ LIMIT ${feedPageSize + 1}
               '-${page.last[0]}',
   );
 }
+
+/// How long something is news.
+const newsLifetime = Duration(days: 2);
+
+const _isNews = '''
+  AND f."notifySince" <= e."at"
+  AND e."at" > @since
+  AND NOT EXISTS (
+    SELECT 1 FROM "discussion_post" q
+    WHERE q."id" = p."questionId" AND q."authUserId" = @viewer
+  )''';
 
 /// How many of the latest posts are looked through for one page.
 const maxFeedLinks = 1000;

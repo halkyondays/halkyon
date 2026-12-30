@@ -23,6 +23,7 @@ import 'package:halkyone_halkyon_flutter/src/feature/geo_map/data/geo_map_reposi
 import 'package:halkyone_halkyon_flutter/src/feature/jellyfin/data/jellyfin_repository.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/jellyfin/data/jellyfin_suggestion.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/kanji/data/stroke_repository.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/news/data/news_switch.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pdf_source/data/pdf_engine.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pomodoro/data/pomodoro_platform.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/practice/data/loopback_host.dart';
@@ -145,6 +146,10 @@ class Dependencies({
   /// to the rest of the library (ADR 0047, D18).
   required final WebAppAddress webAppAddress,
 
+  /// Whether this device notifies of news; none where it can't, as in a
+  /// browser.
+  final NewsSwitch? news,
+
   /// Plays videos streamed from a server.
   required final MediaPlayers mediaPlayers,
   final Future<void> Function()? _onDispose,
@@ -218,6 +223,9 @@ class DeviceParts({
   /// Whether the device is woken to sync while the app is closed (ADR
   /// 0054): every person's on this device, on Android.
   final PushWake? push,
+
+  /// Whether the device notifies of news; none where it can't.
+  final NewsSwitch? news,
 
   /// Where an editor on this machine reaches the app (ADR 0082, D7); null
   /// where none can, as in a browser or on a phone.

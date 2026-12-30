@@ -29,6 +29,7 @@ abstract class FeedFollow
     this.displayName,
     this.url,
     required this.createdAt,
+    this.notifySince,
   });
 
   factory FeedFollow({
@@ -41,6 +42,7 @@ abstract class FeedFollow
     String? displayName,
     String? url,
     required DateTime createdAt,
+    DateTime? notifySince,
   }) = _FeedFollowImpl;
 
   factory FeedFollow.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -58,6 +60,11 @@ abstract class FeedFollow
       createdAt: _is.DateTimeJsonExtension.fromJson(
         jsonSerialization['createdAt'],
       ),
+      notifySince: jsonSerialization['notifySince'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(
+              jsonSerialization['notifySince'],
+            ),
     );
   }
 
@@ -92,6 +99,10 @@ abstract class FeedFollow
   /// When, in UTC.
   DateTime createdAt;
 
+  /// Since when they want to be notified of what comes from there (ADR 0054,
+  /// D13), in UTC; null for not.
+  DateTime? notifySince;
+
   @override
   _is.Table<int?> get table => t;
 
@@ -108,6 +119,7 @@ abstract class FeedFollow
     String? displayName,
     String? url,
     DateTime? createdAt,
+    DateTime? notifySince = const _is.$UndefinedDateTime(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -122,6 +134,7 @@ abstract class FeedFollow
       if (displayName != null) 'displayName': displayName,
       if (url != null) 'url': url,
       'createdAt': createdAt.toJson(),
+      if (notifySince != null) 'notifySince': notifySince?.toJson(),
     };
   }
 
@@ -171,6 +184,7 @@ class _FeedFollowImpl extends FeedFollow {
     String? displayName,
     String? url,
     required DateTime createdAt,
+    DateTime? notifySince,
   }) : super._(
          id: id,
          authUserId: authUserId,
@@ -181,6 +195,7 @@ class _FeedFollowImpl extends FeedFollow {
          displayName: displayName,
          url: url,
          createdAt: createdAt,
+         notifySince: notifySince,
        );
 
   /// Returns a shallow copy of this [FeedFollow]
@@ -197,6 +212,7 @@ class _FeedFollowImpl extends FeedFollow {
     Object? displayName = _Undefined,
     Object? url = _Undefined,
     DateTime? createdAt,
+    DateTime? notifySince = const _is.$UndefinedDateTime(),
   }) {
     return FeedFollow(
       id: id is int? ? id : this.id,
@@ -208,6 +224,9 @@ class _FeedFollowImpl extends FeedFollow {
       displayName: displayName is String? ? displayName : this.displayName,
       url: url is String? ? url : this.url,
       createdAt: createdAt ?? this.createdAt,
+      notifySince: notifySince is _is.UndefinedSentinel
+          ? this.notifySince
+          : notifySince,
     );
   }
 }
@@ -257,6 +276,12 @@ class FeedFollowUpdateTable extends _is.UpdateTable<FeedFollowTable> {
         table.createdAt,
         value,
       );
+
+  _is.ColumnValue<DateTime, DateTime> notifySince(DateTime? value) =>
+      _is.ColumnValue(
+        table.notifySince,
+        value,
+      );
 }
 
 class FeedFollowTable extends _is.Table<int?> {
@@ -294,6 +319,10 @@ class FeedFollowTable extends _is.Table<int?> {
       'createdAt',
       this,
     );
+    notifySince = _is.ColumnDateTime(
+      'notifySince',
+      this,
+    );
   }
 
   late final FeedFollowUpdateTable updateTable;
@@ -322,6 +351,10 @@ class FeedFollowTable extends _is.Table<int?> {
   /// When, in UTC.
   late final _is.ColumnDateTime createdAt;
 
+  /// Since when they want to be notified of what comes from there (ADR 0054,
+  /// D13), in UTC; null for not.
+  late final _is.ColumnDateTime notifySince;
+
   @override
   List<_is.Column> get columns => [
     id,
@@ -333,6 +366,7 @@ class FeedFollowTable extends _is.Table<int?> {
     displayName,
     url,
     createdAt,
+    notifySince,
   ];
 }
 

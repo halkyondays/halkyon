@@ -18,6 +18,11 @@ class FeedRepository(final FeedGateway _gateway) {
   /// Has them follow [source] no longer.
   Future<void> unfollow(FeedSource source) => _gateway.unfollow(source.id);
 
+  /// Has them notified of what comes from [source] from now on, or not: on
+  /// the devices where they want to be.
+  Future<void> notify(FeedSource source, {required bool isOn}) =>
+      _gateway.notify(source.id, isOn: isOn);
+
   /// Whom and what they follow, by name.
   Future<List<FeedSource>> sources() => _gateway.sources();
 

@@ -1,0 +1,8 @@
+### That there is news for somebody whose devices are still to be woken: noted
+### with what is new, so never of what wasn't kept, and gone once they are
+### (`NewsTeller`). It doesn't say what is new. Server only.
+class: NewsDue
+serverOnly: true
+table: news_due
+fields:
+  authUserId: UuidValue

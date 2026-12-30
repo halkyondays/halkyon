@@ -20,6 +20,9 @@ abstract interface class FeedGateway() {
   /// Has them follow [source] no longer.
   Future<void> unfollow(String source);
 
+  /// Has them notified of what comes from [source] from now on, or not.
+  Future<void> notify(String source, {required bool isOn});
+
   /// Whom and what they follow, by name.
   Future<List<FeedSource>> sources();
 
@@ -96,6 +99,10 @@ class ServerpodFeedGateway(final protocol.Client _client)
   Future<void> unfollow(String source) => _client.feed.unfollow(source);
 
   @override
+  Future<void> notify(String source, {required bool isOn}) =>
+      _client.feed.notify(source, on: isOn);
+
+  @override
   Future<List<FeedSource>> sources() async => [
     for (final source in await _client.feed.sources()) _source(source),
   ];
@@ -122,7 +129,7 @@ class ServerpodFeedGateway(final protocol.Client _client)
   Future<FeedPage> posts({String? after}) async {
     final page = await _client.feed.posts(after: after);
     return (
-      items: [for (final item in page.items) ?_item(item)],
+      items: [for (final item in page.items) ?itemOf(item)],
       next: page.next,
     );
   }
@@ -137,7 +144,7 @@ class ServerpodFeedGateway(final protocol.Client _client)
   Future<FeedThread> thread(int post) async {
     final thread = await _client.feed.thread(post);
     return FeedThread(
-      post: _item(thread.post)!,
+      post: itemOf(thread.post)!,
       comments: [
         for (final comment in thread.comments)
           FeedComment(
@@ -207,10 +214,11 @@ class ServerpodFeedGateway(final protocol.Client _client)
     name: source.name,
     displayName: source.displayName,
     isAccepted: source.accepted,
+    notifies: source.notifies,
   );
 
-  /// [item]; null for a kind only a newer app knows.
-  static FeedItem? _item(protocol.FeedItem item) {
+  /// [item], as the app has it; null for a kind only a newer app knows.
+  static FeedItem? itemOf(protocol.FeedItem item) {
     final kind = FeedItemKind.values.asNameMap()[item.kind];
     return kind == null
         ? null

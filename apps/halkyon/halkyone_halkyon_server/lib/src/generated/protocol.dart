@@ -40,6 +40,8 @@ import 'package:halkyone_halkyon_server/src/generated/federation/fediverse_follo
     as _incucivk;
 import 'package:halkyone_halkyon_server/src/generated/feed/feed_branch.dart'
     as _ip2ub473;
+import 'package:halkyone_halkyon_server/src/generated/feed/feed_item.dart'
+    as _iv30ul7n;
 import 'package:halkyone_halkyon_server/src/generated/feed/feed_link.dart'
     as _ir9dei2g;
 import 'package:halkyone_halkyon_server/src/generated/feed/feed_reply.dart'
@@ -151,6 +153,8 @@ import 'learning_path/learning_path.dart' as _ivt5m868;
 import 'learning_path/learning_path_answer.dart' as _iy9sv3bs;
 import 'learning_path/learning_path_step.dart' as _irnpk9dc;
 import 'learning_path/learning_path_step_revision.dart' as _i59qfu1l;
+import 'news/news_device.dart' as _ip7lqjjg;
+import 'news/news_due.dart' as _i930lrm9;
 import 'note/note.dart' as _i9njjhyv;
 import 'note/note_revision.dart' as _i6j5dng4;
 import 'pdf_source/pdf_reading.dart' as _i4l20c7i;
@@ -266,6 +270,8 @@ export 'learning_path/learning_path.dart';
 export 'learning_path/learning_path_answer.dart';
 export 'learning_path/learning_path_step.dart';
 export 'learning_path/learning_path_step_revision.dart';
+export 'news/news_device.dart';
+export 'news/news_due.dart';
 export 'note/note.dart';
 export 'note/note_revision.dart';
 export 'pdf_source/pdf_reading.dart';
@@ -396,6 +402,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iy9sv3bs.LearningPathAnswer>,
           _is.getType<_irnpk9dc.LearningPathStep>,
           _is.getType<_i59qfu1l.LearningPathStepRevision>,
+          _is.getType<_ip7lqjjg.NewsDevice>,
+          _is.getType<_i930lrm9.NewsDue>,
           _is.getType<_i9njjhyv.Note>,
           _is.getType<_i6j5dng4.NoteRevision>,
           _is.getType<_i4l20c7i.PdfReading>,
@@ -511,6 +519,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iy9sv3bs.LearningPathAnswer?>,
           _is.getType<_irnpk9dc.LearningPathStep?>,
           _is.getType<_i59qfu1l.LearningPathStepRevision?>,
+          _is.getType<_ip7lqjjg.NewsDevice?>,
+          _is.getType<_i930lrm9.NewsDue?>,
           _is.getType<_i9njjhyv.Note?>,
           _is.getType<_i6j5dng4.NoteRevision?>,
           _is.getType<_i4l20c7i.PdfReading?>,
@@ -571,6 +581,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<List<_ir9dei2g.FeedLink>>,
           _is.getType<List<_ikjuh2qf.FeedReply>>,
           _is.getType<List<_ioiu4wfw.FeedbackView>>,
+          _is.getType<List<_iv30ul7n.FeedItem>>,
           _is.getType<Map<String, String>?>,
           _is.getType<List<_is.UuidValue>?>,
           _is.getType<List<String>?>,
@@ -676,6 +687,8 @@ class Protocol extends _is.DatabaseSerializationManager
           'LearningPathAnswer',
           'LearningPathStep',
           'LearningPathStepRevision',
+          'NewsDevice',
+          'NewsDue',
           'Note',
           'NoteRevision',
           'PdfReading',
@@ -3666,6 +3679,12 @@ class Protocol extends _is.DatabaseSerializationManager
           isNullable: false,
           dartType: 'DateTime',
         ),
+        _isp.ColumnDefinition(
+          name: 'notifySince',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
       ],
       foreignKeys: [],
       indexes: [
@@ -4896,6 +4915,87 @@ class Protocol extends _is.DatabaseSerializationManager
           isPrimary: false,
         ),
       ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'news_device',
+      dartName: 'NewsDevice',
+      schema: 'public',
+      module: 'halkyone_halkyon',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'sessionId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue',
+        ),
+        _isp.ColumnDefinition(
+          name: 'authUserId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'news_device_session_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'sessionId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'news_device_person_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'authUserId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'news_due',
+      dartName: 'NewsDue',
+      schema: 'public',
+      module: 'halkyone_halkyon',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'authUserId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [],
       managed: true,
     ),
     _isp.TableDefinition(
@@ -6989,6 +7089,12 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _i59qfu1l.LearningPathStepRevision) {
       return _i59qfu1l.LearningPathStepRevision.fromJson(data) as T;
     }
+    if (t == _ip7lqjjg.NewsDevice) {
+      return _ip7lqjjg.NewsDevice.fromJson(data) as T;
+    }
+    if (t == _i930lrm9.NewsDue) {
+      return _i930lrm9.NewsDue.fromJson(data) as T;
+    }
     if (t == _i9njjhyv.Note) {
       return _i9njjhyv.Note.fromJson(data) as T;
     }
@@ -7417,6 +7523,12 @@ class Protocol extends _is.DatabaseSerializationManager
               : null)
           as T;
     }
+    if (t == _is.getType<_ip7lqjjg.NewsDevice?>()) {
+      return (data != null ? _ip7lqjjg.NewsDevice.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_i930lrm9.NewsDue?>()) {
+      return (data != null ? _i930lrm9.NewsDue.fromJson(data) : null) as T;
+    }
     if (t == _is.getType<_i9njjhyv.Note?>()) {
       return (data != null ? _i9njjhyv.Note.fromJson(data) : null) as T;
     }
@@ -7711,6 +7823,12 @@ class Protocol extends _is.DatabaseSerializationManager
               .toList()
           as T;
     }
+    if (t == List<_iv30ul7n.FeedItem>) {
+      return (data as List)
+              .map((e) => deserialize<_iv30ul7n.FeedItem>(e))
+              .toList()
+          as T;
+    }
     if (t == _is.getType<Map<String, String>?>()) {
       return (data != null
               ? (data as Map).map(
@@ -7841,6 +7959,8 @@ class Protocol extends _is.DatabaseSerializationManager
       _iy9sv3bs.LearningPathAnswer => 'LearningPathAnswer',
       _irnpk9dc.LearningPathStep => 'LearningPathStep',
       _i59qfu1l.LearningPathStepRevision => 'LearningPathStepRevision',
+      _ip7lqjjg.NewsDevice => 'NewsDevice',
+      _i930lrm9.NewsDue => 'NewsDue',
       _i9njjhyv.Note => 'Note',
       _i6j5dng4.NoteRevision => 'NoteRevision',
       _i4l20c7i.PdfReading => 'PdfReading',
@@ -8065,6 +8185,10 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'LearningPathStep';
       case _i59qfu1l.LearningPathStepRevision():
         return 'LearningPathStepRevision';
+      case _ip7lqjjg.NewsDevice():
+        return 'NewsDevice';
+      case _i930lrm9.NewsDue():
+        return 'NewsDue';
       case _i9njjhyv.Note():
         return 'Note';
       case _i6j5dng4.NoteRevision():
@@ -8429,6 +8553,12 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName == 'LearningPathStepRevision') {
       return deserialize<_i59qfu1l.LearningPathStepRevision>(data['data']);
     }
+    if (dataClassName == 'NewsDevice') {
+      return deserialize<_ip7lqjjg.NewsDevice>(data['data']);
+    }
+    if (dataClassName == 'NewsDue') {
+      return deserialize<_i930lrm9.NewsDue>(data['data']);
+    }
     if (dataClassName == 'Note') {
       return deserialize<_i9njjhyv.Note>(data['data']);
     }
@@ -8668,6 +8798,10 @@ class Protocol extends _is.DatabaseSerializationManager
         return _irnpk9dc.LearningPathStep.t;
       case _i59qfu1l.LearningPathStepRevision:
         return _i59qfu1l.LearningPathStepRevision.t;
+      case _ip7lqjjg.NewsDevice:
+        return _ip7lqjjg.NewsDevice.t;
+      case _i930lrm9.NewsDue:
+        return _i930lrm9.NewsDue.t;
       case _i9njjhyv.Note:
         return _i9njjhyv.Note.t;
       case _i6j5dng4.NoteRevision:

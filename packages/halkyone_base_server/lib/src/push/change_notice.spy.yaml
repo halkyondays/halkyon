@@ -5,3 +5,6 @@ class: ChangeNotice
 fields:
   ### Whether the stream just connected, rather than told of a change.
   opened: bool
+  ### Whether there is news for the person, which the app asks its server for
+  ### (D13), rather than something to sync.
+  news: bool, default=false

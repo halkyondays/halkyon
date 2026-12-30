@@ -40,6 +40,8 @@ import 'package:halkyone_halkyon_client/src/protocol/federation/fediverse_follow
     as _ilij59lj;
 import 'package:halkyone_halkyon_client/src/protocol/feed/feed_branch.dart'
     as _iqr9d1ck;
+import 'package:halkyone_halkyon_client/src/protocol/feed/feed_item.dart'
+    as _ixmt6e2g;
 import 'package:halkyone_halkyon_client/src/protocol/feed/feed_link.dart'
     as _iarxjg9b;
 import 'package:halkyone_halkyon_client/src/protocol/feed/feed_reply.dart'
@@ -471,6 +473,7 @@ class Protocol extends _isd.DatabaseSerializationManager
           _isc.getType<List<_iarxjg9b.FeedLink>>,
           _isc.getType<List<_igr7d6ax.FeedReply>>,
           _isc.getType<List<_iu9rhxob.FeedbackView>>,
+          _isc.getType<List<_ixmt6e2g.FeedItem>>,
           _isc.getType<Map<String, String>?>,
           _isc.getType<List<_isc.UuidValue>?>,
           _isc.getType<List<String>?>,
@@ -4413,6 +4416,12 @@ class Protocol extends _isd.DatabaseSerializationManager
     if (t == List<_iu9rhxob.FeedbackView>) {
       return (data as List)
               .map((e) => deserialize<_iu9rhxob.FeedbackView>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_ixmt6e2g.FeedItem>) {
+      return (data as List)
+              .map((e) => deserialize<_ixmt6e2g.FeedItem>(e))
               .toList()
           as T;
     }

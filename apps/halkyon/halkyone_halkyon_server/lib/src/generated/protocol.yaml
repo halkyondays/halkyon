@@ -68,6 +68,7 @@ feed:
   - sources:
   - branches:
   - showBranch:
+  - notify:
   - posts:
   - reply:
   - thread:
@@ -101,6 +102,9 @@ grammar:
   - check:
 instance:
   - info:
+news:
+  - wake:
+  - posts:
 publish:
   - publication:
   - releasedMaterial:

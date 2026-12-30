@@ -31,6 +31,7 @@ import 'package:serverpod_offline_sync_server/serverpod_offline_sync_server.dart
 import 'package:test/test.dart';
 
 import '../support/auth_fixtures.dart';
+import '../support/news_due.dart';
 import '../support/sync_database.dart';
 import '../test_tools/serverpod_test_tools.dart';
 
@@ -410,8 +411,12 @@ void main() {
 
         test('shows what its author answers and decides, as new until '
             'read', () async {
+          for (final person in [ada, cyd]) {
+            await signInNotified(session, sessionBuilder, endpoints, person);
+          }
           final id = await write();
           await settle();
+          expect(await newsDue(session), isEmpty);
           await answer(
             id,
             2,
@@ -419,6 +424,7 @@ void main() {
             replies: [('11111111-1111-7111-8111-111111111111', 'No, sorry.')],
           );
 
+          expect(await newsDue(session), {ada});
           var thread = (await inboxOf(ada)).single;
           expect(thread.status, 'declined');
           expect(thread.messages.single.payload, _reply('No, sorry.'));
@@ -432,6 +438,7 @@ void main() {
           await answer(id, 1, status: 'accepted');
           await answer(id, 9, status: 'accepted', by: 'mal');
           await answer(id, 9, status: 'nonsense');
+          expect(await newsDue(session), isEmpty);
           thread = (await inboxOf(ada)).single;
           expect(thread.status, 'declined');
           expect(thread.unseen, isFalse);

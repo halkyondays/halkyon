@@ -12,6 +12,8 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // flutter_local_notifications needs java.time below Android 8.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -102,6 +104,7 @@ dependencies {
     // Live Updates) for the Pomodoro timer, from v1.17 on; the build resolves this
     // version already. v1.19 would need compileSdk 37.
     implementation("androidx.core:core:1.18.0")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
 // UnifiedPush's connector (halkyone_app's push, Halkyon's ADR 0054) takes

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:halkyone_app/halkyone_app.dart';
 import 'package:halkyone_halkyon_flutter/l10n/app_localizations.dart';
+import 'package:halkyone_halkyon_flutter/src/core/dependencies/dependencies.dart';
 import 'package:halkyone_halkyon_flutter/src/core/dependencies/person_dependencies.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/feed/bloc/following_bloc.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/feed/model/feed.dart';
@@ -127,28 +128,66 @@ class const _SourceTile(final FeedSource source, {required final bool isBusy})
           if (!source.isAccepted) l10n.feedWaiting,
         ].join('\n'),
       ),
-      trailing: PopupMenuButton<_Action>(
-        icon: const Icon(LucideIcons.ellipsisVertical),
-        enabled: !isBusy,
-        onSelected: (action) => switch (action) {
-          _Action.branches => unawaited(showBranchesSheet(context, source)),
-          _Action.unfollow => context.read<FollowingBloc>().add(
-            FollowingEventUnfollowed(source),
-          ),
-        },
-        itemBuilder: (context) => [
-          if (source.kind == FeedSourceKind.studyset)
-            PopupMenuItem(
-              value: _Action.branches,
-              child: Text(l10n.feedBranches),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: source.notifies ? l10n.feedNotifying : l10n.feedNotify,
+            isSelected: source.notifies,
+            icon: const Icon(LucideIcons.bell),
+            selectedIcon: Icon(
+              LucideIcons.bellRing,
+              color: Theme.of(context).colorScheme.primary,
             ),
-          PopupMenuItem(
-            value: _Action.unfollow,
-            child: Text(l10n.feedUnfollow),
+            onPressed: isBusy ? null : () => _notify(context),
+          ),
+          PopupMenuButton<_Action>(
+            icon: const Icon(LucideIcons.ellipsisVertical),
+            enabled: !isBusy,
+            onSelected: (action) => switch (action) {
+              _Action.branches => unawaited(showBranchesSheet(context, source)),
+              _Action.unfollow => context.read<FollowingBloc>().add(
+                FollowingEventUnfollowed(source),
+              ),
+            },
+            itemBuilder: (context) => [
+              if (source.kind == FeedSourceKind.studyset)
+                PopupMenuItem(
+                  value: _Action.branches,
+                  child: Text(l10n.feedBranches),
+                ),
+              PopupMenuItem(
+                value: _Action.unfollow,
+                child: Text(l10n.feedUnfollow),
+              ),
+            ],
           ),
         ],
       ),
     );
+  }
+
+  /// Switches the bell; says where nothing would come of it on this device.
+  void _notify(BuildContext context) {
+    final isOn = !source.notifies;
+    context.read<FollowingBloc>().add(
+      FollowingEventNotified(source, isOn: isOn),
+    );
+    final news = Dependencies.of(context).news;
+    if (isOn && news != null && !news.isOn) {
+      final l10n = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(l10n.feedNotifyOff),
+            action: SnackBarAction(
+              label: l10n.feedNotifySwitchOn,
+              onPressed: () => unawaited(news.switchTo(isOn: true)),
+            ),
+          ),
+        );
+    }
   }
 }
 

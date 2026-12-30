@@ -82,6 +82,21 @@ class FeedEndpoint extends Endpoint {
     shown: shown,
   );
 
+  /// Has the caller notified, on the devices where they want to be, of what
+  /// comes from [source], which they follow, from now on, or with [on] false
+  /// no longer. Throws a [NotFoundException] (`source`) for one the caller
+  /// doesn't follow.
+  Future<void> notify(
+    Session session,
+    String source, {
+    required bool on,
+  }) async => await notifyOf(
+    session,
+    session.authenticated!.authUserId,
+    source,
+    on: on,
+  );
+
   /// What those the caller follows posted, the latest first, 20 after
   /// [after], a page's `next`; with [source], what came from that one alone.
   /// Replies aren't in it.

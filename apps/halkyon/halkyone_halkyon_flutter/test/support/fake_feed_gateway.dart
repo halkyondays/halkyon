@@ -45,6 +45,12 @@ class FakeFeedGateway() implements FeedGateway {
   }
 
   @override
+  Future<void> notify(String source, {required bool isOn}) async {
+    _reach();
+    followed[source] = followed[source]!.notifying(notifies: isOn);
+  }
+
+  @override
   Future<List<FeedSource>> sources() async {
     _reach();
     return followed.values.toList()..sort((a, b) => a.name.compareTo(b.name));

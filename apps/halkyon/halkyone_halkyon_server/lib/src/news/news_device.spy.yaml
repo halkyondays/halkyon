@@ -1,0 +1,17 @@
+### A signed-in device whose person wants to be notified of news on it
+### (ADR 0054, D13): the only ones woken for it. It goes with its session, by
+### the hourly pruning, and with the person. Server only.
+class: NewsDevice
+serverOnly: true
+table: news_device
+fields:
+  ### The server-side session's id (its `authId`).
+  sessionId: UuidValue
+  ### Its person.
+  authUserId: UuidValue
+indexes:
+  news_device_session_idx:
+    fields: sessionId
+    unique: true
+  news_device_person_idx:
+    fields: authUserId

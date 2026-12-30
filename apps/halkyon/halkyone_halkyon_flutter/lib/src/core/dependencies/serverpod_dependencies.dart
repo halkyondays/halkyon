@@ -41,8 +41,10 @@ import 'package:halkyone_halkyon_flutter/src/companion/data/chosen_studyset.dart
 import 'package:halkyone_halkyon_flutter/src/companion/data/web_app_address.dart';
 import 'package:halkyone_halkyon_flutter/src/core/dependencies/dependencies.dart';
 import 'package:halkyone_halkyon_flutter/src/core/dependencies/person_dependencies.dart';
+import 'package:halkyone_halkyon_flutter/src/core/device_settings/data/device_settings_store.dart';
 import 'package:halkyone_halkyon_flutter/src/core/grammar/grammar_checks.dart';
 import 'package:halkyone_halkyon_flutter/src/core/grammar/serverpod_grammar_gateway.dart';
+import 'package:halkyone_halkyon_flutter/src/core/l10n/device_texts.dart';
 import 'package:halkyone_halkyon_flutter/src/core/video/media_players.dart';
 import 'package:halkyone_halkyon_flutter/src/core/video/youtube_videos.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/assistant/data/assistant_files.dart';
@@ -78,6 +80,10 @@ import 'package:halkyone_halkyon_flutter/src/feature/kanji/data/stroke_repositor
 import 'package:halkyone_halkyon_flutter/src/feature/learning_path/data/learning_path_deletions.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/learning_path/data/path_progress_repository.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/learning_path/data/sync_path_answer_gateway.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/news/data/news_gateway.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/news/data/news_notifier.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/news/data/news_reader.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/news/data/news_switch.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pdf_source/data/pdf_deletions.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pdf_source/data/pdf_engine.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pdf_source/data/pdfrx_engine.dart';
@@ -204,6 +210,7 @@ Future<Dependencies> serverpodDependencies(
     webAppAddress: WebAppAddress(
       () async => (await client.instance.info()).webAppUrl,
     ),
+    news: device.news,
     mediaPlayers: PlatformMediaPlayers(),
     openPerson: (person) async {
       await previousClosed.timeout(
@@ -224,6 +231,8 @@ Future<Dependencies> serverpodDependencies(
           editors: device.editors,
           appVersion: appVersion.version,
           push: device.push,
+          newsSwitch: device.news,
+          deviceSettings: device.deviceSettingsStore,
           instance: instance,
           storage: device.storage,
           jellyfin: device.jellyfin,
@@ -262,6 +271,8 @@ Future<PersonDependencies> _openPersonData(
   required LoopbackHost? editors,
   required String appVersion,
   required PushWake? push,
+  required NewsSwitch? newsSwitch,
+  required DeviceSettingsStore deviceSettings,
   required Instance instance,
   required StorageKeeping? storage,
   required JellyfinRepository jellyfin,
@@ -284,6 +295,8 @@ Future<PersonDependencies> _openPersonData(
   final kept = DocumentPendingChangesStore(
     shelf.document('sync_pending.json'),
   );
+  NewsNotifier? news;
+  void newsCame() => unawaited(news?.check());
   final sync = SyncService(
     compatibleSync(
       // A rating written here of a card deleted elsewhere goes once a sync
@@ -309,7 +322,7 @@ Future<PersonDependencies> _openPersonData(
     mobileData: mobileData,
     storage: storage,
     // The server tells of each change elsewhere while the app runs (ADR 0054, D12).
-    changes: serverChangesOf(client.modules.base),
+    changes: serverChangesOf(client.modules.base, onNews: newsCame),
   )..start();
   // Woken while closed, and syncing on a push to the open app (D3, D5).
   final pushes = push == null
@@ -318,7 +331,11 @@ Future<PersonDependencies> _openPersonData(
           push,
           ServerpodPushGateway(client.modules.base),
           instance: '$instance',
-          onPush: sync.changedElsewhere,
+          // A push doesn't say which it is.
+          onPush: () {
+            sync.changedElsewhere();
+            newsCame();
+          },
         )..start());
   // The person's keys, with which private studysets, their tags and their
   // settings are sealed and opened (ADR 0019).
@@ -545,6 +562,30 @@ Future<PersonDependencies> _openPersonData(
     shelf.document('jellyfin_books.json'),
     metered: () => mobileData?.metered ?? false,
   );
+  final feedback = FeedbackRepository(
+    SyncFeedbackGateway(db, sync, writes),
+    ServerpodFeedbackGateway(client, feedbackEnvelopes),
+    cards,
+    notes,
+    paths,
+    assets,
+    feedbackEnvelopes,
+  );
+  if (newsSwitch != null) {
+    final gateway = ServerpodNewsGateway(client);
+    news = NewsNotifier(
+      newsSwitch,
+      person: '$instance ${person.authUserId}',
+      gateway: gateway,
+      reader: NewsReader(
+        discussions: discussions.inbox,
+        feedback: feedback.inbox,
+        posts: gateway.posts,
+      ),
+      texts: () => deviceTexts(deviceSettings),
+      told: shelf.document('news.json'),
+    )..start();
+  }
   return PersonDependencies(
     sync: sync,
     jellyfinBooks: jellyfinBooks,
@@ -598,17 +639,10 @@ Future<PersonDependencies> _openPersonData(
       CopyUpdater(studysets, cards, notes, paths, pdfSources, tags, assets),
       studysets,
     ),
-    feedback: FeedbackRepository(
-      SyncFeedbackGateway(db, sync, writes),
-      ServerpodFeedbackGateway(client, feedbackEnvelopes),
-      cards,
-      notes,
-      paths,
-      assets,
-      feedbackEnvelopes,
-    ),
+    feedback: feedback,
     federation: FederationRepository(ServerpodFederationGateway(client)),
     feed: FeedRepository(ServerpodFeedGateway(client)),
+    news: news,
     fediverseOperators: fediverseOperators,
     discussions: discussions,
     grammar: GrammarChecks(
@@ -628,6 +662,8 @@ Future<PersonDependencies> _openPersonData(
       try {
         // Before all: an editor asking still must find nothing half closed.
         await practiceLink?.dispose();
+        // What is being told is, first.
+        await news?.dispose();
         // Deletions first: those still waiting are dropped, those under way
         // (a studyset's for good too) finish while their repositories are
         // open.

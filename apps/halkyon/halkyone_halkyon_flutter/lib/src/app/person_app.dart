@@ -20,6 +20,7 @@ import 'package:halkyone_halkyon_flutter/src/feature/assistant/bloc/composer_cub
 import 'package:halkyone_halkyon_flutter/src/feature/assistant/bloc/conversation_dock_cubit.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/assistant/data/settings_own_assistants.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/feedback/bloc/inbox_count_bloc.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/news/widget/opens_tapped_news.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pomodoro/bloc/pomodoro_bloc.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pomodoro/widget/pomodoro_presenter.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/sharing/halkyon_sharing.dart';
@@ -181,7 +182,10 @@ class _PersonAppState() extends State<PersonApp> {
                         // The editors know the features' blocks too.
                         child: EditorBlocksScope(
                           blocks: _editorBlocks,
-                          child: child!,
+                          child: OpensTappedNews(
+                            router: _router,
+                            child: child!,
+                          ),
                         ),
                       ),
                     ),
