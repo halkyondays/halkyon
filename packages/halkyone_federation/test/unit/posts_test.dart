@@ -284,6 +284,25 @@ void main() {
         expect(object.uri('audience'), one.actor(group));
         expect(object.uris('cc'), contains(one.actor(group)));
         expect(one.server.posts.addressedHere(object), {group});
+
+        // So does what becomes of it, from its writer.
+        two.heard.clear();
+        await posts.delete(
+          'app',
+          sender: ada,
+          id: '1',
+          audience: Audience.public(followersOf: {group}),
+        );
+        await settle([one, two]);
+        expect(two.heard.single.type, 'Delete');
+        expect(two.heard.single.senderId, one.actor(ada));
+        expect(
+          two.heard.single.activity.json['cc'],
+          ['${one.server.addresses.followers(ada)}'],
+        );
+        await one.server.deleteActor('app', ada, followersOf: {group});
+        await settle([one, two]);
+        expect(two.heard.last.objectId, one.actor(ada));
       },
     );
 

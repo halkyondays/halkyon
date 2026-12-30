@@ -76,7 +76,8 @@ A thread in a group, a `Group` among the host's actors, begins with a note of th
 `NoteType.page` with a `title`; it and its replies name the `group`. The group then passes on
 to its followers whatever happens in it, here or elsewhere, with `posts.passOn`: the JSON of
 `server.activityAt` for what a local actor did, `received.activity.json` for anybody else.
-Mastodon looks only at boosts, so the group boosts what begins a thread as well.
+Mastodon looks only at boosts, so the group boosts what begins a thread as well, and its
+followers are told of a change or deletion by the writer: `Audience.public(followersOf: {group})`.
 
 On the way in, `received.object` has `html('content')`, `time('published')`, `mentions`
 and `hashtags`, and `posts.addressedHere` says which local actors it names.

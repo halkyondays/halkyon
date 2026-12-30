@@ -238,8 +238,15 @@ final class FederationServer<C>({
 
   /// Deletes the local actor [identifier] for good: whoever follows it or is
   /// followed by it is told, its follows and activities go, and its address
-  /// answers that it is gone. The identifier can't be used again.
-  Future<void> deleteActor(C context, String identifier) async {
+  /// answers that it is gone. The identifier can't be used again. [actors]
+  /// of other servers and the followers of the local actors [followersOf] are
+  /// told too: whoever has posts of its without following it.
+  Future<void> deleteActor(
+    C context,
+    String identifier, {
+    Set<Uri> actors = const {},
+    Set<String> followersOf = const {},
+  }) async {
     _checkIdentifier(identifier);
     if (await _store.identity(context, identifier)
         case null || (isDeleted: true, keys: _)) {
@@ -259,12 +266,13 @@ final class FederationServer<C>({
           'object': actor,
         },
         targets: {
-          for (final inbox in await _store.followerInboxes(
-            context,
-            identifier,
-          ))
-            ToInbox(inbox),
-          for (final actor in await _store.followedBy(context, identifier))
+          for (final each in {identifier, ...followersOf})
+            for (final inbox in await _store.followerInboxes(context, each))
+              ToInbox(inbox),
+          for (final actor in {
+            ...await _store.followedBy(context, identifier),
+            ...actors,
+          })
             ToActor(actor),
         },
       );

@@ -15,17 +15,21 @@ import 'package:halkyone_federation/src/signatures/object_proof.dart';
 final class Audience {
   /// Everyone: anyone may read it, the sender's followers are sent it, and so
   /// are [actors], those it answers or mentions.
-  const new public({this.actors = const {}})
+  const new public({this.actors = const {}, this.followersOf = const {}})
     : isPublic = true,
       _toFollowers = true;
 
   /// The sender's followers, and [actors].
   const new followers({this.actors = const {}})
-    : isPublic = false,
+    : followersOf = const {},
+      isPublic = false,
       _toFollowers = true;
 
   /// [actors] alone.
-  const new only(this.actors) : isPublic = false, _toFollowers = false;
+  const new only(this.actors)
+    : followersOf = const {},
+      isPublic = false,
+      _toFollowers = false;
 
   final bool isPublic;
 
@@ -34,11 +38,16 @@ final class Audience {
   /// Actors of other servers it is sent to by name.
   final Set<Uri> actors;
 
+  /// Local actors whose followers it is sent to as well, without its saying
+  /// so: those of the groups that boosted a post, who have it, when it is
+  /// changed or deleted.
+  final Set<String> followersOf;
+
   /// The same, and [others].
   Audience including(Set<Uri> others) {
     final all = {...actors, ...others};
     return isPublic
-        ? Audience.public(actors: all)
+        ? Audience.public(actors: all, followersOf: followersOf)
         : _toFollowers
         ? Audience.followers(actors: all)
         : Audience.only(all);
@@ -163,6 +172,9 @@ final class Outbox<C>({
         targets: {
           if (audience._toFollowers)
             for (final inbox in await _store.followerInboxes(context, sender))
+              ToInbox(inbox),
+          for (final other in audience.followersOf)
+            for (final inbox in await _store.followerInboxes(context, other))
               ToInbox(inbox),
           for (final actor in audience.actors)
             if (await _remoteActors.mayAsk(context, actor)) ToActor(actor),
