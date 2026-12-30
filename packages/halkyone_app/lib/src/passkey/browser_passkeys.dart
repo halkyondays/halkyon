@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:halkyone_app/src/passkey/passkey_answer_of.dart';
 import 'package:halkyone_app/src/passkey/passkeys.dart';
 import 'package:halkyone_keys/halkyone_keys.dart';
 import 'package:halkyone_passkey_page/hand_off.dart';
@@ -65,18 +66,7 @@ class BrowserPasskeys({
           return openHandBack(sodium, keys, handOff.state, box);
         });
         if (handBack != null) {
-          return switch (handBack) {
-            HandBackAnswer(:final responseJson) => PasskeyAnswer.of(
-              responseJson,
-            ),
-            HandBackRefused(:final reason, :final message) =>
-              throw PasskeyRefused(switch (reason) {
-                HandBackRefusal.cancelled => PasskeyRefusal.cancelled,
-                HandBackRefusal.unsupported => PasskeyRefusal.unsupported,
-                HandBackRefusal.noPrf => PasskeyRefusal.noPrf,
-                HandBackRefusal.failed => PasskeyRefusal.failed,
-              }, message),
-          };
+          return passkeyAnswerOf(handBack);
         }
       }
       // the page never answered: its tab closed, or the person left it

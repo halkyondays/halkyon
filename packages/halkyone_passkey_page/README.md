@@ -15,6 +15,9 @@ page asks the browser's passkeys, and hands the answer back to the app, sealed t
 - `lib/webauthn_json.dart`: WebAuthn's JSON turned into what the browser takes and its
   answers back, by hand, as not every browser does PRF's fields in `parse…FromJSON`
   and `toJSON`.
+- `lib/ask_browser.dart`: the browser's passkeys asked from the page it runs in, for
+  this page and for the web apps, which need no hand-off (ADR 0088, D4). Its tests run
+  in real browsers.
 - `web/main.dart`: the page's script. The server writes the page (halkyone_base_server's
   `lib/src/passkey/passkey_page.dart`), its texts in the visitor's language as the
   `<main>`'s data attributes.

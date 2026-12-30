@@ -69,8 +69,9 @@ Written as the apps are: Dart 3.13's primary constructors, Material from
   device), through Credential Manager on Android 14 on (`AndroidPasskeys`, the
   package's `PasskeyChannel.java`) and through the person's browser on Linux
   (`BrowserPasskeys`, the instance's page from halkyone_passkey_page, answering
-  on a loopback port), none elsewhere yet (`NoPasskeys`; `devicePasskeys`
-  picks). Signing in by one and adding one are the password's repository's
+  on a loopback port), and by the page itself in a web app on the instance's
+  host or a subdomain of it (`WebPasskeys`, ADR 0088, D4), none elsewhere yet
+  (`NoPasskeys`; `passkeysOfDevice` picks). Signing in by one and adding one are the password's repository's
   (`lib/src/password/`, below), the PRF output wrapping the account's keys.
 - **The instance's operators** (`lib/src/operator/`, Halkyon's ADR
   0021, D21 to D24 and D34): `InstanceOperatorRepository` on
