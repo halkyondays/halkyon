@@ -33,6 +33,10 @@ Uri questionPageUrl(Uri origin, String name, UuidValue id) =>
 /// A post everyone may see, and how other servers know it.
 typedef PublicPost = ({DiscussionPost post, FediversePost known});
 
+/// How many posts by people here, and how many by others, a question's page
+/// reads: other servers may add any number.
+const maxPosts = 200;
+
 /// A question everyone may see, with what everyone may see under it.
 final class PublicThread._({
   required final Session _session,
@@ -105,17 +109,29 @@ final class PublicThread._({
       post,
       author: studyset.published.authUserId,
       transaction: _transaction,
+      blockedDomains: _blockedDomains,
     );
   }
 
-  /// Everything in it that everyone may see, the oldest first.
-  Future<List<PublicPost>> posts() async => [
-    // SELECT … FROM "discussion_post" WHERE "questionId" = $1
-    //   ORDER BY "createdAt"
+  late final Future<List<String>> _blockedDomains = HalkyoneFederation.of(
+    _session.serverpod,
+  ).blockedDomains(_session.federation(_transaction));
+
+  /// What everyone may see of the oldest [maxPosts] posts in it by people
+  /// here, or [fromElsewhere], the oldest first.
+  Future<List<PublicPost>> posts({required bool fromElsewhere}) async => [
+    // SELECT … FROM "discussion_post"
+    //   WHERE "questionId" = $1 AND "authUserId" IS [NOT] NULL
+    //   ORDER BY "createdAt" LIMIT 200
     for (final post in await DiscussionPost.db.find(
       _session,
-      where: (t) => t.questionId.equals(question.post.id),
+      where: (t) =>
+          t.questionId.equals(question.post.id) &
+          (fromElsewhere
+              ? t.authUserId.equals(null)
+              : t.authUserId.notEquals(null)),
       orderBy: (t) => t.createdAt,
+      limit: maxPosts,
       transaction: _transaction,
     ))
       ?await find(post),
@@ -266,6 +282,7 @@ Future<PublicPost?> _publicPost(
   DiscussionPost post, {
   required UuidValue author,
   Transaction? transaction,
+  Future<List<String>>? blockedDomains,
 }) async {
   if (post.deletedAt != null || post.hiddenAt != null) {
     return null;
@@ -293,9 +310,10 @@ Future<PublicPost?> _publicPost(
             0 ||
         isWithin(
           known.host ?? '',
-          await HalkyoneFederation.of(
-            session.serverpod,
-          ).blockedDomains(session.federation(transaction)),
+          await (blockedDomains ??
+              HalkyoneFederation.of(
+                session.serverpod,
+              ).blockedDomains(session.federation(transaction))),
         );
     return isBlocked ? null : (post: post, known: known);
   }

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:clock/clock.dart';
 import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
+import 'package:halkyone_halkyon_server/src/news/news.dart';
 import 'package:halkyone_sync_server/halkyone_sync_server.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
@@ -11,6 +12,7 @@ import 'package:serverpod_offline_sync_server/serverpod_offline_sync_server.dart
 import 'package:test/test.dart';
 
 import '../support/auth_fixtures.dart';
+import '../support/news_due.dart';
 import '../support/sync_database.dart';
 import '../test_tools/serverpod_test_tools.dart';
 
@@ -231,6 +233,33 @@ void main() {
           // The Owner and its Editors decide on it.
           expect(view.forMe, member != carol);
         }
+      });
+
+      test('is news to the Owner and the Editors, a reply also to its writer, '
+          'and to nobody else', () async {
+        await join(dave, SharedSpaceRole.viewer);
+        for (final person in [alice, bob, carol, dave]) {
+          await signInNotified(session, sessionBuilder, endpoints, person);
+        }
+        Future<Set<UuidValue>> dueAfter(UuidValue person, String table) async {
+          await noteFeedbackNews(
+            session,
+            OfflineSyncReceivedMerge(
+              syncingUserId: person,
+              spaceUuid: person,
+              peerNodeId: const Uuid().v7obj(),
+              syncedHlc: Hlc.zero(person),
+              batchHlc: Hlc.zero(person),
+              affectedTables: {table},
+            ),
+          );
+          return await newsDue(session);
+        }
+
+        final id = await thread(carol);
+        expect(await dueAfter(carol, 'feedback_thread'), {alice, bob});
+        await reply(bob, id, 'Which one?');
+        expect(await dueAfter(bob, 'feedback_message'), {alice, carol});
       });
 
       test('someone outside the space reads none of it, as a space that '

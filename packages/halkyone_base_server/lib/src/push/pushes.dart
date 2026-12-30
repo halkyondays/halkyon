@@ -169,11 +169,15 @@ Future<void> _push(
   PushAddress address,
 ) async {
   // UPDATE "push_address" SET "pushedAt" = $1 WHERE "id" = $2
-  await PushAddress.db.updateRow(
+  final pushed = await PushAddress.db.updateWhere(
     session,
-    address.copyWith(pushedAt: clock.now().toUtc()),
-    columns: (t) => [t.pushedAt],
+    columnValues: (t) => [t.pushedAt(clock.now().toUtc())],
+    where: (t) => t.id.equals(address.id),
   );
+  if (pushed.isEmpty) {
+    // Forgotten meanwhile, as its session ended.
+    return;
+  }
   final uri = Uri.parse(address.address);
   try {
     final at = await checkedPushTarget(

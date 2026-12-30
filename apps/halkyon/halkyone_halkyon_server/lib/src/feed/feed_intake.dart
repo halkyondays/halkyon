@@ -1,6 +1,7 @@
 import 'package:clock/clock.dart';
 import 'package:halkyone_federation_server/federation.dart';
 import 'package:halkyone_halkyon_server/src/discussion/discussion_rules.dart';
+import 'package:halkyone_halkyon_server/src/distribution/elsewhere.dart';
 import 'package:halkyone_halkyon_server/src/federation/followers.dart';
 import 'package:halkyone_halkyon_server/src/federation/foreign_posts.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_threads.dart';
@@ -49,6 +50,12 @@ Future<void> takeIntoFeed(
     transaction!,
   );
   await addToFeed(session, post, {'${sender.id}'}, transaction: transaction);
+  await expectRelease(
+    session,
+    post.link,
+    host: post.host,
+    transaction: transaction,
+  );
 }
 
 /// Takes in for the followers of who passes something on what [received], an

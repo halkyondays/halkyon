@@ -39,8 +39,12 @@ class Background {
       const flutter::MethodCall<flutter::EncodableValue>& call,
       std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
 
-  // Stays from now on, if the icon shows.
+  // Stays from now on, if the icon shows; otherwise tries again for a
+  // minute, as Explorer may be starting, and then shows the window rather than
+  // leave it out of reach.
   void Stay();
+  // Takes the icon being shown, or not, over, and tells the app of it.
+  void SetStays(bool stays);
 
   // Shows the icon; whether the taskbar took it.
   bool AddIcon();
@@ -62,6 +66,7 @@ class Background {
   // then closing hides.
   bool wanted_ = false;
   bool stays_ = false;
+  int attempts_left_ = 0;
   bool quitting_ = false;
 };
 

@@ -246,6 +246,10 @@ final class DiscussionReading {
         if (post.authUserId != viewer) post.createdAt,
       if (question.authUserId != viewer) ?question.acceptedAt,
     ];
+    final newsAt = theirs.fold<DateTime?>(
+      null,
+      (last, at) => last == null || at.isAfter(last) ? at : last,
+    );
     final seen = _seen[question.id];
     return DiscussionSummary(
       questionId: question.id!,
@@ -257,12 +261,14 @@ final class DiscussionReading {
       target: _targetOf(question),
       createdAt: question.createdAt,
       activeAt: question.activeAt,
+      newsAt: newsAt,
       answers: answers.length,
       accepted: answers.any((answer) => answer.id == question.acceptedAnswerId),
       deleted: question.deletedAt != null,
       hidden: question.hiddenAt != null,
       mine: question.authUserId == viewer,
-      unseen: follows && theirs.any((at) => seen == null || at.isAfter(seen)),
+      unseen:
+          follows && newsAt != null && (seen == null || newsAt.isAfter(seen)),
     );
   }
 

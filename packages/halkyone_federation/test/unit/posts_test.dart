@@ -284,6 +284,13 @@ void main() {
         expect(object.uri('audience'), one.actor(group));
         expect(object.uris('cc'), contains(one.actor(group)));
         expect(one.server.posts.addressedHere(object), {group});
+        // Nor does the group show for good what its writer may delete.
+        final shown = jsonOf(
+          await one.get('/ap/actors/$group/outbox?page=true'),
+        );
+        expect(shown['orderedItems'], isEmpty);
+        final path = heard.activity.id!.path;
+        expect((await one.get(path)).status, 404);
 
         // So does what becomes of it, from its writer.
         two.heard.clear();

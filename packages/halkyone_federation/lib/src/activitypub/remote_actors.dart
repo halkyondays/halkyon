@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:clock/clock.dart';
 import 'package:halkyone_federation/src/activitypub/addresses.dart';
 import 'package:halkyone_federation/src/activitypub/documents.dart';
@@ -32,9 +34,18 @@ final class RemoteActors<C>({
   /// server ask.
   static const pause = Duration(minutes: 5);
 
+  /// The longest actor taken, as JSON; Mastodon's have about 4 KB, a studyset
+  /// of Halkyon's with its topics up to 50 KB.
+  static const maxActorLength = 128 * 1024;
+
   static const _maxFailures = 5000;
 
   final _failures = <Uri, ({FetchException error, DateTime at})>{};
+
+  static const _maxUnkept = 300;
+
+  /// Those just read whom somebody only claimed to be, the oldest first.
+  final _unkept = <Uri, CachedActor>{};
 
   /// Whether this server asks and tells the one at [uri]: another one, not
   /// blocked.
@@ -67,13 +78,32 @@ final class RemoteActors<C>({
     }
   }
 
+  /// The actor at [id] as last read, though only claimed by somebody a moment
+  /// ago; null for none.
+  Future<CachedActor?> known(C context, Uri id) async => switch (_unkept[id]) {
+    final claimed? when isJustRead(claimed) => claimed,
+    _ => await _store.remoteActor(context, id),
+  };
+
+  /// Keeps the actor at [id], where it was read without being kept.
+  Future<void> keep(C context, Uri id) async {
+    if (_unkept.remove(id) case final claimed?) {
+      await _store.saveRemoteActor(
+        context,
+        claimed.actor,
+        fetchedAt: claimed.fetchedAt,
+      );
+    }
+  }
+
   /// Whether [cached] needn't be read again.
   bool isFresh(CachedActor cached) => _age(cached.fetchedAt) < lifetime;
 
   /// Whether [cached] was read only just now.
   bool isJustRead(CachedActor cached) => _age(cached.fetchedAt) < pause;
 
-  /// The actor at [id], read from its server and kept. Throws a
+  /// The actor at [id], read from its server and kept, or only for a moment
+  /// where it is not to be [isKept] ([keep]). Throws a
   /// [FetchException] where it can't be, at once where it couldn't a moment
   /// ago. [beforeAsking] is called where its server is really to be asked,
   /// and may throw to prevent it.
@@ -81,6 +111,7 @@ final class RemoteActors<C>({
     C context,
     Uri id, {
     void Function()? beforeAsking,
+    bool isKept = true,
   }) async {
     if (_failures[id] case (:final error, :final at) when _age(at) < pause) {
       throw error;
@@ -91,8 +122,19 @@ final class RemoteActors<C>({
       if (actor == null || actor.id != id) {
         throw FetchException(id, FetchFailure.refused, 'Is no usable actor');
       }
+      if (jsonEncode(actor.json).length > maxActorLength) {
+        throw FetchException(id, FetchFailure.refused, 'Is too long');
+      }
       _failures.remove(id);
-      await _store.saveRemoteActor(context, actor, fetchedAt: clock.now());
+      _unkept.remove(id);
+      if (isKept) {
+        await _store.saveRemoteActor(context, actor, fetchedAt: clock.now());
+      } else {
+        if (_unkept.length >= _maxUnkept) {
+          _unkept.remove(_unkept.keys.first);
+        }
+        _unkept[id] = (actor: actor, fetchedAt: clock.now());
+      }
       return actor;
     } on FetchException catch (error) {
       if (_failures.length >= _maxFailures) {

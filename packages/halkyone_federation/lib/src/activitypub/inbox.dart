@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:clock/clock.dart';
 import 'package:halkyone_federation/src/activitypub/documents.dart';
 import 'package:halkyone_federation/src/activitypub/federation_client.dart';
@@ -95,17 +97,29 @@ final class Inbox<C>({
     }
     final ReceivedActivity received;
     final Move? move;
+    final bool isPassedOn;
     try {
+      final sender = await _senders.ofActivity(
+        context,
+        request,
+        activity,
+        senderId,
+      );
+      isPassedOn = sender.isPassedOn;
       received = ReceivedActivity(
         activity: activity,
         senderId: senderId,
-        sender: await _senders.ofActivity(context, request, activity, senderId),
+        sender: sender.actor,
         recipient: recipient,
         object: _trustedObject(activity, senderId),
       );
       move = await _follows.moveOf(context, received);
     } on Unproven catch (error) {
-      _log(context, 'Refused ${activity.type} from $senderId: ${error.why}');
+      _log(
+        context,
+        'Refused ${_short(activity.type)} from ${_short('$senderId')}: '
+        '${error.why}',
+      );
       return HttpAnswer(401);
     } on TooMuch catch (error) {
       if (error.isWorthReporting) {
@@ -114,7 +128,7 @@ final class Inbox<C>({
       return error.answer;
     } on FetchException catch (error) {
       // Told again later, it may be possible to tell.
-      _log(context, 'Not known yet where $senderId moved: $error');
+      _log(context, 'Not known yet where ${_short('$senderId')} moved: $error');
       return HttpAnswer(503);
     }
 
@@ -124,6 +138,7 @@ final class Inbox<C>({
         id,
         inbox: recipient ?? '',
         now: clock.now(),
+        isPassedOn: isPassedOn,
       );
       if (isNew) {
         await _follows.apply(context, received, move: move);
@@ -132,6 +147,11 @@ final class Inbox<C>({
     });
     return HttpAnswer(202);
   }
+
+  /// What others call themselves, for the log.
+  static String _short(String text) => text.length <= 200
+      ? jsonEncode(text)
+      : '${jsonEncode(text.substring(0, 200))}…';
 
   /// The object [activity] carries, where [senderId] may speak for it.
   ApObject? _trustedObject(ApObject activity, Uri senderId) {

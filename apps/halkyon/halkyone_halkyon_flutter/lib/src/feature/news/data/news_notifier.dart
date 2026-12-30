@@ -27,6 +27,9 @@ class NewsNotifier(
 
   /// What was told already, by its key, while notifications are on here.
   required final StoredDocument _told,
+
+  /// Whether the person signed out here meanwhile.
+  required final bool Function() _isSignedOut,
 }) implements Disposable {
   var _isDisposed = false;
 
@@ -55,10 +58,7 @@ class NewsNotifier(
     if (!_switch.isOn) {
       if (told != null) {
         await _gateway.wake(isOn: false);
-        for (final MapEntry(:value) in told.entries) {
-          await _switch.system.cancel(value.id);
-        }
-        await _told.delete();
+        await _forget(told);
       }
       _isWoken = false;
       return;
@@ -72,7 +72,7 @@ class NewsNotifier(
     final news = await _reader.read(l10n);
     if (told != null && _switch.isAllowed) {
       for (final each in news) {
-        if (told[each.key]?.mark != each.mark) {
+        if (each.isNewSince(told[each.key]?.mark)) {
           await _switch.system.show(
             each,
             person: person,
@@ -89,9 +89,25 @@ class NewsNotifier(
     }
     await _told.write(
       jsonEncode({
-        for (final each in news) each.key: [each.id, each.mark],
+        for (final each in news)
+          each.key: [
+            each.id,
+            if (told?[each.key]?.mark case final before?
+                when !each.isNewSince(before))
+              before
+            else
+              each.mark,
+          ],
       }),
     );
+  }
+
+  /// Takes the notifications back of what was [told].
+  Future<void> _forget(Map<String, ({int id, String mark})> told) async {
+    for (final each in told.values) {
+      await _switch.system.cancel(each.id);
+    }
+    await _told.delete();
   }
 
   /// What was told; null before the first time, or where it can't be read, so
@@ -114,11 +130,17 @@ class NewsNotifier(
     }
   }
 
-  /// Stops, once what is being told is.
+  /// Stops, once what is being told is. What was told to who signed out is
+  /// no longer to be read on the device.
   @override
   Future<void> dispose() async {
     _switch.removeListener(_changed);
     _isDisposed = true;
     await _runs.idle;
+    if (_isSignedOut()) {
+      if (await _read() case final told?) {
+        await _forget(told);
+      }
+    }
   }
 }

@@ -37,13 +37,15 @@ final class SafeTransport({
   /// How long a request may take altogether.
   final Duration timeout = const Duration(seconds: 15),
 
-  /// The largest answer read.
+  /// The largest answer read, unpacked.
   final int maxAnswerBytes = 1024 * 1024,
 }) implements FederationTransport {
   late final HttpClient _client = HttpClient()
     ..userAgent = userAgent
     ..idleTimeout = const Duration(seconds: 15)
     ..maxConnectionsPerHost = 4
+    // Unpacked here, where its size is watched (`_read`).
+    ..autoUncompress = false
     ..findProxy = ((_) => 'DIRECT')
     ..connectionFactory = _connect;
 
@@ -57,6 +59,8 @@ final class SafeTransport({
       throw TransportException('Not an HTTPS address: $uri', isRefused: true);
     }
     HttpClientRequest? open;
+    StreamSubscription<List<int>>? reading;
+    var isOver = false;
     try {
       return await (() async {
         final sending = open = await _client.openUrl(request.method, uri)
@@ -67,25 +71,80 @@ final class SafeTransport({
             ..contentLength = request.body.length
             ..add(request.body);
         }
-        return await _read(await sending.close());
+        final response = await sending.close();
+        final body = Completer<Uint8List>();
+        reading = _read(response, body);
+        if (isOver) {
+          // Given up while the answer began.
+          reading!.cancel().ignore();
+        }
+        return _answer(response, await body.future);
       })().timeout(timeout);
-    } on TransportException {
-      open?.abort();
-      rethrow;
     } on Exception catch (error) {
+      isOver = true;
+      // Before the answer began the one ends the connection, after that the
+      // other: left alone, a slow server would keep it.
       open?.abort();
+      reading?.cancel().ignore();
+      if (error is TransportException) {
+        rethrow;
+      }
       throw TransportException('$error');
     }
   }
 
-  Future<HttpAnswer> _read(HttpClientResponse response) async {
+  /// Reads [response] into [body], unpacked where it is packed, and stops
+  /// where that grows larger than [maxAnswerBytes].
+  StreamSubscription<List<int>> _read(
+    HttpClientResponse response,
+    Completer<Uint8List> body,
+  ) {
     final bytes = BytesBuilder(copy: false);
-    await for (final chunk in response) {
-      bytes.add(chunk);
-      if (bytes.length > maxAnswerBytes) {
-        throw const TransportException('The answer is too large.');
+    final isPacked =
+        response.headers.value(HttpHeaders.contentEncodingHeader) == 'gzip';
+    final unpacking = isPacked
+        // Chunk by chunk, each a few dozen KB at most.
+        ? gzip.decoder.startChunkedConversion(_Bounded(bytes, maxAnswerBytes))
+        : null;
+    late final StreamSubscription<List<int>> reading;
+    void fail(Object error, [StackTrace? trace]) {
+      reading.cancel().ignore();
+      if (!body.isCompleted) {
+        body.completeError(
+          error is TransportException ? error : TransportException('$error'),
+          trace,
+        );
       }
     }
+
+    return reading = response.listen(
+      (chunk) {
+        try {
+          if (unpacking == null) {
+            _Bounded(bytes, maxAnswerBytes).add(chunk);
+          } else {
+            unpacking.add(chunk);
+          }
+        } on Exception catch (error, st) {
+          fail(error, st);
+        }
+      },
+      onError: fail,
+      onDone: () {
+        try {
+          unpacking?.close();
+          if (!body.isCompleted) {
+            body.complete(bytes.takeBytes());
+          }
+        } on Exception catch (error, st) {
+          fail(error, st);
+        }
+      },
+      cancelOnError: true,
+    );
+  }
+
+  static HttpAnswer _answer(HttpClientResponse response, Uint8List body) {
     final headers = <String, String>{};
     response.headers.forEach(
       (name, values) => headers[name] = values.join(', '),
@@ -93,14 +152,53 @@ final class SafeTransport({
     return HttpAnswer(
       response.statusCode,
       headers: headers,
-      body: bytes.takeBytes(),
+      body: body,
     );
   }
 
   /// Ends every connection.
   void close() => _client.close(force: true);
 
-  static Future<ConnectionTask<Socket>> _connect(
+  /// How many handshakes with one address may be under way: Dart can't end
+  /// one the other side never finishes, so what hangs must stay few.
+  static const _maxHandshakes = 32;
+
+  final _handshakes = <String, int>{};
+
+  /// Whose [address] is, for [_maxHandshakes]: IPv6 gives out networks.
+  static String _network(InternetAddress address) =>
+      address.type == InternetAddressType.IPv6
+      ? address.rawAddress.take(8).join('.')
+      : address.address;
+
+  Future<SecureSocket> _secure(
+    Socket socket,
+    InternetAddress address,
+    String host,
+  ) async {
+    final network = _network(address);
+    final underWay = _handshakes[network] ?? 0;
+    if (underWay >= _maxHandshakes) {
+      socket.destroy();
+      throw TransportException('Too many connections to $address hang.');
+    }
+    _handshakes[network] = underWay + 1;
+    final secured = SecureSocket.secure(socket, host: host);
+    secured.whenComplete(() {
+      final left = _handshakes[network]! - 1;
+      left == 0 ? _handshakes.remove(network) : _handshakes[network] = left;
+    }).ignore();
+    return await secured.timeout(
+      const Duration(seconds: 10),
+      onTimeout: () {
+        // Should it be finished yet, nobody wants it any more.
+        secured.then((socket) => socket.destroy()).ignore();
+        throw TimeoutException('No handshake with $address');
+      },
+    );
+  }
+
+  Future<ConnectionTask<Socket>> _connect(
     Uri uri,
     String? proxyHost,
     int? proxyPort,
@@ -135,7 +233,7 @@ final class SafeTransport({
                 throw TimeoutException('No connection to $address');
               },
             );
-            return await SecureSocket.secure(socket, host: uri.host);
+            return await _secure(socket, address, uri.host);
           } on Exception catch (error) {
             failure = error;
           }
@@ -148,4 +246,19 @@ final class SafeTransport({
       },
     );
   }
+}
+
+/// Collects what is unpacked, up to a size.
+final class const _Bounded(final BytesBuilder _bytes, final int _max)
+    implements Sink<List<int>> {
+  @override
+  void add(List<int> chunk) {
+    if (_bytes.length + chunk.length > _max) {
+      throw const TransportException('The answer is too large.');
+    }
+    _bytes.add(chunk);
+  }
+
+  @override
+  void close() {}
 }

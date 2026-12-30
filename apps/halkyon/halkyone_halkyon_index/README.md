@@ -12,7 +12,8 @@ D8 to D10). It
   `license`, `adaptable`, `commercial`, `offset`), the newest release first, never by how many
   learn one.
 
-It has no accounts and notes nothing about who asks. A studyset comes into it once somebody
+It has no accounts and notes nothing about who asks. One domain, with all below it, has at most
+20,000 studysets in it and four requests under way, so that none keeps the others out. A studyset comes into it once somebody
 asks for its address, which an instance naming the index does with each release. The index
 always fetches from the instance a studyset is published on, whoever asked, and is given only
 what that instance gives everyone: studysets of people visible in the fediverse. What an

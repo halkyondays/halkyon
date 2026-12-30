@@ -11,6 +11,7 @@ import 'package:halkyone_halkyon_server/src/distribution/release_serving.dart';
 import 'package:halkyone_halkyon_server/src/distribution/studyset_sources.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
 import 'package:halkyone_halkyon_server/src/federation/followers.dart';
+import 'package:halkyone_halkyon_server/src/federation/intake_limit.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_studysets.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_threads.dart';
 import 'package:halkyone_halkyon_server/src/federation/told_posts.dart';
@@ -553,27 +554,29 @@ Future<bool> _isBlocked(
     0;
 
 /// Whether who wrote [thread], or their server, started as many as an hour
-/// allows.
+/// allows; counts one more where they didn't.
 Future<bool> _isTooMuch(
   Session session,
   ElsewhereFeedback thread,
   Transaction? transaction,
 ) async {
   final since = thread.createdAt.subtract(const Duration(hours: 1));
-  // SELECT "remote" FROM "elsewhere_feedback"
-  //   WHERE "host" = $1 AND "createdAt" > $2 AND NOT "isMine"
-  final lately = await ElsewhereFeedback.db.find(
-    session,
-    where: (t) =>
-        t.host.equals(thread.host) &
-        (t.createdAt > since) &
-        t.isMine.equals(false),
-    limit: maxThreadsAnHourPerServer,
-    transaction: transaction,
-  );
-  return lately.length >= maxThreadsAnHourPerServer ||
-      lately.where((each) => each.remote == thread.remote).length >=
-          maxThreadsAnHour;
+  // SELECT count(*) FROM "elsewhere_feedback"
+  //   WHERE "remote" = $1 AND "createdAt" > $2 AND NOT "isMine"
+  return await ElsewhereFeedback.db.count(
+            session,
+            where: (t) =>
+                t.remote.equals(thread.remote) &
+                (t.createdAt > since) &
+                t.isMine.equals(false),
+            transaction: transaction,
+          ) >=
+          maxThreadsAnHour ||
+      IntakeLimit.of(session.serverpod).isTooMuch(
+        'feedback by server',
+        domainOf(thread.host),
+        anHour: maxThreadsAnHourPerServer,
+      );
 }
 
 Future<ElsewhereFeedback?> _at(

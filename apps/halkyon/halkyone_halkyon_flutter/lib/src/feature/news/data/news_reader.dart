@@ -34,9 +34,10 @@ class NewsReader({
 
   static News _discussion(AppLocalizations l10n, DiscussionSummary it) => News(
     key: 'discussion/${it.questionId}',
-    mark: it.activeAt.toUtc().toIso8601String(),
+    mark: (it.newsAt ?? it.createdAt).toUtc().toIso8601String(),
+    isDated: true,
     title: it.title,
-    body: !it.mine && it.activeAt == it.createdAt
+    body: !it.mine && (it.newsAt ?? it.createdAt) == it.createdAt
         ? l10n.newsQuestion(it.studysetTitle)
         : l10n.newsAnswers(it.studysetTitle),
     path: RoutePaths.discussion(it.publicId, it.questionId),

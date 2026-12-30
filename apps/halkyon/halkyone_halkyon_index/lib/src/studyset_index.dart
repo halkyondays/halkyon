@@ -49,8 +49,17 @@ final class StudysetIndex({
   final int maxBytes = 50 * 1024 * 1024 * 1024,
   final int maxFileBytes = 100 * 1024 * 1024,
 
-  /// How many requests to instances run at once.
+  /// How many requests to instances run at once, and how many of them to one
+  /// domain, which may take its time.
   final int maxFetches = 16,
+  final int maxFetchesPerDomain = 4,
+
+  /// How long an instance has to say what releases there are, or what is in
+  /// one.
+  final Duration patience = const Duration(seconds: 20),
+
+  /// The most studysets of one domain, each of which takes up memory for good.
+  final int maxPerDomain = 20000,
   SenderLimit newPerDomain = const SenderLimit(burst: 500, perMinute: 30),
   void Function(String message)? log,
 }) {
@@ -69,6 +78,10 @@ final class StudysetIndex({
 
   final _turns = <StudysetAddress, Future<void>>{};
   var _fetches = 0;
+  final _fetchesOf = <String, int>{};
+
+  /// How many are known of each domain.
+  final _countOf = <String, int>{};
   var _bytes = 0;
   Future<void>? _tidying;
 
@@ -115,7 +128,16 @@ final class StudysetIndex({
     }
   }
 
-  void _remember(IndexState state) => _known[state.address] = _Entry.of(state);
+  void _remember(IndexState state) {
+    if (!_known.containsKey(state.address)) {
+      _countOf.update(
+        _domainOf(state.address.host),
+        (count) => count + 1,
+        ifAbsent: () => 1,
+      );
+    }
+    _known[state.address] = _Entry.of(state);
+  }
 
   Future<IndexState?> _stateOf(StudysetAddress address) async =>
       _known.containsKey(address)
@@ -196,7 +218,14 @@ final class StudysetIndex({
         return await answer();
       }
       if (!_known.containsKey(address)) {
-        final wait = _newPerDomain.take(_domainOf(address.host));
+        final domain = _domainOf(address.host);
+        if ((_countOf[domain] ?? 0) >= maxPerDomain) {
+          if (_newPerDomain.isWorthReporting(domain)) {
+            _log('$domain has $maxPerDomain studysets: no more are taken.');
+          }
+          throw const IndexBusyException(refreshedEvery);
+        }
+        final wait = _newPerDomain.take(domain);
         if (wait != null) {
           throw IndexBusyException(wait);
         }
@@ -206,11 +235,26 @@ final class StudysetIndex({
   }
 
   /// The domain [host] is counted under: whoever has one has every name below
-  /// it.
+  /// it. Below `co.uk` and its like everybody has their own; those of a
+  /// service that gives names away (`duckdns.org`) count together, as anyone
+  /// has as many there as they like.
   static String _domainOf(String host) {
     final labels = host.split('.');
-    return labels.skip(labels.length > 2 ? labels.length - 2 : 0).join('.');
+    final count = labels.length;
+    final own =
+        count > 2 &&
+            labels.last.length == 2 &&
+            _shared.contains(labels[count - 2])
+        ? 3
+        : 2;
+    return labels.skip(count > own ? count - own : 0).join('.');
   }
+
+  /// What countries call the parts of theirs that everybody registers in.
+  static const _shared = {
+    ...{'ac', 'co', 'com', 'edu', 'go', 'gov', 'mil', 'ne', 'net', 'or'},
+    ...{'org', 'sch'},
+  };
 
   void _miss(StudysetAddress address, _Miss miss) {
     _elsewhere
@@ -416,8 +460,9 @@ final class StudysetIndex({
           await _inTurn(address, () => _refresh(address));
         } on SourceException {
           // Logged, and asked again.
-        } on IndexBusyException {
-          return;
+        } on IndexBusyException catch (busy) {
+          // This one is due the next time too; those after it now.
+          await Future<void>.delayed(busy.retryAfter);
         } on FileSystemException catch (error) {
           _log('$address: $error');
         }
@@ -510,12 +555,31 @@ final class _Entry.of(IndexState state) {
       ? null
       : switch ((state.latest, state.listing)) {
           ((:final about, :final seenAt), final listing?) => FoundStudyset(
-            about: about,
+            about: _brief(about),
             author: listing.author,
             seenAt: seenAt,
           ),
           _ => null,
         };
+
+  /// What a search shows and finds by, without what may be long.
+  static ReleaseAbout _brief(ReleaseAbout about) {
+    String short(String text) =>
+        text.length <= 1000 ? text : String.fromCharCodes(text.runes.take(500));
+    String? maybe(String? text) => text == null ? null : short(text);
+    return ReleaseAbout(
+      address: about.address,
+      version: about.version,
+      releasedAt: about.releasedAt,
+      notes: '',
+      title: short(about.title),
+      license: short(about.license),
+      counts: about.counts,
+      secondaryTitle: maybe(about.secondaryTitle),
+      frontLanguage: maybe(about.frontLanguage),
+      backLanguage: maybe(about.backLanguage),
+    );
+  }
 }
 
 /// An address that led nowhere at [at], for [error], or [within] another
@@ -526,7 +590,8 @@ final class const _Miss(
   final StudysetAddress? within,
 });
 
-/// The instances, as the index asks them: so many at once, and never itself.
+/// The instances, as the index asks them: so many at once, of one domain and
+/// in all, and never itself.
 final class const _Source(
   final DirectSource _direct,
   final StudysetIndex _index,
@@ -536,14 +601,34 @@ final class const _Source(
     if (address.host == _index.host) {
       throw SourceException(SourceFailure.notFound, '$address');
     }
-    if (_index._fetches >= _index.maxFetches) {
+    final domain = StudysetIndex._domainOf(address.host);
+    final ofDomain = _index._fetchesOf[domain] ?? 0;
+    if (_index._fetches >= _index.maxFetches ||
+        ofDomain >= _index.maxFetchesPerDomain) {
       throw const IndexBusyException(Duration(seconds: 5));
     }
     _index._fetches++;
+    _index._fetchesOf[domain] = ofDomain + 1;
     try {
-      return await _direct.get(address, path);
+      final answer = _direct.get(address, path);
+      // Only a file may take longer.
+      return await (path.contains('/$filesFolder')
+          ? answer
+          : answer.timeout(
+              _index.patience,
+              onTimeout: () => throw SourceException(
+                SourceFailure.unavailable,
+                '$address$path took too long',
+              ),
+            ));
     } finally {
       _index._fetches--;
+      final left = _index._fetchesOf[domain]! - 1;
+      if (left == 0) {
+        final _ = _index._fetchesOf.remove(domain);
+      } else {
+        _index._fetchesOf[domain] = left;
+      }
     }
   }
 }

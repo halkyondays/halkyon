@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -8,6 +9,7 @@ import 'package:halkyone_core/halkyone_core.dart';
 import 'package:halkyone_halkyon_flutter/src/core/desktop/status_notifier_item.dart';
 import 'package:halkyone_halkyon_flutter/src/core/device_settings/data/device_settings_store.dart';
 import 'package:halkyone_halkyon_flutter/src/core/l10n/device_texts.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/background/data/background_host.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/background/data/background_switch.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/background/data/linux_background.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/background/data/login_start.dart';
@@ -42,19 +44,7 @@ Future<BackgroundSwitch?> openBackground(
 }) async {
   final host = switch (Platform.operatingSystem) {
     'windows' || 'macos' => RunnerBackground(),
-    'linux' => LinuxBackground(
-      bus: DBusClient.session(),
-      icons: await _appIcons(),
-      running: _runningApp(support),
-      login: LoginStart.of(
-        Platform.environment,
-        executable: Platform.resolvedExecutable,
-      ),
-      // As closing the window does.
-      quit: () => unawaited(
-        ServicesBinding.instance.exitApplication(ui.AppExitType.required),
-      ),
-    ),
+    'linux' => await _linux(support),
     _ => null,
   };
   return host == null
@@ -68,6 +58,29 @@ Future<BackgroundSwitch?> openBackground(
           },
           startedHidden: startedHidden,
         );
+}
+
+/// Null where the icon can't be drawn or the desktop has no bus: the app
+/// starts all the same, without this.
+Future<BackgroundHost?> _linux(String support) async {
+  try {
+    return LinuxBackground(
+      bus: DBusClient.session(),
+      icons: await _appIcons(),
+      running: _runningApp(support),
+      login: LoginStart.of(
+        Platform.environment,
+        executable: Platform.resolvedExecutable,
+      ),
+      // As closing the window does.
+      quit: () => unawaited(
+        ServicesBinding.instance.exitApplication(ui.AppExitType.required),
+      ),
+    );
+  } on Object catch (error) {
+    log('No running in the background: $error', name: 'halkyon.background');
+    return null;
+  }
 }
 
 /// The app's icon, for a top bar: sent as pixels, since a snap's files are out

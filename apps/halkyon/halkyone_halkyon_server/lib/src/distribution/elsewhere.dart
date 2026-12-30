@@ -91,6 +91,31 @@ Future<ElsewhereStudyset> findElsewhere(
   return studyset;
 }
 
+/// Has the studyset that [link] leads to, where somebody here has it, asked
+/// for anew by the next who needs its latest release, as a post on its own
+/// instance, [host], names it: it may be of a new one. In a minute, by when an
+/// index has it too.
+Future<void> expectRelease(
+  Session session,
+  String? link, {
+  required String? host,
+  required Transaction transaction,
+}) async {
+  final address = StudysetAddress.linked(link);
+  if (address == null || address.host != host) {
+    return;
+  }
+  final then = clock.now().toUtc().subtract(listingLifetime - freshLifetime);
+  // UPDATE "elsewhere_studyset" SET "checkedAt" = $1
+  //   WHERE "address" = $2 AND "checkedAt" > $1
+  await ElsewhereStudyset.db.updateWhere(
+    session,
+    columnValues: (t) => [t.checkedAt(then)],
+    where: (t) => t.address.equals('$address') & (t.checkedAt > then),
+    transaction: transaction,
+  );
+}
+
 Future<ElsewhereStudyset?> _at(Session session, StudysetAddress address) =>
     // SELECT … FROM "elsewhere_studyset" WHERE "address" = $1
     ElsewhereStudyset.db.findFirstRow(

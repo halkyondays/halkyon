@@ -368,6 +368,24 @@ void main() {
           expect(await add('ada'), isTrue);
         });
 
+        test(
+          'counts at no inbox any more, passed on, once it did at one',
+          () async {
+            Future<bool> add(String inbox, {bool isPassedOn = true}) =>
+                store.addReceived(
+                  context,
+                  activity,
+                  inbox: inbox,
+                  now: _now,
+                  isPassedOn: isPassedOn,
+                );
+            expect(await add('ada', isPassedOn: false), isTrue);
+            expect(await add(''), isFalse);
+            expect(await add('bella'), isFalse);
+            expect(await add('bella', isPassedOn: false), isTrue);
+          },
+        );
+
         test('counts again where taking it failed', () async {
           await expectLater(
             store.atomically(context, (context) async {

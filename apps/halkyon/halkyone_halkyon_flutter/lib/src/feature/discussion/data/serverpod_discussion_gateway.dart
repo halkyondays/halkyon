@@ -187,6 +187,7 @@ class ServerpodDiscussionGateway(final protocol.Client _client)
       hidden: summary.hidden,
       mine: summary.mine,
       unseen: summary.unseen,
+      newsAt: summary.newsAt,
     );
   }
 

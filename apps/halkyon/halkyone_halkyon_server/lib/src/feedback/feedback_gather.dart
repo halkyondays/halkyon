@@ -274,7 +274,7 @@ Future<List<FeedbackView>> gatherSpaceFeedback(
   final threads = await FeedbackThread.db.find(
     session,
     where: (t) =>
-        t.kind.inSet(_spaceKinds) &
+        t.kind.inSet(spaceFeedbackKinds) &
         (viewerSpace == null
             ? t.publicationId.inSet(spaces.keys.toSet())
             : t.publicationId.inSet(spaces.keys.toSet()) |
@@ -455,7 +455,7 @@ Future<List<FeedbackView>> gatherSpaceFeedback(
 
 /// The kinds of thread within a shared space (D46), a draft's too
 /// (Halkyon's ADR 0065, D4).
-const _spaceKinds = {'space-report', 'space-suggestion', 'space-draft'};
+const spaceFeedbackKinds = {'space-report', 'space-suggestion', 'space-draft'};
 
 /// A payload as a view passes it: sealed, in base64; readable, its JSON's
 /// text; null for a blank one or one that isn't readable as it says.

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -24,6 +25,8 @@ void main() {
   Future<void> start({
     int maxBytes = 1 << 30,
     int maxFetches = 16,
+    int maxPerDomain = 20000,
+    Duration patience = const Duration(seconds: 20),
     SenderLimit newPerDomain = const SenderLimit(),
   }) async {
     index = StudysetIndex(
@@ -33,6 +36,8 @@ void main() {
       maxBytes: maxBytes,
       maxFileBytes: 1000,
       maxFetches: maxFetches,
+      maxPerDomain: maxPerDomain,
+      patience: patience,
       newPerDomain: newPerDomain,
     );
     await index.load();
@@ -489,6 +494,11 @@ void main() {
           wanted,
         );
       }
+      // Below co.uk everybody has their own.
+      for (final host in ['one.co.uk', 'two.co.uk', 'three.co.uk']) {
+        network.hosts[host] = (_) async => HttpAnswer(404);
+        expect(await status('/studysets/v1/$host/s/x-2345'), 404);
+      }
       final refused = await get('/studysets/v1/a9.evil.example/s/x-2345');
       expect(int.parse(refused.headers['retry-after']!), greaterThan(10));
       network.hosts['nice.test'] = Instance('nice.test').answer;
@@ -498,6 +508,44 @@ void main() {
     test('at once', () async {
       await start(maxFetches: 0);
       expect(await status(nihongo), 503);
+    });
+
+    test('of one domain at once, however slow it is', () async {
+      final hanging = Completer<HttpAnswer>();
+      final waiting = <Future<int>>[];
+      for (var i = 0; i < 6; i++) {
+        network.hosts['a$i.evil.example'] = (_) => hanging.future;
+        waiting.add(status('/studysets/v1/a$i.evil.example/s/x-2345'));
+      }
+      expect(await waiting[4], 503);
+      expect(await waiting[5], 503);
+      expect(await status(nihongo), 200);
+      hanging.complete(HttpAnswer(404));
+      expect(await Future.wait(waiting.take(4)), everyElement(404));
+    });
+
+    test('and waits for no list for long', () async {
+      await start(patience: const Duration(milliseconds: 50));
+      network.hosts['slow.example'] = (_) => Completer<HttpAnswer>().future;
+      expect(
+        await status('/studysets/v1/slow.example/s/x-2345'),
+        greaterThanOrEqualTo(500),
+      );
+    });
+
+    test('of one domain in all, those it has aside', () async {
+      await start(maxPerDomain: 1);
+      expect(await status(nihongo), 200);
+      final more = Instance('more.other.example')..release(1);
+      network.hosts['more.other.example'] = more.answer;
+      const moreAt = '/studysets/v1/more.other.example/s/nihongo-ab23';
+      expect(await status(moreAt), 429);
+      expect(await status(nihongo), 200);
+      // Also those it had before it was started.
+      await start(maxPerDomain: 1);
+      expect(await status(moreAt), 429);
+      await start();
+      expect(await status(moreAt), 200);
     });
 
     test('what leads nowhere is not asked for again at once', () async {

@@ -585,6 +585,7 @@ Future<PersonDependencies> _openPersonData(
       ),
       texts: () => deviceTexts(deviceSettings),
       told: shelf.document('news.json'),
+      isSignedOut: () => !client.auth.isAuthenticated,
     )..start();
   }
   return PersonDependencies(

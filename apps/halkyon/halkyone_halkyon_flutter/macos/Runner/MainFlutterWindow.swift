@@ -18,6 +18,13 @@ class MainFlutterWindow: NSWindow {
   /// Whether closing the window hides it.
   var stays: Bool { statusItem != nil }
 
+  /// Whether the app was started at login, without the window, and has not
+  /// shown the icon yet.
+  private(set) var startedHidden = false
+
+  /// Whether the window goes once it has left full screen.
+  private var hidesAfterFullScreen = false
+
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
     let windowFrame = self.frame
@@ -33,7 +40,13 @@ class MainFlutterWindow: NSWindow {
 
   override func close() {
     if stays {
-      orderOut(nil)
+      if styleMask.contains(.fullScreen) {
+        // Hidden in full screen, it would leave its empty space behind.
+        hidesAfterFullScreen = true
+        toggleFullScreen(nil)
+      } else {
+        orderOut(nil)
+      }
     } else {
       super.close()
     }
@@ -41,6 +54,8 @@ class MainFlutterWindow: NSWindow {
 
   /// Shows the window, in front.
   @objc func open() {
+    hidesAfterFullScreen = false
+    startedHidden = false
     NSApp.activate(ignoringOtherApps: true)
     makeKeyAndOrderFront(nil)
   }
@@ -84,6 +99,9 @@ class MainFlutterWindow: NSWindow {
     NotificationCenter.default.addObserver(
       self, selector: #selector(launched),
       name: NSApplication.didFinishLaunchingNotification, object: nil)
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(leftFullScreen),
+      name: NSWindow.didExitFullScreenNotification, object: self)
   }
 
   private func showStatusItem(open: String, quit: String) {
@@ -102,6 +120,7 @@ class MainFlutterWindow: NSWindow {
         title: quit, action: #selector(NSApplication.terminate(_:)), keyEquivalent: ""))
     item.menu = menu
     statusItem = item
+    startedHidden = false
   }
 
   private func startAtLogin(_ starts: Bool) -> Bool {
@@ -128,6 +147,14 @@ class MainFlutterWindow: NSWindow {
       event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue
         == keyAELaunchedAsLogInItem
     {
+      startedHidden = true
+      orderOut(nil)
+    }
+  }
+
+  @objc private func leftFullScreen() {
+    if hidesAfterFullScreen {
+      hidesAfterFullScreen = false
       orderOut(nil)
     }
   }

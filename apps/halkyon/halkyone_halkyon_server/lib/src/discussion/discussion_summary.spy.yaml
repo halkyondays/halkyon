@@ -15,6 +15,9 @@ fields:
   ### When it was asked, and when anything last happened in it, in UTC.
   createdAt: DateTime
   activeAt: DateTime
+  ### When others last did something in it that the viewer sees, in UTC; null
+  ### where none did.
+  newsAt: DateTime?
   ### How many answers the viewer sees, and whether one is accepted.
   answers: int
   accepted: bool

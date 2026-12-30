@@ -89,6 +89,7 @@ void main() {
                 ),
                 texts: () async => AppLocalizationsEn(),
                 told: shelf.document('told.json'),
+                isSignedOut: () => false,
               )
             : null,
       ),

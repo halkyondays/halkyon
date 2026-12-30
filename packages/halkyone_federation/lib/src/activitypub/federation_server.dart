@@ -83,7 +83,6 @@ final class FederationServer<C>({
       log: onLog,
     );
     _senders = Senders(
-      store: _store,
       remoteActors: _remoteActors,
       signatureWindow: signatureWindow,
       limit: senderLimit,
@@ -446,7 +445,7 @@ final class FederationServer<C>({
   /// Forgets what is of no more use.
   Future<void> prune(C context) => _store.prune(
     context,
-    receivedBefore: clock.now().subtract(const Duration(days: 30)),
+    receivedBefore: clock.now().subtract(receivedLifetime),
     actorsBefore: clock.now().subtract(const Duration(days: 30)),
   );
 
@@ -510,7 +509,13 @@ final class FederationServer<C>({
         return await _actor(context, own, identifier, rest);
       case ['ap', 'activities', final id]:
         final activity = await _store.publicActivity(context, id);
-        return activity == null ? HttpAnswer(404) : _document(activity.json);
+        // Whoever isn't here for others, for now or for good, says nothing.
+        return activity == null ||
+                (activity.sender != instanceIdentifier &&
+                    await _actors.byIdentifier(context, activity.sender) ==
+                        null)
+            ? HttpAnswer(404)
+            : _document(activity.json);
       case ['ap', 'objects', ...final id] when id.isNotEmpty:
         final object = await _actors.object(context, id.join('/'));
         return object == null

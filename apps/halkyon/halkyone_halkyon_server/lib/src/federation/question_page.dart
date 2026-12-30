@@ -59,7 +59,10 @@ Future<({int status, String html, String? location})> questionPage(
           '${questionPageUrl(origin, thread.studyset.part.name, question!.id!)}',
     );
   }
-  final posts = await thread.posts();
+  final posts = [
+    ...await thread.posts(fromElsewhere: false),
+    ...await thread.posts(fromElsewhere: true),
+  ];
   final profiles = await profilesOf(session, {
     for (final each in [thread.question, ...posts]) ?each.post.authUserId,
   });
@@ -106,6 +109,7 @@ String _page(
       ..insert(0, accepted);
   }
   final elsewhere = posts.where((each) => each.known.remote != null).length;
+  final many = elsewhere < maxPosts ? '$elsewhere' : '$maxPosts+';
 
   String written(DiscussionPost post) {
     final profile = profiles[post.authUserId];
@@ -195,9 +199,9 @@ String _page(
     out.writeln(
       '<p class="address">${switch ((german, elsewhere)) {
         (true, 1) => '1 Antwort aus dem Fediverse, zu sehen in Halkyon.',
-        (true, _) => '$elsewhere Antworten aus dem Fediverse, zu sehen in Halkyon.',
+        (true, _) => '$many Antworten aus dem Fediverse, zu sehen in Halkyon.',
         (false, 1) => '1 reply from the fediverse, shown in Halkyon.',
-        (false, _) => '$elsewhere replies from the fediverse, shown in Halkyon.',
+        (false, _) => '$many replies from the fediverse, shown in Halkyon.',
       }}</p>',
     );
   }

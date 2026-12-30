@@ -116,9 +116,9 @@ Future<AuthSuccess> signInNewPerson() async {
 /// Runs [sql] on the running development server's database, as its operator
 /// could.
 ///
-/// `serverpod start` runs an embedded PostgreSQL. On Linux and macOS it
-/// listens on a Unix socket in the server's `.serverpod/development/run` and
-/// trusts local connections; elsewhere it listens on TCP as
+/// `serverpod start` runs an embedded PostgreSQL, which listens on a Unix
+/// socket in the server's `.serverpod/development/run` and trusts local
+/// connections. Without that socket it is on TCP, as
 /// `config/development.yaml` says, with the password from
 /// `config/passwords.yaml`.
 Future<pg.Result> queryServer(
@@ -154,6 +154,18 @@ Future<pg.Connection> _openServerDatabase() async {
   ).absolute.path;
   if (FileSystemEntity.typeSync(socket) ==
       FileSystemEntityType.unixDomainSock) {
+    // Windows has no /tmp to link from: the server's path must do as it is.
+    if (Platform.isWindows) {
+      return await pg.Connection.open(
+        pg.Endpoint(
+          host: '$server/.serverpod/development/run/.s.PGSQL.5432',
+          isUnixSocket: true,
+          database: name,
+          username: user,
+        ),
+        settings: settings,
+      );
+    }
     // A socket's path may be about 100 bytes at most, fewer than the
     // project's depth needs; a link in /tmp leads there by a short path, and
     // an open connection no longer needs it.

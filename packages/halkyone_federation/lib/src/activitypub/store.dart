@@ -191,12 +191,14 @@ abstract interface class FederationStore<C>() {
   // Activities.
 
   /// Notes that [activity] came to [inbox] (an identifier, or empty for the
-  /// shared one) at [now]; false where it had come there before.
+  /// shared one) at [now]; false where it had come there before, or, with
+  /// [isPassedOn], anywhere: others may send it to every inbox here.
   Future<bool> addReceived(
     C context,
     Uri activity, {
     required String inbox,
     required DateTime now,
+    bool isPassedOn = false,
   });
 
   /// Keeps [activity] and queues a delivery to each of [targets], from

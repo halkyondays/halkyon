@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:halkyone_base_server/base.dart';
+import 'package:halkyone_halkyon_server/src/feedback/feedback_gather.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_offline_sync_server/serverpod_offline_sync_server.dart';
@@ -97,8 +98,8 @@ const _latest = 10;
 
 /// Notes the reports, suggestions, replies and decisions that [merge], a
 /// device's sync, may have brought, for whom they are to: the published
-/// studyset's author, or who wrote the thread. In a shared space everybody is
-/// woken already, as it is theirs.
+/// studyset's author, or who wrote the thread. A shared space's are to its
+/// Owner and Editors.
 Future<void> noteFeedbackNews(
   Session session,
   OfflineSyncReceivedMerge merge,
@@ -174,6 +175,14 @@ Future<void> noteFeedbackNews(
         }),
       ))
         space.uuidSpaceId,
+      // Those of a shared space name it in place of a published studyset.
+      // SELECT … FROM "shared_space_member" WHERE "sharedSpaceId" = ANY($1)
+      for (final members in (await membersOfSpaces(session, {
+        for (final thread in threads)
+          if (spaceFeedbackKinds.contains(thread.kind)) thread.publicationId,
+      })).values)
+        for (final MapEntry(key: member, value: role) in members.entries)
+          if (role != SharedSpaceRole.viewer) member,
     }..remove(by),
   );
 }

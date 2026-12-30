@@ -67,7 +67,8 @@ final class DiscussionRefusedException(final DiscussionRefusal reason)
 /// A question as a list shows it: on which published studyset, its title,
 /// who asked it and what about, how many answers it has and whether one is
 /// accepted; deleted (its title gone), hidden by the author, the person's
-/// own, and whether something in it is new to them.
+/// own, whether something in it is new to them, and when others last did
+/// something in it.
 final class const DiscussionSummary({
   required final String questionId,
   required final String publicId,
@@ -84,6 +85,7 @@ final class const DiscussionSummary({
   final bool hidden = false,
   final bool mine = false,
   final bool unseen = false,
+  final DateTime? newsAt,
 }) with Equatable {
   @override
   List<Object?> get props => [
@@ -102,6 +104,7 @@ final class const DiscussionSummary({
     hidden,
     mine,
     unseen,
+    newsAt,
   ];
 }
 

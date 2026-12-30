@@ -10,6 +10,9 @@ namespace {
 
 constexpr UINT kIconMessage = WM_APP + 1;
 constexpr UINT kIconId = 1;
+constexpr UINT_PTR kRetryTimer = 0x484B;
+constexpr UINT kRetryMilliseconds = 2000;
+constexpr int kAttempts = 30;
 constexpr UINT kOpen = 1;
 constexpr UINT kQuit = 2;
 
@@ -106,6 +109,7 @@ Background::Background(HWND window, flutter::BinaryMessenger* messenger)
 }
 
 Background::~Background() {
+  KillTimer(window_, kRetryTimer);
   RemoveIcon();
   RemovePropW(window_, kMark);
 }
@@ -137,6 +141,21 @@ std::optional<LRESULT> Background::HandleMessage(UINT message, WPARAM wparam,
     return 0;
   }
   switch (message) {
+    case WM_TIMER:
+      if (wparam != kRetryTimer) {
+        return std::nullopt;
+      }
+      if (AddIcon()) {
+        KillTimer(window_, kRetryTimer);
+        SetStays(true);
+      } else if (--attempts_left_ <= 0) {
+        KillTimer(window_, kRetryTimer);
+        if (!IsWindowVisible(window_)) {
+          ShowWindowAgain();
+        }
+        SetStays(false);
+      }
+      return 0;
     case WM_CLOSE:
       if (stays_ && !quitting_) {
         ShowWindow(window_, SW_HIDE);
@@ -182,9 +201,9 @@ void Background::HandleCall(
     result->Success(flutter::EncodableValue(stays_));
   } else if (call.method_name() == "leave") {
     wanted_ = false;
-    stays_ = false;
+    KillTimer(window_, kRetryTimer);
     RemoveIcon();
-    RemovePropW(window_, kMark);
+    SetStays(false);
     result->Success();
   } else if (call.method_name() == "open") {
     ShowWindowAgain();
@@ -201,11 +220,27 @@ void Background::HandleCall(
 }
 
 void Background::Stay() {
-  stays_ = AddIcon();
-  if (stays_) {
+  const bool shows = AddIcon();
+  if (shows) {
+    KillTimer(window_, kRetryTimer);
+  } else {
+    attempts_left_ = kAttempts;
+    SetTimer(window_, kRetryTimer, kRetryMilliseconds, nullptr);
+  }
+  SetStays(shows);
+}
+
+void Background::SetStays(bool stays) {
+  // A hidden one is found by the next one started also without its icon.
+  if (stays || !IsWindowVisible(window_)) {
     SetPropW(window_, kMark, reinterpret_cast<HANDLE>(1));
   } else {
     RemovePropW(window_, kMark);
+  }
+  if (stays_ != stays) {
+    stays_ = stays;
+    channel_->InvokeMethod(
+        "icon", std::make_unique<flutter::EncodableValue>(stays));
   }
 }
 

@@ -3,6 +3,7 @@ import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_federation_server/federation.dart';
 import 'package:halkyone_halkyon_server/src/discussion/discussion_rules.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
+import 'package:halkyone_halkyon_server/src/federation/intake_limit.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_studysets.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_threads.dart';
 import 'package:halkyone_halkyon_server/src/federation/release_notes.dart';
@@ -14,8 +15,8 @@ import 'package:serverpod/serverpod.dart';
 // What other servers report of people here and their studysets (`Flag`), for
 // the instance's operators alone (ADR 0050). Nobody reported is told.
 
-/// How many reports of one server wait at once: beyond them it isn't heard,
-/// so that none fills the operators' list.
+/// How many reports of one server, and all others of its domain, wait at
+/// once: beyond them it isn't heard, so that none fills the operators' list.
 const maxReportsPerServer = 100;
 
 /// How many reports are listed at once.
@@ -106,10 +107,12 @@ Future<void> takeReport(
       }
     }
   }
-  // SELECT count(*) FROM "federation_report" WHERE "host" = $1
+  final domain = domainOf(host);
+  // SELECT count(*) FROM "federation_report"
+  //   WHERE "host" = $1 OR "host" LIKE '%.' || $1
   var waiting = await FederationReport.db.count(
     session,
-    where: (t) => t.host.equals(host),
+    where: (t) => t.host.equals(domain) | t.host.like('%.$domain'),
     transaction: transaction,
   );
   for (final person in {...studysets.keys, ...releases.keys}) {

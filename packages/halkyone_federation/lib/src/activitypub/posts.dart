@@ -405,7 +405,8 @@ final class Posts<C>({
   /// sent it, on to its followers: how a thread in a group, its replies and
   /// what becomes of them reach everyone following the group (FEP-1b12, as
   /// Lemmy does). Mastodon looks only at what is [boost]ed, so a group boosts
-  /// what begins a thread too.
+  /// what begins a thread too. It isn't in the group's outbox: that would show
+  /// for good what its writer may delete.
   Future<Uri> passOn(
     C context, {
     required String sender,
@@ -418,6 +419,7 @@ final class Posts<C>({
     audience: const Audience.public(),
     // In the order it happened to what it is about.
     orderingKey: uriOf(activity['object'])?.toString(),
+    isShown: false,
   );
 
   Future<Uri> _undo(

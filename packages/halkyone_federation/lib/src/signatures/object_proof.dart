@@ -55,11 +55,13 @@ Uri? proofKeyOf(Map<String, Object?> document) => switch (document['proof']) {
 };
 
 /// Whether [document]'s proof is over it as it stands, by [publicKey], and
-/// hasn't expired at [now].
+/// hasn't expired at [now]; with [madeAfter], also that it says to have been
+/// made since then.
 Future<bool> isProofValid(
   Map<String, Object?> document, {
   required Uint8List publicKey,
   required DateTime now,
+  DateTime? madeAfter,
 }) async {
   if (proofKeyOf(document) == null) {
     return false;
@@ -69,6 +71,15 @@ Future<bool> isProofValid(
   if (proof['expires'] case final expires?) {
     final moment = expires is String ? DateTime.tryParse(expires) : null;
     if (moment == null || moment.isBefore(now)) {
+      return false;
+    }
+  }
+  if (madeAfter != null) {
+    final created = proof['created'];
+    final moment = created is String ? DateTime.tryParse(created) : null;
+    if (moment == null ||
+        moment.isBefore(madeAfter) ||
+        moment.isAfter(now.add(const Duration(hours: 1)))) {
       return false;
     }
   }

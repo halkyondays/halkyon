@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import 'package:clock/clock.dart';
 import 'package:halkyone_federation_server/federation.dart';
 import 'package:halkyone_halkyon_server/src/discussion/discussion_delete.dart';
 import 'package:halkyone_halkyon_server/src/discussion/discussion_rules.dart';
 import 'package:halkyone_halkyon_server/src/federation/followers.dart';
+import 'package:halkyone_halkyon_server/src/federation/intake_limit.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_studysets.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_threads.dart';
 import 'package:halkyone_halkyon_server/src/federation/rich_html.dart';
@@ -17,8 +20,16 @@ import 'package:serverpod/serverpod.dart';
 // for everyone is taken: a reply for followers alone, or for one person, is
 // neither kept nor shown.
 
-/// The most posts taken from one server in an hour.
+/// The most posts taken from one server in an hour, and the most changes to
+/// them; its domain counts, whatever is below it ([IntakeLimit]).
 const maxPostsAnHourPerServer = 300;
+
+/// The most changes to their posts taken from one person in an hour.
+const maxEditsAnHour = 60;
+
+/// The longest activity passed on to the followers of a studyset, as JSON:
+/// its sender may write into it whatever they like.
+const maxPassedOnLength = 64 * 1024;
 
 /// The kinds of object that are posts; polls and videos aren't.
 const _postTypes = {'Note', 'Page', 'Article'};
@@ -120,19 +131,21 @@ Future<void> takePost(
   );
   await _markActive(session, kept, transaction);
   await noteDiscussionNews(session, kept, transaction: transaction);
-  await passOn(
-    session,
-    received.activity.json,
-    within: [studyset.part, ...studyset.above],
-    transaction: transaction!,
-  );
+  if (_mayPassOn(received)) {
+    await passOn(
+      session,
+      received.activity.json,
+      within: [studyset.part, ...studyset.above],
+      transaction: transaction!,
+    );
+  }
   if (kept.kind == 'question') {
     final thread = await PublicThread.of(
       session,
       kept,
       transaction: transaction,
     );
-    await showQuestion(session, thread!, transaction: transaction);
+    await showQuestion(session, thread!, transaction: transaction!);
   }
 }
 
@@ -160,6 +173,15 @@ Future<void> takeEdit(
   if (said == null) {
     // Nothing is left that everyone may read.
     return await _delete(session, post, received, transaction!);
+  }
+  final limit = IntakeLimit.of(session.serverpod);
+  if (limit.isTooMuch('edits', known.remote!, anHour: maxEditsAnHour) ||
+      limit.isTooMuch(
+        'edits by server',
+        domainOf(known.host ?? ''),
+        anHour: maxPostsAnHourPerServer,
+      )) {
+    return;
   }
   final now = clock.now().toUtc();
   // UPDATE "discussion_post" SET "title", "body", "editedAt" WHERE "id"
@@ -238,7 +260,9 @@ Future<void> _passOnIn(
     question,
     transaction: transaction,
   );
-  if (thread != null && await thread.find(post) != null) {
+  if (thread != null &&
+      _mayPassOn(received) &&
+      await thread.find(post) != null) {
     await passOn(
       session,
       received.activity.json,
@@ -247,6 +271,9 @@ Future<void> _passOnIn(
     );
   }
 }
+
+bool _mayPassOn(ReceivedActivity received) =>
+    jsonEncode(received.activity.json).length <= maxPassedOnLength;
 
 /// Whether [object] is a post anybody may read.
 bool isPostForEveryone(ApObject object) =>
@@ -389,15 +416,12 @@ Future<bool> _isRefused(
     where: (t) => t.remote.equals('${sender.id}') & (t.at > since),
     transaction: transaction,
   );
-  // SELECT count(*) FROM "fediverse_post" WHERE "host" = $1 AND "at" > $2
   return theirs >= maxPostsAnHour ||
-      await FediversePost.db.count(
-            session,
-            where: (t) =>
-                t.host.equals(sender.id.host.toLowerCase()) & (t.at > since),
-            transaction: transaction,
-          ) >=
-          maxPostsAnHourPerServer;
+      IntakeLimit.of(session.serverpod).isTooMuch(
+        'posts by server',
+        domainOf(sender.id.host),
+        anHour: maxPostsAnHourPerServer,
+      );
 }
 
 Future<void> _markActive(

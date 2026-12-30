@@ -280,8 +280,11 @@ final class MemoryFederationStore<C>() implements FederationStore<C> {
     Uri activity, {
     required String inbox,
     required DateTime now,
+    bool isPassedOn = false,
   }) async {
-    if (_received.containsKey((activity, inbox))) {
+    if (isPassedOn
+        ? _received.keys.any((each) => each.$1 == activity)
+        : _received.containsKey((activity, inbox))) {
       return false;
     }
     _received[(activity, inbox)] = now;

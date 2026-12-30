@@ -546,6 +546,102 @@ void main() {
       expect(two.heard.single.senderId, one.actor(ada));
     });
 
+    timed('passed on again, wherever and however late: not taken', () async {
+      final eve = await two.person('eve', adaKeys);
+      final activity = await withProof(
+        {
+          ...like(),
+          '@context': const [activityStreamsContext, dataIntegrityContext],
+        },
+        verificationMethod: one.server.addresses.ed25519Key(ada),
+        key: await Ed25519KeyPair.fromSeed(adaKeys.ed25519Seed),
+        now: now,
+      );
+      // By anybody at all, unsigned.
+      Future<int> passOnTo(Uri inbox) => sendToTwo(
+        HttpMessage(
+          method: 'POST',
+          uri: inbox,
+          headers: const {'content-type': activityJson},
+          body: utf8.encode(jsonEncode(activity)),
+        ),
+      );
+      final inboxes = [
+        two.server.addresses.sharedInbox,
+        two.server.addresses.inbox(bob),
+        two.server.addresses.inbox(eve),
+      ];
+      for (final inbox in inboxes) {
+        expect(await passOnTo(inbox), 202);
+      }
+      expect(two.heard, hasLength(1));
+      // By then it isn't remembered to have come.
+      now = now.add(const Duration(days: 31));
+      await two.server.prune('app');
+      for (final inbox in inboxes) {
+        expect(await passOnTo(inbox), 401);
+      }
+      expect(two.heard, hasLength(1));
+      // Its sender itself may send it to each of them.
+      expect(
+        await sendToTwo(signedByAda(like(id: 'https://one.example/likes/2'))),
+        202,
+      );
+    });
+
+    timed('an actor somebody only claims to be is not kept', () async {
+      final eve = one.actor('id-eve');
+      await one.person('eve', bobKeys);
+      final claimed = {
+        ...like(id: 'https://one.example/likes/3'),
+        'actor': '$eve',
+      };
+      HttpMessage signedWith(ActorKeys keys) => signedPost(
+        two.server.addresses.sharedInbox,
+        claimed,
+        keyId: one.server.addresses.rsaKey('id-eve'),
+        key: RsaKeyPair.fromPem(keys.rsaPem),
+      );
+      expect(await sendToTwo(signedWith(adaKeys)), 401);
+      expect(await two.server.knownActor('app', eve), isNull);
+      // Nor does the claim stand in the way of the one it is about.
+      expect(await sendToTwo(signedWith(bobKeys)), 202);
+      expect((await two.server.knownActor('app', eve))?.id, eve);
+    });
+
+    timed('an actor as long as a book is not taken', () async {
+      final answer = network.hosts['one.example']!;
+      network.hosts['one.example'] = (request) async {
+        final given = await answer(request);
+        return request.uri == one.actor(ada)
+            ? HttpAnswer.json({
+                ...jsonOf(given),
+                'summary': 'a' * 200000,
+              }, contentType: activityJson)
+            : given;
+      };
+      expect(await sendToTwo(signedByAda(like())), 401);
+      expect(await two.server.knownActor('app', one.actor(ada)), isNull);
+    });
+
+    timed('what others call it does not fill the log', () async {
+      expect(
+        await sendToTwo(
+          HttpMessage(
+            method: 'POST',
+            uri: two.server.addresses.sharedInbox,
+            headers: const {'content-type': activityJson},
+            body: utf8.encode(
+              jsonEncode({...like(), 'type': 'A\nLike ${'x' * 100000}'}),
+            ),
+          ),
+        ),
+        401,
+      );
+      expect(two.log.single.length, lessThan(1000));
+      expect(two.log.single, isNot(contains('\n')));
+    });
+
     timed(
       'an object by another is not taken at the word of its sender',
       () async {

@@ -109,7 +109,9 @@ final class Outbox<C>({
     return '$moment$random';
   }
 
-  /// See `FederationServer.publish`.
+  /// See `FederationServer.publish`. Without [isShown] it is only sent, and
+  /// goes once it is: neither in the outbox nor to be read at its address,
+  /// though it may be for everyone.
   Future<Uri> publish(
     C context, {
     required String sender,
@@ -118,6 +120,7 @@ final class Outbox<C>({
     required Audience audience,
     List<Object?> terms = const [],
     String? orderingKey,
+    bool isShown = true,
   }) async {
     final about = uriOf(object is Uri ? '$object' : object);
     final Object said;
@@ -166,7 +169,7 @@ final class Outbox<C>({
         sender: sender,
         json: json,
         terms: terms,
-        isPublic: audience.isPublic,
+        isPublic: audience.isPublic && isShown,
         object: about,
         orderingKey: orderingKey ?? about?.toString(),
         targets: {

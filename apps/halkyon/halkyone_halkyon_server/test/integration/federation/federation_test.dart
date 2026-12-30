@@ -16,9 +16,12 @@ import 'package:halkyone_federation_server/halkyone_federation_server.dart'
         ActivityPubRemoteActor,
         FederationBlockedDomain,
         FederationIdentity;
+import 'package:halkyone_halkyon_distribution/halkyone_halkyon_distribution.dart';
 import 'package:halkyone_halkyon_server/src/discussion/discussion_rules.dart';
+import 'package:halkyone_halkyon_server/src/distribution/elsewhere.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_operator_endpoint.dart';
+import 'package:halkyone_halkyon_server/src/federation/foreign_posts.dart';
 import 'package:halkyone_halkyon_server/src/federation/halkyon_federation.dart';
 import 'package:halkyone_halkyon_server/src/federation/question_page.dart';
 import 'package:halkyone_halkyon_server/src/federation/studyset_page.dart';
@@ -913,6 +916,78 @@ void main() {
           },
         );
 
+        test('what is longer than a post has to be is taken in, but not passed '
+            'on', () async {
+          await published();
+          await bobFollows(actorOf(all['Japanese']!));
+          final question = await ask();
+          await settle();
+          heard.clear();
+          await write(
+            '<p>Short</p><!--${'x' * maxPassedOnLength}-->',
+            on: addressOf(question),
+          );
+          expect(
+            (await readAs(ada, question)).answers.single.body,
+            contains('Short'),
+          );
+          expect(heard.where((each) => each.type == 'Announce'), isEmpty);
+        });
+
+        test('what is deleted or hidden is not to be read from the studysets '
+            'that passed it on either', () async {
+          await published();
+          await bobFollows(actorOf(all['Japanese']!));
+          final question = await ask(text: 'Something private');
+          final answered = await write(
+            '<p>Something else private</p>',
+            on: addressOf(question),
+          );
+          final passedOn = [
+            for (final each in heard)
+              if (each.type == 'Announce') each.activity.id!,
+          ];
+          expect(passedOn, hasLength(greaterThan(2)));
+          Future<void> expectNothingPrivate() async {
+            for (final uri in [
+              for (final part in all.values)
+                Uri.parse('${actorOf(part)}/outbox?page=true'),
+              ...passedOn,
+            ]) {
+              expect(
+                utf8.decode((await read(uri)).body),
+                isNot(contains('private')),
+              );
+            }
+          }
+
+          await expectNothingPrivate();
+          await mastodon.posts.delete(
+            '',
+            sender: 'bob',
+            id: answered.pathSegments.last,
+            audience: const Audience.public(),
+          );
+          await endpoints.discussion.delete(signedIn(bella), question);
+          await settle();
+          await expectNothingPrivate();
+        });
+
+        test('what somebody published is not to be read while they are not '
+            'visible', () async {
+          await published();
+          await bobFollows(await actorOfBella());
+          await ask();
+          await settle();
+          final created = heard
+              .firstWhere((each) => each.type == 'Create')
+              .activity
+              .id!;
+          expect((await read(created)).status, 200);
+          await endpoints.federation.choose(signedIn(bella), false);
+          expect((await read(created)).status, 404);
+        });
+
         test('replies from elsewhere are answers, and comments under those, '
             'by whom everyone can tell', () async {
           await published();
@@ -946,7 +1021,9 @@ void main() {
             [for (final each in view.comments) (each.body, each.parentId)],
             [('Agreed', answer.id), ('Same here', answer.id)],
           );
-          expect((await listAs(ada)).single.answers, 1);
+          final summary = (await listAs(ada)).single;
+          expect(summary.answers, 1);
+          expect(summary.newsAt, view.comments.last.createdAt);
           expect(
             (await endpoints.discussion.inbox(signedIn(bella))).single.unseen,
             isTrue,
@@ -1255,6 +1332,42 @@ void main() {
             );
           });
 
+          test('beyond what one person may change in an hour', () async {
+            await published();
+            await bobFollows(actorOf(all['Japanese']!));
+            final question = await ask();
+            final id = await write('<p>0</p>', on: addressOf(question));
+            heard.clear();
+            for (var i = 1; i <= maxEditsAnHour + 5; i++) {
+              await mastodon.posts.edit(
+                '',
+                sender: 'bob',
+                note: Note(
+                  id: id.pathSegments.last,
+                  publishedAt: DateTime.now(),
+                  editedAt: DateTime.now(),
+                  inReplyTo: (
+                    object: addressOf(question),
+                    author: await actorOfBella(),
+                  ),
+                  text: NoteText(html: '<p>$i</p>'),
+                ),
+                audience: const Audience.public(),
+              );
+            }
+            await settle();
+            // Somewhat fewer, as the other tests' count too.
+            final taken = heard.where((each) => each.type == 'Announce').length;
+            expect(
+              taken,
+              inInclusiveRange(maxEditsAnHour - 10, maxEditsAnHour),
+            );
+            expect(
+              (await readAs(ada, question)).answers.single.body,
+              contains('"$taken"'),
+            );
+          });
+
           test('that says nothing', () async {
             await published();
             final question = await ask();
@@ -1520,6 +1633,55 @@ void main() {
         /// The one published part titled [title], as `@name`.
         Future<String> nameOfPart(String title) async =>
             '@${(await parts())[title]!.name}';
+
+        test('a post that names a studyset of its own server has that one '
+            'asked for anew, in a minute', () async {
+          final long = DateTime.utc(2099);
+          Future<Duration> agoAfter(String host, {String? passedOnBy}) async {
+            final address = StudysetAddress(host, 'nihongo-ab23');
+            final kept = await ElsewhereStudyset.db.insertRow(
+              session,
+              ElsewhereStudyset(
+                publicId: UuidValue.fromString(address.id),
+                address: '$address',
+                listing: '{}',
+                checkedAt: long,
+              ),
+            );
+            final note = noteOf('<p><a href="${address.page}">New</a></p>');
+            if (passedOnBy == null) {
+              await post(note);
+            } else {
+              mastodonians.posts[note.id] = mastodon.posts.documentOf(
+                note,
+                sender: 'cem',
+                audience: const Audience.public(),
+              );
+              await mastodon.posts.boost(
+                '',
+                sender: passedOnBy,
+                object: mastodon.addresses.object(note.id),
+                author: actorAt('cem'),
+              );
+              await settleAll();
+            }
+            final row = await ElsewhereStudyset.db.findById(session, kept.id!);
+            await ElsewhereStudyset.db.deleteRow(session, row!);
+            return DateTime.now().toUtc().difference(row.checkedAt);
+          }
+
+          await follow('@bob@mastodon.example');
+          final inAMinute = allOf(
+            greaterThan(listingLifetime - const Duration(seconds: 61)),
+            lessThan(listingLifetime),
+          );
+          expect(await agoAfter('mastodon.example'), inAMinute);
+          expect(
+            await agoAfter('mastodon.example', passedOnBy: 'bob'),
+            inAMinute,
+          );
+          expect(await agoAfter('other.example'), lessThan(Duration.zero));
+        });
 
         test('somebody elsewhere: their posts are shown to who follows them '
             'and nobody else, with what becomes of them', () async {
@@ -2977,7 +3139,8 @@ void main() {
             for (var i = 0; i < 100; i++)
               FederationReport(
                 receivedAt: DateTime.utc(2026),
-                host: 'mastodon.example',
+                // Whoever has a domain has every server below it.
+                host: i.isEven ? 'mastodon.example' : 'a$i.mastodon.example',
                 text: '$i',
                 authUserId: ada,
                 studysets: const [],

@@ -463,6 +463,29 @@ void main() {
         );
       });
 
+      test('an address forgotten while the others are pushed to is left out, '
+          'and holds none of them up', () async {
+        await registerAll();
+        // An update of Ben's finds no row, as where it goes in the meantime.
+        await session.db.unsafeExecute('''
+CREATE FUNCTION gone() RETURNS trigger LANGUAGE plpgsql AS
+  'BEGIN RETURN NULL; END'
+''');
+        await session.db.unsafeExecute('''
+CREATE TRIGGER gone BEFORE UPDATE ON "push_address" FOR EACH ROW
+  WHEN (OLD."address" LIKE '%bens-phone') EXECUTE FUNCTION gone()
+''');
+        await atNow(
+          () => pushSpaceChanged(
+            session,
+            shared,
+            by: anna,
+            fromSession: annasPhone,
+          ),
+        );
+        expect(distributors.addresses, {'https://push.example/annas-laptop'});
+      });
+
       test('nothing where the operator set no VAPID key', () async {
         await registerAll();
         usePush(pod, null);

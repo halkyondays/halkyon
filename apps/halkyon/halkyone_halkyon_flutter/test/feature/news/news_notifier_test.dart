@@ -23,8 +23,10 @@ void main() {
   late NewsSwitch news;
   late List<DiscussionSummary> discussions;
   late List<FeedbackThread> threads;
+  late bool isSignedOut;
 
   setUp(() async {
+    isSignedOut = false;
     shelf = MemoryDocumentShelf();
     system = FakeSystemNotifications();
     gateway = FakeNewsGateway();
@@ -49,6 +51,7 @@ void main() {
       reader: reader,
       texts: () async => AppLocalizationsEn(),
       told: shelf.document('told.json'),
+      isSignedOut: () => isSignedOut,
     )..start();
     addTearDown(notifier.dispose);
     await notifier.check();
@@ -73,7 +76,9 @@ void main() {
       version: 1,
     ),
     createdAt: DateTime.utc(2026, 12, 30),
-    activeAt: DateTime.utc(2026, 12, 30, active),
+    // Whatever happens in it counts here, also what isn't news.
+    activeAt: DateTime.utc(2026, 12, 31),
+    newsAt: DateTime.utc(2026, 12, 30, active),
     answers: 0,
     accepted: false,
     mine: mine,
@@ -204,6 +209,38 @@ void main() {
     gateway.isDown = false;
     await notifier.check();
     expect(system.shown, 1);
+  });
+
+  test('tells of a discussion again only for what came later, not as '
+      'something in it is taken back', () async {
+    await news.switchTo(isOn: true);
+    final notifier = await opened();
+    Future<int> shownAfter(int hour) async {
+      discussions = [discussion('a', active: hour)];
+      await notifier.check();
+      return system.shown;
+    }
+
+    expect(await shownAfter(3), 1);
+    expect(await shownAfter(2), 1);
+    expect(await shownAfter(3), 1);
+    expect(await shownAfter(4), 2);
+  });
+
+  test('takes back what it told to who signs out, not to who closes the '
+      'app', () async {
+    await news.switchTo(isOn: true);
+    final first = await opened();
+    discussions = [discussion('a')];
+    await first.check();
+    await first.dispose();
+    expect(system.titles, ['Question a']);
+
+    final second = await opened();
+    isSignedOut = true;
+    await second.dispose();
+    expect(system.titles, isEmpty);
+    expect(await shelf.document('told.json').read(), isNull);
   });
 
   test('tells nothing while the system does not allow it', () async {

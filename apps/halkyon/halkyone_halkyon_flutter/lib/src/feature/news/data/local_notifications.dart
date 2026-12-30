@@ -46,7 +46,11 @@ class LocalNotifications(final FlutterLocalNotificationsPlugin _plugin)
           ),
         ),
       );
-      final launch = await plugin.getNotificationAppLaunchDetails();
+      // The plugin throws where it can't tell: on Linux, where a notification
+      // starts no app.
+      final launch = defaultTargetPlatform == TargetPlatform.linux
+          ? null
+          : await plugin.getNotificationAppLaunchDetails();
       if (launch != null && launch.didNotificationLaunchApp) {
         notifications._launched = tapOf(launch.notificationResponse?.payload);
       }
@@ -111,6 +115,8 @@ class LocalNotifications(final FlutterLocalNotificationsPlugin _plugin)
     payload: payloadOf((person: person, path: news.path)),
   );
 
+  // On Windows it does nothing but for an app installed as a package (MSIX):
+  // the notification stays in the action centre until it is cleared.
   @override
   Future<void> cancel(int id) => _plugin.cancel(id: id);
 

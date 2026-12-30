@@ -16,6 +16,9 @@ import 'package:serverpod/serverpod.dart';
 /// How many posts are given at once.
 const feedPageSize = 20;
 
+/// How many posts are news at most.
+const maxNewsPosts = 100;
+
 /// What [viewer] is shown by those they follow, the latest first, after what
 /// [after], a `FeedPage.next`, names; with [source], by that one alone. What
 /// is of here shows only as long as everyone may see it. With [only], a
@@ -31,6 +34,7 @@ Future<FeedPage> readFeed(
   bool isNews = false,
 }) async {
   final (at, id) = _cursor(after);
+  final size = isNews ? maxNewsPosts : feedPageSize;
   // Each post once, when it first came to them, whoever passed it on; not
   // through a studyset where it was asked in one switched off for it.
   final rows = await session.db.unsafeQuery(
@@ -47,7 +51,7 @@ ${isNews ? _isNews : ''}
 GROUP BY p."id"
 HAVING @at::timestamp IS NULL OR (min(e."at"), p."id") < (@at, @id)
 ORDER BY min(e."at") DESC, p."id" DESC
-LIMIT ${feedPageSize + 1}
+LIMIT ${size + 1}
 ''',
     parameters: QueryParameters.named({
       'viewer': viewer.uuid,
@@ -58,7 +62,7 @@ LIMIT ${feedPageSize + 1}
       'id': id,
     }),
   );
-  final page = rows.take(feedPageSize).toList();
+  final page = rows.take(size).toList();
   final ids = {for (final row in page) row[0]! as int};
   // SELECT … FROM "feed_post" WHERE "id" = ANY($1)
   final posts = {
@@ -116,7 +120,7 @@ LIMIT ${feedPageSize + 1}
   }
   return FeedPage(
     items: items,
-    next: rows.length <= feedPageSize
+    next: rows.length <= size
         ? null
         : '${(page.last[1]! as DateTime).microsecondsSinceEpoch}'
               '-${page.last[0]}',

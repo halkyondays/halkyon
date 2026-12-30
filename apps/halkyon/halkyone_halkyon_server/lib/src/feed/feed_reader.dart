@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:clock/clock.dart';
 import 'package:halkyone_federation_server/federation.dart';
+import 'package:halkyone_halkyon_server/src/distribution/elsewhere.dart';
 import 'package:halkyone_halkyon_server/src/feed/feed_intake.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:halkyone_halkyon_server/src/news/news.dart';
@@ -160,6 +161,12 @@ Future<void> _readPost(Session session, int id) async {
           t.attempts(0),
         ],
         where: (t) => t.id.equals(id),
+        transaction: transaction,
+      );
+      await expectRelease(
+        session,
+        read!.link,
+        host: read.host,
         transaction: transaction,
       );
       // Not of an edit.

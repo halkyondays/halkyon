@@ -22,7 +22,8 @@ typedef IndicatorIcon = ({int size, Uint8List argb});
 /// with the watcher by that path under the connection's own name, since the
 /// item may bind no name of its own; the menu at `/MenuBar`. [id] names the
 /// path, in letters, digits and underscores. A desktop without a watcher
-/// (stock GNOME without the extension) shows nothing, and [show] says so.
+/// (stock GNOME without the extension), or with one but no top bar behind it
+/// (Plasma without a system tray), shows nothing, and [show] says so.
 ///
 /// A connection has one, as each has one menu.
 class StatusNotifierItem(
@@ -42,7 +43,12 @@ class StatusNotifierItem(
 
   /// Whether the top bar's watcher knows the item.
   var _registered = false;
-  StreamSubscription<DBusNameOwnerChangedEvent>? _watcherChanges;
+
+  /// Whether a top bar shows what the watcher knows.
+  var _hasHost = false;
+  final _changes = <StreamSubscription<Object?>>[];
+
+  bool get _isShown => _registered && _hasHost;
   final _shown = StreamController<bool>.broadcast();
 
   /// The keys of the menu entries chosen.
@@ -67,36 +73,76 @@ class StatusNotifierItem(
       await _bus.registerObject(_item);
       await _bus.registerObject(_menu);
       _exported = true;
-      _watcherChanges = _bus.nameOwnerChanged
-          .where((change) => change.name == _watcher)
-          .listen((change) {
+      _changes.add(
+        _bus.nameOwnerChanged.where((change) => change.name == _watcher).listen(
+          (change) {
             _registered = false;
             if (change.newOwner != null && _item.active) {
-              unawaited(_register().then((_) => _shown.add(_registered)));
+              unawaited(_register().then((_) => _shown.add(_isShown)));
             } else if (_item.active) {
               _shown.add(false);
             }
-          });
+          },
+        ),
+      );
+      for (final signal in const [
+        'StatusNotifierHostRegistered',
+        'StatusNotifierHostUnregistered',
+      ]) {
+        _changes.add(
+          DBusRemoteObjectSignalStream(
+            object: _watcherObject,
+            interface: _watcher,
+            name: signal,
+          ).listen((_) => unawaited(_hostChanged())),
+        );
+      }
     }
-    if (!_registered) {
+    if (_registered) {
+      await _askForHost();
+    } else {
       await _register();
     }
-    return _registered;
+    return _isShown;
+  }
+
+  late final _watcherObject = DBusRemoteObject(
+    _bus,
+    name: _watcher,
+    path: DBusObjectPath('/StatusNotifierWatcher'),
+  );
+
+  Future<void> _hostChanged() async {
+    final before = _isShown;
+    await _askForHost();
+    if (_item.active && _isShown != before) {
+      _shown.add(_isShown);
+    }
+  }
+
+  Future<void> _askForHost() async {
+    try {
+      final has = await _watcherObject.getProperty(
+        _watcher,
+        'IsStatusNotifierHostRegistered',
+      );
+      _hasHost = has is! DBusBoolean || has.value;
+    } on DBusMethodResponseException {
+      // A watcher that doesn't say is a top bar's own.
+      _hasHost = true;
+    }
   }
 
   Future<void> _register() async {
     try {
-      await DBusRemoteObject(
-        _bus,
-        name: _watcher,
-        path: DBusObjectPath('/StatusNotifierWatcher'),
-      ).callMethod(
+      await _watcherObject.callMethod(
         _watcher,
         'RegisterStatusNotifierItem',
         [DBusString(_item.path.value)],
         replySignature: DBusSignature(''),
       );
       _registered = true;
+      await _askForHost();
     } on DBusMethodResponseException {
       // No watcher: no top bar shows such icons here, for now.
       _registered = false;
@@ -110,7 +156,11 @@ class StatusNotifierItem(
   Future<void> hide() => _item.update(active: false);
 
   /// Stops following the watcher.
-  Future<void> dispose() async => await _watcherChanges?.cancel();
+  Future<void> dispose() async {
+    for (final each in _changes) {
+      await each.cancel();
+    }
+  }
 }
 
 const _itemInterface = 'org.kde.StatusNotifierItem';

@@ -536,7 +536,17 @@ WHERE f."identifier" = @identifier AND f."isAccepted"
     Uri activity, {
     required String inbox,
     required DateTime now,
+    bool isPassedOn = false,
   }) async {
+    if (isPassedOn &&
+        await ActivityPubReceived.db.count(
+              context.session,
+              where: (t) => t.activity.equals('$activity'),
+              transaction: context.transaction,
+            ) >
+            0) {
+      return false;
+    }
     // Where another request is taking the same one in, this waits for it, and
     // takes it itself should the other fail.
     final added = await ActivityPubReceived.db.insert(

@@ -30,6 +30,7 @@ abstract class DiscussionSummary
     required this.target,
     required this.createdAt,
     required this.activeAt,
+    this.newsAt,
     required this.answers,
     required this.accepted,
     required this.deleted,
@@ -48,6 +49,7 @@ abstract class DiscussionSummary
     required _iqswgn91.DiscussionTarget target,
     required DateTime createdAt,
     required DateTime activeAt,
+    DateTime? newsAt,
     required int answers,
     required bool accepted,
     required bool deleted,
@@ -83,6 +85,9 @@ abstract class DiscussionSummary
       activeAt: _is.DateTimeJsonExtension.fromJson(
         jsonSerialization['activeAt'],
       ),
+      newsAt: jsonSerialization['newsAt'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(jsonSerialization['newsAt']),
       answers: jsonSerialization['answers'] as int,
       accepted: _is.BoolJsonExtension.fromJson(jsonSerialization['accepted']),
       deleted: _is.BoolJsonExtension.fromJson(jsonSerialization['deleted']),
@@ -115,6 +120,10 @@ abstract class DiscussionSummary
 
   DateTime activeAt;
 
+  /// When others last did something in it that the viewer sees, in UTC; null
+  /// where none did.
+  DateTime? newsAt;
+
   /// How many answers the viewer sees, and whether one is accepted.
   int answers;
 
@@ -145,6 +154,7 @@ abstract class DiscussionSummary
     _iqswgn91.DiscussionTarget? target,
     DateTime? createdAt,
     DateTime? activeAt,
+    DateTime? newsAt = const _is.$UndefinedDateTime(),
     int? answers,
     bool? accepted,
     bool? deleted,
@@ -165,6 +175,7 @@ abstract class DiscussionSummary
       'target': target.toJson(),
       'createdAt': createdAt.toJson(),
       'activeAt': activeAt.toJson(),
+      if (newsAt != null) 'newsAt': newsAt?.toJson(),
       'answers': answers,
       'accepted': accepted,
       'deleted': deleted,
@@ -187,6 +198,7 @@ abstract class DiscussionSummary
       'target': target.toJsonForProtocol(),
       'createdAt': createdAt.toJson(),
       'activeAt': activeAt.toJson(),
+      if (newsAt != null) 'newsAt': newsAt?.toJson(),
       'answers': answers,
       'accepted': accepted,
       'deleted': deleted,
@@ -218,6 +230,7 @@ class _DiscussionSummaryImpl extends DiscussionSummary {
     required _iqswgn91.DiscussionTarget target,
     required DateTime createdAt,
     required DateTime activeAt,
+    DateTime? newsAt,
     required int answers,
     required bool accepted,
     required bool deleted,
@@ -234,6 +247,7 @@ class _DiscussionSummaryImpl extends DiscussionSummary {
          target: target,
          createdAt: createdAt,
          activeAt: activeAt,
+         newsAt: newsAt,
          answers: answers,
          accepted: accepted,
          deleted: deleted,
@@ -256,6 +270,7 @@ class _DiscussionSummaryImpl extends DiscussionSummary {
     _iqswgn91.DiscussionTarget? target,
     DateTime? createdAt,
     DateTime? activeAt,
+    DateTime? newsAt = const _is.$UndefinedDateTime(),
     int? answers,
     bool? accepted,
     bool? deleted,
@@ -273,6 +288,7 @@ class _DiscussionSummaryImpl extends DiscussionSummary {
       target: target ?? this.target.copyWith(),
       createdAt: createdAt ?? this.createdAt,
       activeAt: activeAt ?? this.activeAt,
+      newsAt: newsAt is _is.UndefinedSentinel ? this.newsAt : newsAt,
       answers: answers ?? this.answers,
       accepted: accepted ?? this.accepted,
       deleted: deleted ?? this.deleted,

@@ -4,7 +4,10 @@ import FlutterMacOS
 @main
 class AppDelegate: FlutterAppDelegate {
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-    return (mainFlutterWindow as? MainFlutterWindow)?.stays != true
+    guard let window = mainFlutterWindow as? MainFlutterWindow else {
+      return true
+    }
+    return !window.stays && !window.startedHidden
   }
 
   /// Opened again, from the Dock or the Finder, while its window is hidden.

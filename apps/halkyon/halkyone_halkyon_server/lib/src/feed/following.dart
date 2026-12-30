@@ -16,6 +16,9 @@ const maxFollowed = 500;
 /// How many studysets inside one of another server are looked up.
 const _maxBranches = 50;
 
+/// How long its server is asked for them.
+const _branchesTime = Duration(seconds: 30);
+
 /// How often somebody has the instance look for whom to follow in an hour,
 /// which asks other servers.
 final _searchesPerPerson = DatabaseRateLimiter(
@@ -451,6 +454,7 @@ Future<List<_Branch>> _branches(Session session, FeedFollow follow) async {
   }
   final source = Uri.parse(follow.source);
   final seen = {source};
+  final asking = Stopwatch()..start();
   Future<void> visit(Uri uri, int depth) async {
     final RemoteActor actor;
     try {
@@ -459,9 +463,11 @@ Future<List<_Branch>> _branches(Session session, FeedFollow follow) async {
       return;
     }
     for (final each in actor.uris('studysets')) {
-      if (branches.length >= _maxBranches ||
-          !isSameOrigin(each, source) ||
-          !seen.add(each)) {
+      // Those it doesn't give are asked for too.
+      if (seen.length > _maxBranches || asking.elapsed > _branchesTime) {
+        return;
+      }
+      if (!isSameOrigin(each, source) || !seen.add(each)) {
         continue;
       }
       final RemoteActor inside;

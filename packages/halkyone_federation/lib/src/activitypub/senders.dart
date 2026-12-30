@@ -2,16 +2,17 @@ import 'package:clock/clock.dart';
 import 'package:halkyone_federation/src/activitypub/documents.dart';
 import 'package:halkyone_federation/src/activitypub/federation_client.dart';
 import 'package:halkyone_federation/src/activitypub/remote_actors.dart';
-import 'package:halkyone_federation/src/activitypub/store.dart';
 import 'package:halkyone_federation/src/net/http_message.dart';
 import 'package:halkyone_federation/src/net/sender_limit.dart';
 import 'package:halkyone_federation/src/signatures/http_signature.dart';
 import 'package:halkyone_federation/src/signatures/object_proof.dart';
 
+/// How long an activity that came in is remembered, so that it counts once.
+const receivedLifetime = Duration(days: 30);
+
 /// Who is behind a request: proves it by the request's signature, or an
 /// activity's own, and holds each server to what it may send.
 final class Senders<C>({
-  required final FederationStore<C> _store,
   required final RemoteActors<C> _remoteActors,
   required final Duration _signatureWindow,
 
@@ -62,9 +63,10 @@ final class Senders<C>({
   }
 
   /// Who sent [activity], which [senderId] says it did; null for an actor
-  /// that is gone, telling so. Throws an [Unproven], or a [TooMuch] where its
-  /// server sent too much.
-  Future<RemoteActor?> ofActivity(
+  /// that is gone, telling so. It `isPassedOn` where only what is within it
+  /// proves that, so that anyone may have brought it, again and again. Throws
+  /// an [Unproven], or a [TooMuch] where its server sent too much.
+  Future<({RemoteActor? actor, bool isPassedOn})> ofActivity(
     C context,
     HttpMessage request,
     ApObject activity,
@@ -94,6 +96,11 @@ final class Senders<C>({
                 activity.json,
                 publicKey: key,
                 now: clock.now(),
+                // An older one may have come before, and what it tells of
+                // have been deleted since: that is forgotten by then.
+                madeAfter: clock.now().subtract(
+                  receivedLifetime - const Duration(days: 1),
+                ),
               )
           ? passedOn
           : null;
@@ -102,14 +109,14 @@ final class Senders<C>({
     try {
       final (:actor, :by) = await _proven(context, senderId, provenBy);
       _check(_sent, by, isTaken: true);
-      return actor;
+      return (actor: actor, isPassedOn: by == passedOn);
     } on FetchException catch (error) {
       if (error.failure == FetchFailure.gone &&
           activity.type == 'Delete' &&
           activity.uri('object') == senderId) {
         // Its own server says so.
         _check(_sent, passedOn, isTaken: true);
-        return null;
+        return (actor: null, isPassedOn: false);
       }
       throw Unproven('Its sender cannot be read: $error');
     }
@@ -178,7 +185,7 @@ final class Senders<C>({
     Uri id,
     Future<String?> Function(RemoteActor actor) provenBy,
   ) async {
-    final cached = await _store.remoteActor(context, id);
+    final cached = await _remoteActors.known(context, id);
     final known = switch (cached) {
       null => null,
       final cached => switch (await provenBy(cached.actor)) {
@@ -187,6 +194,7 @@ final class Senders<C>({
       },
     };
     if (known != null && _remoteActors.isFresh(cached!)) {
+      await _remoteActors.keep(context, id);
       return known;
     }
     if (known == null && cached != null && _remoteActors.isJustRead(cached)) {
@@ -199,6 +207,9 @@ final class Senders<C>({
         context,
         id,
         beforeAsking: () => mayAskFor(id),
+        // Anyone may name an actor: it is kept once it proves to be the
+        // sender.
+        isKept: false,
       );
     } on TooMuch {
       if (known != null) {
@@ -216,6 +227,7 @@ final class Senders<C>({
     if (by == null) {
       throw const Unproven('Not signed with a key of its sender.');
     }
+    await _remoteActors.keep(context, id);
     return (actor: actor, by: by);
   }
 

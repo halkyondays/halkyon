@@ -108,6 +108,8 @@ Uri? uriOf(Object? value) {
           '$uri'.length <= 2048 &&
           (uri.isScheme('https') || uri.isScheme('http')) &&
           uri.host.isNotEmpty &&
+          // The same host by another name, which nothing here is kept by.
+          !uri.host.endsWith('.') &&
           uri.userInfo.isEmpty
       ? uri
       : null;

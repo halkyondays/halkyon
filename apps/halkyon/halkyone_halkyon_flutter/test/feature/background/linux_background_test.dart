@@ -22,6 +22,26 @@ class _Watcher() extends DBusObject {
 
   (String, String)? item;
 
+  /// Whether a top bar shows what is registered; null for a watcher that
+  /// doesn't say.
+  bool? hasHost;
+
+  Future<void> showsFrom({required bool isNow}) async {
+    hasHost = isNow;
+    await emitSignal(
+      'org.kde.StatusNotifierWatcher',
+      isNow ? 'StatusNotifierHostRegistered' : 'StatusNotifierHostUnregistered',
+    );
+  }
+
+  @override
+  Future<DBusMethodResponse> getProperty(String interface, String name) async =>
+      switch (hasHost) {
+        final has? when name == 'IsStatusNotifierHostRegistered' =>
+          DBusGetPropertyResponse(DBusBoolean(has)),
+        _ => DBusMethodErrorResponse.unknownProperty(),
+      };
+
   @override
   Future<DBusMethodResponse> handleMethodCall(DBusMethodCall call) async {
     if (call.name != 'RegisterStatusNotifierItem') {
@@ -145,6 +165,23 @@ void main() {
     await eventually(() => !background.hasIcon.value);
     expect(window.last, ('stays', false));
   });
+
+  test(
+    'a watcher with no top bar behind it is none, until one comes',
+    () async {
+      final (watcher, shell) = await startTopBar();
+      watcher.hasHost = false;
+      await background.stay(texts);
+      expect(background.hasIcon.value, isFalse);
+      expect(window, [('stays', false)]);
+
+      await watcher.showsFrom(isNow: true);
+      await eventually(() => background.hasIcon.value);
+      await watcher.showsFrom(isNow: false);
+      await eventually(() => !background.hasIcon.value);
+      await shell.close();
+    },
+  );
 
   test('left, closing quits again and the icon is gone', () async {
     final (watcher, shell) = await startTopBar();

@@ -8,6 +8,15 @@ import 'package:halkyone_halkyon_flutter/src/feature/background/data/background_
 /// Windows and macOS, whose runners show the icon themselves
 /// (`windows/runner/background.cpp`, `macos/Runner/MainFlutterWindow.swift`).
 class RunnerBackground() implements BackgroundHost {
+  this {
+    // Windows' taskbar may take the icon later, or lose it.
+    channel.setMethodCallHandler((call) async {
+      if (call.method == 'icon') {
+        _hasIcon.value = call.arguments == true;
+      }
+    });
+  }
+
   /// Answered by the app's window on every desktop.
   static const channel = MethodChannel('one.halky.halkyon/background');
 
