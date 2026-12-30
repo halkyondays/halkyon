@@ -1,5 +1,6 @@
 import 'package:clock/clock.dart';
 import 'package:halkyone_federation_server/federation.dart';
+import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 
@@ -11,10 +12,26 @@ const followersPageSize = 50;
 
 /// What others know [remote] by: `@bob@mastodon.example`.
 String nameOf(RemoteActor remote) {
-  final username = remote.username?.trim();
-  return username == null || username.isEmpty
+  final username = remote.username;
+  return username == null || !_username.hasMatch(username)
       ? '${remote.id}'
       : '@$username@${authorityOf(remote.id)}';
+}
+
+/// What passes for a name: no spaces, and nothing that could look like
+/// another's.
+final _username = RegExp(r'^[A-Za-z0-9_.-]{1,100}$');
+
+/// What [remote] calls itself, on one line and at most 40 characters; null
+/// for nothing. Anyone may call themselves anything, so it is shown only with
+/// [nameOf].
+String? displayNameOf(RemoteActor remote) {
+  final name = (remote.text('name') ?? '')
+      // Nothing that turns the text around it, or hides in it, but for what
+      // joins emoji.
+      .replaceAll(RegExp(r'(?!\u200d)[\p{C}\p{Z}]+', unicode: true), ' ')
+      .trim();
+  return name.isEmpty ? null : String.fromCharCodes(name.runes.take(40)).trim();
 }
 
 /// What other servers know [person] and every studyset they published by, gone
@@ -62,10 +79,7 @@ Future<List<FediverseFollower>> followersOf(
       FediverseFollower(
         remote: '${remote.id}',
         name: nameOf(remote),
-        displayName: switch (remote.text('name')?.trim()) {
-          null || '' => null,
-          final name => String.fromCharCodes(name.runes.take(100)),
-        },
+        displayName: displayNameOf(remote),
         followsPerson: follows.contains(actors.person),
         studysets: [
           for (final MapEntry(key: actor, value: title)
@@ -98,35 +112,64 @@ Future<void> removeFollowerOf(
 /// Has [remote] follow neither [person] nor a studyset of theirs, now or
 /// later: whenever they ask, they are told no, and nothing else. Throws a
 /// [NotFoundException] for somebody this server doesn't know.
-Future<void> blockFollowerOf(Session session, UuidValue person, Uri remote) =>
-    session.db.transaction((transaction) async {
-      final known = await HalkyoneFederation.of(
-        session.serverpod,
-      ).knownActor(session.federation(transaction), remote);
-      if (known == null) {
-        throw NotFoundException(what: 'follower');
-      }
-      // INSERT INTO "federation_block" … ON CONFLICT DO NOTHING
-      await FederationBlock.db.insert(
-        session,
-        [
-          FederationBlock(
-            authUserId: person,
-            remote: '${known.id}',
-            name: nameOf(known),
-            createdAt: clock.now().toUtc(),
-          ),
-        ],
-        ignoreConflicts: true,
-        transaction: transaction,
-      );
-      await removeFollowerOf(
-        session,
-        person,
-        known.id,
-        transaction: transaction,
-      );
-    });
+Future<void> blockFollowerOf(
+  Session session,
+  UuidValue person,
+  Uri remote,
+) async {
+  final known = await HalkyoneFederation.of(
+    session.serverpod,
+  ).knownActor(session.federation(), remote);
+  if (known == null) {
+    throw NotFoundException(what: 'follower');
+  }
+  await _blockRemote(session, person, known.id, nameOf(known));
+}
+
+Future<void> _blockRemote(
+  Session session,
+  UuidValue person,
+  Uri remote,
+  String name,
+) => session.db.transaction((transaction) async {
+  // INSERT INTO "federation_block" … ON CONFLICT DO NOTHING
+  await FederationBlock.db.insert(
+    session,
+    [
+      FederationBlock(
+        authUserId: person,
+        remote: '$remote',
+        name: name,
+        createdAt: clock.now().toUtc(),
+      ),
+    ],
+    ignoreConflicts: true,
+    transaction: transaction,
+  );
+  if (federatesOn(session.serverpod)) {
+    await removeFollowerOf(session, person, remote, transaction: transaction);
+  }
+});
+
+/// Blocks for [person] who writes in discussions as [handle],
+/// `bob@mastodon.example`, or by their address where they have no name, as
+/// [blockFollowerOf] does. Throws a
+/// [NotFoundException] for somebody who wrote in none.
+Future<void> blockWriterElsewhere(
+  Session session,
+  UuidValue person,
+  String handle,
+) async {
+  // SELECT … FROM "fediverse_post" WHERE "name" = $1 LIMIT 1
+  final known = await FediversePost.db.findFirstRow(
+    session,
+    where: (t) => t.name.equals(handle.contains('/') ? handle : '@$handle'),
+  );
+  if (known == null) {
+    throw NotFoundException(what: 'person');
+  }
+  await _blockRemote(session, person, Uri.parse(known.remote!), known.name!);
+}
 
 /// Whether whoever [actor] is, or whose studyset it is, blocked [remote].
 Future<bool> blocksFollower(

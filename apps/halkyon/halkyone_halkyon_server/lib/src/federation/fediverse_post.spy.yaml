@@ -1,0 +1,39 @@
+### A post of a discussion as other servers know it (ADR 0050): one written
+### there, or one from here that they were told of. Goes with the post, also
+### where that stays empty for the replies under it. Server only.
+class: FediversePost
+serverOnly: true
+table: fediverse_post
+fields:
+  postId: UuidValue, relation(parent=discussion_post, onDelete=Cascade)
+  ### Its address there, or here.
+  uri: String
+  ### Who wrote it elsewhere, by the address other servers know them by; null
+  ### for somebody here.
+  remote: String?
+  ### Their server (`mastodon.example`).
+  host: String?
+  ### What people know them by (`@bob@mastodon.example`), and what they call
+  ### themselves; null for nothing.
+  name: String?
+  displayName: String?
+  ### Where people read it there.
+  url: String?
+  ### When it came, or was first sent, in UTC.
+  at: DateTime
+  ### Which studysets showed a question to their followers, by what other
+  ### servers know them by, and the activity that did, which taking it back
+  ### names.
+  boosts: Map<String, String>
+indexes:
+  fediverse_post_post_idx:
+    fields: postId
+    unique: true
+  fediverse_post_uri_idx:
+    fields: uri
+    unique: true
+  # How much somebody, or a server, sends.
+  fediverse_post_remote_idx:
+    fields: remote, at
+  fediverse_post_host_idx:
+    fields: host, at

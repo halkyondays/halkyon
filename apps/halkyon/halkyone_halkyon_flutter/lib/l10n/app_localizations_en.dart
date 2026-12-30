@@ -6579,7 +6579,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fediverseHelp =>
-      'People on Mastodon and other services can follow you and the studysets you publish, and get a post about each release. Everyone can open your studysets\' pages on the web: title, description and how much they hold, never the flashcards. Switched off, all of it is hidden and your followers are kept for when you switch it on again. What other services got already, they may keep.';
+      'People on Mastodon and other services can follow you and the studysets you publish, and get a post about each release. Everyone can open your studysets\' pages on the web: title, description and how much they hold, never the flashcards. Questions, answers and comments you write about studysets visible there are public too, and people there can ask and reply. Switched off, all of it is hidden and your followers are kept for when you switch it on again. What other services got already, they may keep.';
 
   @override
   String get fediverseNeedsProfile => 'Needs a public profile first.';
@@ -6589,7 +6589,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fediverseAsk =>
-      'Everyone will be able to see your profile and the pages of the studysets you published, and people on other services can follow them. Your handle can\'t be changed any more. You can switch this off at any time, but copies on other services may stay.';
+      'Everyone will be able to see your profile and the pages of the studysets you published, and people on other services can follow them. What you write in discussions about such studysets from then on is public too. Your handle can\'t be changed any more. You can switch this off at any time, but copies on other services may stay.';
 
   @override
   String get fediverseAskConfirm => 'Make visible';
@@ -6634,7 +6634,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fediverseBlockMessage =>
-      'They no longer follow you or your studysets, and can\'t follow you again. They can still see what everyone can see.';
+      'They no longer follow you or your studysets, and can\'t follow you again. What they write in discussions of your studysets is hidden from everyone. They can still see what everyone can see.';
 
   @override
   String fediverseBlockNamed(String name) {
@@ -7011,6 +7011,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get discussionMenu => 'More';
+
+  @override
+  String get discussionMenuOpen => 'Open original';
 
   @override
   String get discussionMenuEdit => 'Edit';

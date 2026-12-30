@@ -1,5 +1,8 @@
 import 'package:halkyone_base_server/base.dart';
-import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
+import 'package:halkyone_federation_server/federation.dart';
+import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
+import 'package:halkyone_halkyon_server/src/federation/public_threads.dart';
+import 'package:halkyone_halkyon_server/src/generated/protocol.dart' hide Note;
 import 'package:serverpod/serverpod.dart';
 
 // What a person sees of a published studyset's discussions (ADR 0013), and
@@ -8,7 +11,10 @@ import 'package:serverpod/serverpod.dart';
 // Everyone signed in reads them, but for what the studyset's author hid
 // (then only its writer and the author see it) and what a person the author
 // blocked wrote (then only they see it). A comment shows only with what it
-// is on, and what is in a question only with the question.
+// is on, and what is in a question only with the question. What came from
+// another server shows as anything else does, but for what its author or the
+// viewer blocked there, and what is from a server an operator blocked (ADR
+// 0050).
 
 /// Some questions with what is in them, as one person ([viewer]) may see
 /// them.
@@ -91,7 +97,52 @@ final class DiscussionReading {
               )) {
       reading._seen[seen.questionId] = seen.seenAt;
     }
+    await reading._readElsewhere([
+      ...questions,
+      for (final posts in reading._inQuestion.values) ...posts,
+    ]);
     return reading;
+  }
+
+  /// Reads who on other servers wrote those of [posts] nobody here did, and
+  /// whom of them nobody, or not the viewer, is shown.
+  Future<void> _readElsewhere(List<DiscussionPost> posts) async {
+    final ids = <UuidValue>{
+      for (final post in posts)
+        if (post.authUserId == null && post.deletedAt == null) post.id!,
+    };
+    if (ids.isEmpty) {
+      return;
+    }
+    // SELECT … FROM "fediverse_post" WHERE "postId" = ANY($1)
+    for (final known in await FediversePost.db.find(
+      _session,
+      where: (t) => t.postId.inSet(ids),
+    )) {
+      _elsewhere[known.postId] = known;
+    }
+    // SELECT … FROM "federation_block" WHERE "authUserId" = ANY($1)
+    //   AND "remote" = ANY($2)
+    for (final block in await FederationBlock.db.find(
+      _session,
+      where: (t) =>
+          t.authUserId.inSet(<UuidValue>{
+            viewer,
+            for (final published in _published.values) published.authUserId,
+          }) &
+          t.remote.inSet(<String>{
+            for (final known in _elsewhere.values) ?known.remote,
+          }),
+    )) {
+      _blockedElsewhere.add((block.authUserId, block.remote));
+    }
+    if (federatesOn(_session.serverpod)) {
+      _blockedServers.addAll(
+        await HalkyoneFederation.of(
+          _session.serverpod,
+        ).blockedDomains(_session.federation()),
+      );
+    }
   }
 
   final Session _session;
@@ -106,6 +157,11 @@ final class DiscussionReading {
   final _blocked = <(UuidValue, UuidValue)>{};
   final _seen = <UuidValue, DateTime>{};
 
+  /// The posts written on other servers, by their ids here.
+  final _elsewhere = <UuidValue, FediversePost>{};
+  final _blockedElsewhere = <(UuidValue, String)>{};
+  final _blockedServers = <String>[];
+
   /// The published studyset [post] is on.
   PublishedStudyset publishedOf(DiscussionPost post) =>
       _published[post.publishedStudysetId]!;
@@ -118,6 +174,16 @@ final class DiscussionReading {
         writer != viewer &&
         _blocked.contains((author, writer))) {
       return false;
+    }
+    if (_elsewhere[post.id] case FediversePost(
+      remote: final remote?,
+      :final host,
+    )) {
+      if (_blockedElsewhere.contains((author, remote)) ||
+          _blockedElsewhere.contains((viewer, remote)) ||
+          isWithin(host ?? '', _blockedServers)) {
+        return false;
+      }
     }
     return post.hiddenAt == null || writer == viewer || author == viewer;
   }
@@ -186,7 +252,7 @@ final class DiscussionReading {
       publicId: published.publicId,
       studysetTitle: _titles[published.id] ?? '',
       title: question.title ?? '',
-      asker: await _personOf(question.authUserId),
+      asker: _writerOf(question),
       askerIsAuthor: question.authUserId == author,
       target: _targetOf(question),
       createdAt: question.createdAt,
@@ -243,7 +309,7 @@ final class DiscussionReading {
         id: post.id!,
         kind: post.kind,
         parentId: post.parentId,
-        by: await _personOf(post.authUserId),
+        by: _writerOf(post),
         fromAuthor: post.authUserId == publishedOf(post).authUserId,
         title: post.title,
         body: post.body,
@@ -252,6 +318,7 @@ final class DiscussionReading {
         deleted: post.deletedAt != null,
         hidden: post.hiddenAt != null,
         mine: post.authUserId == viewer,
+        url: _elsewhere[post.id]?.url,
       );
 
   static DiscussionTarget _targetOf(DiscussionPost question) =>
@@ -261,10 +328,21 @@ final class DiscussionReading {
         version: question.targetVersion ?? 0,
       );
 
-  /// [person] as their public profile shows them; null for nobody, or a
-  /// person without one.
-  Future<FeedbackPerson?> _personOf(UuidValue? person) async {
-    final profile = person == null ? null : _profiles[person];
+  /// Who wrote [post], as their public profile shows them, somebody on another
+  /// server always with their address there: anyone may call themselves
+  /// anything. Null for nobody, or a person without a profile.
+  FeedbackPerson? _writerOf(DiscussionPost post) {
+    if (_elsewhere[post.id] case FediversePost(
+      name: final name?,
+      :final displayName,
+    )) {
+      return FeedbackPerson(
+        handle: name.startsWith('@') ? name.substring(1) : name,
+        displayName: displayName == null ? '' : '$displayName ($name)',
+        // Their picture is on their server, which would learn who reads.
+      );
+    }
+    final profile = _profiles[post.authUserId];
     if (profile == null) {
       return null;
     }

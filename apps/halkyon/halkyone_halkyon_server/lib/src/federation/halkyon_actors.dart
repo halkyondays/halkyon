@@ -5,6 +5,7 @@ import 'package:halkyone_federation_server/federation.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
 import 'package:halkyone_halkyon_server/src/federation/followers.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_studysets.dart';
+import 'package:halkyone_halkyon_server/src/federation/public_threads.dart';
 import 'package:halkyone_halkyon_server/src/federation/release_notes.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
@@ -178,7 +179,44 @@ class HalkyonActors extends LocalActors<FederationContext> {
       );
       return note?.document(HalkyoneFederation.of(session.serverpod));
     }
+    if (discussionPostIn(id) case final postId?) {
+      return await _discussionPost(context, postId);
+    }
     return null;
+  }
+
+  /// The post [id] of a discussion, by somebody here; null where not everyone
+  /// may see it.
+  Future<Map<String, Object?>?> _discussionPost(
+    FederationContext context,
+    UuidValue id,
+  ) async {
+    final (:session, :transaction) = context;
+    // SELECT … FROM "discussion_post" WHERE "id" = $1
+    final post = await DiscussionPost.db.findById(
+      session,
+      id,
+      transaction: transaction,
+    );
+    final question = post?.questionId == null
+        ? post
+        : await DiscussionPost.db.findById(
+            session,
+            post!.questionId!,
+            transaction: transaction,
+          );
+    final thread = question == null
+        ? null
+        : await PublicThread.of(session, question, transaction: transaction);
+    final public = await thread?.find(post!);
+    final it = public == null ? null : await thread!.noteOf(public, addresses);
+    return it == null
+        ? null
+        : HalkyoneFederation.of(session.serverpod).posts.documentOf(
+            it.note,
+            sender: it.sender,
+            audience: const Audience.public(),
+          );
   }
 }
 

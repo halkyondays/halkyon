@@ -6638,7 +6638,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get fediverseHelp =>
-      'Personen auf Mastodon und anderen Diensten können dir und den Lernsets folgen, die du veröffentlichst, und bekommen zu jeder Veröffentlichung einen Beitrag. Alle können die Seiten deiner Lernsets im Web öffnen: Titel, Beschreibung und wie viel sie enthalten, nie die Karteikarten. Ausgeschaltet ist das alles verborgen, und wer dir folgt, bleibt dir erhalten, bis du es wieder einschaltest. Was andere Dienste schon bekommen haben, behalten sie vielleicht.';
+      'Personen auf Mastodon und anderen Diensten können dir und den Lernsets folgen, die du veröffentlichst, und bekommen zu jeder Veröffentlichung einen Beitrag. Alle können die Seiten deiner Lernsets im Web öffnen: Titel, Beschreibung und wie viel sie enthalten, nie die Karteikarten. Fragen, Antworten und Kommentare, die du zu dort sichtbaren Lernsets schreibst, sind auch öffentlich, und Personen dort können fragen und antworten. Ausgeschaltet ist das alles verborgen, und wer dir folgt, bleibt dir erhalten, bis du es wieder einschaltest. Was andere Dienste schon bekommen haben, behalten sie vielleicht.';
 
   @override
   String get fediverseNeedsProfile => 'Braucht zuerst ein öffentliches Profil.';
@@ -6648,7 +6648,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get fediverseAsk =>
-      'Alle können dann dein Profil und die Seiten der Lernsets sehen, die du veröffentlicht hast, und Personen auf anderen Diensten können ihnen folgen. Dein Handle lässt sich danach nicht mehr ändern. Du kannst das jederzeit ausschalten, aber Kopien auf anderen Diensten bleiben vielleicht.';
+      'Alle können dann dein Profil und die Seiten der Lernsets sehen, die du veröffentlicht hast, und Personen auf anderen Diensten können ihnen folgen. Was du ab dann in Diskussionen zu solchen Lernsets schreibst, ist auch öffentlich. Dein Handle lässt sich danach nicht mehr ändern. Du kannst das jederzeit ausschalten, aber Kopien auf anderen Diensten bleiben vielleicht.';
 
   @override
   String get fediverseAskConfirm => 'Sichtbar machen';
@@ -6694,7 +6694,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get fediverseBlockMessage =>
-      'Die Person folgt dir und deinen Lernsets nicht mehr und kann dir auch nicht wieder folgen. Was alle sehen können, sieht sie weiterhin.';
+      'Die Person folgt dir und deinen Lernsets nicht mehr und kann dir auch nicht wieder folgen. Was sie in Diskussionen zu deinen Lernsets schreibt, ist für alle ausgeblendet. Was alle sehen können, sieht sie weiterhin.';
 
   @override
   String fediverseBlockNamed(String name) {
@@ -7073,6 +7073,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get discussionMenu => 'Mehr';
+
+  @override
+  String get discussionMenuOpen => 'Original öffnen';
 
   @override
   String get discussionMenuEdit => 'Bearbeiten';

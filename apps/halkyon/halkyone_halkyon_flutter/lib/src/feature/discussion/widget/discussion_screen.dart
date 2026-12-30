@@ -13,6 +13,7 @@ import 'package:halkyone_halkyon_flutter/src/feature/feedback/widget/feedback_ac
 import 'package:halkyone_ui/halkyone_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// A discussion (ADR 0013): the question [questionId] with its comments,
 /// then its answers, the accepted one first, each with its comments. The
@@ -360,9 +361,9 @@ class const _Comment({
   }
 }
 
-/// What can be done with [post]: editing and deleting the person's own,
-/// and, for the studyset's author, hiding or showing others' and blocking
-/// their writers. Nothing shows where nothing can be done.
+/// What can be done with [post]: opening one from another server where it was
+/// written, editing and deleting the person's own, and, for the studyset's
+/// author, hiding or showing others' and blocking their writers. Nothing shows where nothing can be done.
 class const _PostMenu({
   required final Discussion discussion,
   required final DiscussionPost post,
@@ -373,7 +374,8 @@ class const _PostMenu({
     final mine = post.mine && !post.deleted;
     final moderates = discussion.author && !post.mine;
     final writer = post.by;
-    if (!mine && !moderates) {
+    final elsewhere = post.deleted ? null : post.url;
+    if (!mine && !moderates && elsewhere == null) {
       return const SizedBox(width: 8);
     }
     return PopupMenuButton<_PostAction>(
@@ -381,6 +383,11 @@ class const _PostMenu({
       tooltip: l10n.discussionMenu,
       onSelected: (action) => _act(context, action),
       itemBuilder: (context) => [
+        if (elsewhere != null)
+          PopupMenuItem(
+            value: _PostAction.open,
+            child: Text(l10n.discussionMenuOpen),
+          ),
         if (mine) ...[
           PopupMenuItem(
             value: _PostAction.edit,
@@ -412,6 +419,8 @@ class const _PostMenu({
     final l10n = AppLocalizations.of(context);
     final bloc = context.read<DiscussionBloc>();
     switch (action) {
+      case _PostAction.open:
+        await launchUrl(post.url!, mode: LaunchMode.externalApplication);
       case _PostAction.edit:
         if (post.kind == DiscussionPostKind.comment) {
           final text = await writeDiscussionComment(
@@ -462,6 +471,7 @@ class const _PostMenu({
 }
 
 enum _PostAction() {
+  open,
   edit,
   delete,
   hide,

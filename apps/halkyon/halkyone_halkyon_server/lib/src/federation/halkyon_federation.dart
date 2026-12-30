@@ -3,8 +3,10 @@ import 'dart:io';
 import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_federation_server/federation.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
+import 'package:halkyone_halkyon_server/src/federation/foreign_posts.dart';
 import 'package:halkyone_halkyon_server/src/federation/halkyon_actors.dart';
 import 'package:halkyone_halkyon_server/src/federation/reports.dart';
+import 'package:halkyone_halkyon_server/src/federation/told_posts.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 
@@ -34,7 +36,12 @@ void setUpFederation(
       repository: Uri.tryParse(sourceCodeUrl(pod)),
     ),
     isOpenToSignUps: signUpModeOf(pod) == SignUpMode.open,
-    listeners: {'Flag': takeReport},
+    listeners: {
+      'Flag': takeReport,
+      'Create': takePost,
+      'Update': takeEdit,
+      'Delete': takeDeletion,
+    },
     transport: transport,
   );
   addFederationRoutes(pod);
@@ -51,12 +58,14 @@ void startFederation(Serverpod pod) {
 
 /// Forgets, for other servers, [person] and the studysets they published,
 /// within the [transaction] deleting them and before their rows go. The
-/// servers that know them are told, and asked to delete what they have.
+/// servers that know them are told, and asked to delete what they have, and
+/// so are those what they wrote in discussions reached ([reach]).
 /// Where the instance doesn't federate now but did, that waits until it does
 /// ([forgetTheGone]).
 Future<void> forgetFederated(
   Session session,
   UuidValue person, {
+  required Reach reach,
   required Transaction transaction,
 }) async {
   if (federatesOn(session.serverpod)) {
@@ -74,11 +83,17 @@ Future<void> forgetFederated(
     );
     final server = HalkyoneFederation.of(session.serverpod);
     final context = session.federation(transaction);
-    for (final actor in [
-      for (final part in parts) part.actorId,
-      for (final person in people) person.actorId,
-    ]) {
-      await server.deleteActor(context, actor.uuid);
+    // Before their studysets, whose followers may have what they wrote.
+    for (final person in people) {
+      await server.deleteActor(
+        context,
+        person.actorId.uuid,
+        actors: reach.actors,
+        followersOf: reach.followersOf,
+      );
+    }
+    for (final part in parts) {
+      await server.deleteActor(context, part.actorId.uuid);
     }
   }
   // Whom they blocked on other servers, and what those reported of them.

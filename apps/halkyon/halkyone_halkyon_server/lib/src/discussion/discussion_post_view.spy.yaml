@@ -7,7 +7,8 @@ fields:
   ### What a comment is on, its question or an answer; null otherwise.
   parentId: UuidValue?
   ### Who wrote it, as their public profile shows them; null once deleted,
-  ### or when its writer has no public profile any more.
+  ### or when its writer has no public profile any more. Somebody on another
+  ### server has their address there as their handle, `bob@mastodon.example`.
   by: FeedbackPerson?
   ### Whether its writer is the published studyset's author.
   fromAuthor: bool
@@ -24,3 +25,5 @@ fields:
   hidden: bool
   ### Whether the viewer wrote it.
   mine: bool
+  ### Where it is on the server it was written on; null for one from here.
+  url: String?

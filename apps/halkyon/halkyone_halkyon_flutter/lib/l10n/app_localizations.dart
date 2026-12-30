@@ -10290,7 +10290,7 @@ abstract class AppLocalizations {
   /// No description provided for @fediverseHelp.
   ///
   /// In en, this message translates to:
-  /// **'People on Mastodon and other services can follow you and the studysets you publish, and get a post about each release. Everyone can open your studysets\' pages on the web: title, description and how much they hold, never the flashcards. Switched off, all of it is hidden and your followers are kept for when you switch it on again. What other services got already, they may keep.'**
+  /// **'People on Mastodon and other services can follow you and the studysets you publish, and get a post about each release. Everyone can open your studysets\' pages on the web: title, description and how much they hold, never the flashcards. Questions, answers and comments you write about studysets visible there are public too, and people there can ask and reply. Switched off, all of it is hidden and your followers are kept for when you switch it on again. What other services got already, they may keep.'**
   String get fediverseHelp;
 
   /// No description provided for @fediverseNeedsProfile.
@@ -10308,7 +10308,7 @@ abstract class AppLocalizations {
   /// No description provided for @fediverseAsk.
   ///
   /// In en, this message translates to:
-  /// **'Everyone will be able to see your profile and the pages of the studysets you published, and people on other services can follow them. Your handle can\'t be changed any more. You can switch this off at any time, but copies on other services may stay.'**
+  /// **'Everyone will be able to see your profile and the pages of the studysets you published, and people on other services can follow them. What you write in discussions about such studysets from then on is public too. Your handle can\'t be changed any more. You can switch this off at any time, but copies on other services may stay.'**
   String get fediverseAsk;
 
   /// No description provided for @fediverseAskConfirm.
@@ -10380,7 +10380,7 @@ abstract class AppLocalizations {
   /// No description provided for @fediverseBlockMessage.
   ///
   /// In en, this message translates to:
-  /// **'They no longer follow you or your studysets, and can\'t follow you again. They can still see what everyone can see.'**
+  /// **'They no longer follow you or your studysets, and can\'t follow you again. What they write in discussions of your studysets is hidden from everyone. They can still see what everyone can see.'**
   String get fediverseBlockMessage;
 
   /// No description provided for @fediverseBlockNamed.
@@ -11012,6 +11012,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More'**
   String get discussionMenu;
+
+  /// No description provided for @discussionMenuOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open original'**
+  String get discussionMenuOpen;
 
   /// No description provided for @discussionMenuEdit.
   ///

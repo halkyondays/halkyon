@@ -80,27 +80,33 @@ HoldsRegister halkyonAccounts([Map<String, String>? environment]) =>
 const PrivacyPagePoint _federationPoint = (
   english:
       'While “Visible in the fediverse” is on, everyone can see your profile '
-      'and the pages of your published studysets (title, description, licence '
-      'and how much each holds, never its flashcards), and people on Mastodon '
-      'and other services can follow you and them. Those services are sent '
-      'your releases, keep copies the instance has no hold on, and are asked '
-      'to delete them when you delete your account. Of people elsewhere who '
-      'follow somebody here, the instance keeps their public profile and whom '
-      'they follow. It also keeps whom you block there, until you unblock '
-      'them, and what other services report about you to its operators, until '
-      'they have dealt with it.',
+      'and the pages of your published studysets (title, description, '
+      'licence and how much each holds, never its flashcards), and people on '
+      'Mastodon and other services can follow you and them. What you write '
+      'in discussions of studysets visible there is public as well. Those '
+      'services are sent it and your releases, keep copies the instance has '
+      'no hold on, and are asked to delete them when you delete your '
+      'account. Of people elsewhere who follow somebody here, the instance '
+      'keeps their public profile and whom they follow; of those who write '
+      'in discussions here, their name, address and what they wrote, until '
+      'they delete it. It also keeps whom you block there, until you unblock '
+      'them, and what other services report about you to its operators, '
+      'until they have dealt with it.',
   german:
-      'Solange „Im Fediverse sichtbar“ an ist, sehen alle dein Profil und die '
-      'Seiten deiner veröffentlichten Lernsets (Titel, Beschreibung, Lizenz '
-      'und wie viel jedes enthält, nie seine Karteikarten), und Personen auf '
-      'Mastodon und anderen Diensten können dir und ihnen folgen. Diese '
-      'Dienste bekommen deine Veröffentlichungen, bewahren Kopien auf, über '
-      'die die Instanz nicht verfügt, und werden gebeten, sie zu löschen, wenn '
-      'du dein Konto löschst. Von Personen anderswo, die jemandem hier '
-      'folgen, bewahrt die Instanz ihr öffentliches Profil auf und wem sie '
-      'folgen. Sie bewahrt auch auf, wen du dort blockierst, bis du sie '
-      'freigibst, und was andere Dienste ihren Admins über dich melden, bis '
-      'diese es erledigt haben.',
+      'Solange „Im Fediverse sichtbar“ an ist, sehen alle dein Profil und '
+      'die Seiten deiner veröffentlichten Lernsets (Titel, Beschreibung, '
+      'Lizenz und wie viel jedes enthält, nie seine Karteikarten), und '
+      'Personen auf Mastodon und anderen Diensten können dir und ihnen '
+      'folgen. Was du in Diskussionen zu dort sichtbaren Lernsets schreibst, '
+      'ist auch öffentlich. Diese Dienste bekommen es und deine '
+      'Veröffentlichungen, bewahren Kopien auf, über die die Instanz nicht '
+      'verfügt, und werden gebeten, sie zu löschen, wenn du dein Konto '
+      'löschst. Von Personen anderswo, die jemandem hier folgen, bewahrt die '
+      'Instanz ihr öffentliches Profil auf und wem sie folgen; von denen, '
+      'die hier in Diskussionen schreiben, Name, Adresse und was sie '
+      'schrieben, bis sie es löschen. Sie bewahrt auch auf, wen du dort '
+      'blockierst, bis du sie freigibst, und was andere Dienste ihren Admins '
+      'über dich melden, bis diese es erledigt haben.',
 );
 
 /// What the instance's privacy page says of Learn's data (ADR 0019, point 4,

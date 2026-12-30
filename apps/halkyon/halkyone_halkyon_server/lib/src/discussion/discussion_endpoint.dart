@@ -3,6 +3,7 @@ import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_halkyon_server/src/discussion/discussion_delete.dart';
 import 'package:halkyone_halkyon_server/src/discussion/discussion_read.dart';
 import 'package:halkyone_halkyon_server/src/discussion/discussion_rules.dart';
+import 'package:halkyone_halkyon_server/src/federation/told_posts.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
@@ -146,6 +147,7 @@ class DiscussionEndpoint extends Endpoint {
         ? target.copyWith(item: published.studysetId.uuid)
         : target;
     final topics = await topicsOf(published, about);
+    await prepareToTell(session, writer);
     final now = clock.now().toUtc();
     return await session.db.transaction((transaction) async {
       final question = await DiscussionPost.db.insertRow(
@@ -166,6 +168,7 @@ class DiscussionEndpoint extends Endpoint {
         transaction: transaction,
       );
       await markRead(session, writer, question.id!, now, transaction);
+      await tellOfPost(session, question, transaction: transaction);
       return question.id!;
     });
   }
@@ -277,6 +280,7 @@ class DiscussionEndpoint extends Endpoint {
         now,
         transaction,
       );
+      await tellOfEdit(session, edited, transaction: transaction);
     });
   }
 
@@ -285,10 +289,10 @@ class DiscussionEndpoint extends Endpoint {
   /// replies. Throws [NotFoundException] for a post that isn't theirs.
   Future<void> delete(Session session, UuidValue postId) async {
     final post = await _own(session, postId);
-    await session.db.transaction(
-      (transaction) =>
-          deleteDiscussionPost(session, post, transaction: transaction),
-    );
+    await session.db.transaction((transaction) async {
+      await tellOfDeletion(session, post, transaction: transaction);
+      await deleteDiscussionPost(session, post, transaction: transaction);
+    });
   }
 
   /// Accepts [answerId] as the answer to the caller's question
@@ -349,12 +353,19 @@ class DiscussionEndpoint extends Endpoint {
         (await _publishedOf(session, post)).authUserId != author) {
       throw NotFoundException(what: 'post');
     }
-    // UPDATE "discussion_post" SET "hiddenAt" WHERE "id" = $1
-    await DiscussionPost.db.updateRow(
-      session,
-      post.copyWith(hiddenAt: hidden ? clock.now().toUtc() : null),
-      columns: (t) => [t.hiddenAt],
+    final changed = post.copyWith(
+      hiddenAt: hidden ? clock.now().toUtc() : null,
     );
+    await session.db.transaction((transaction) async {
+      // UPDATE "discussion_post" SET "hiddenAt" WHERE "id" = $1
+      await DiscussionPost.db.updateRow(
+        session,
+        changed,
+        columns: (t) => [t.hiddenAt],
+        transaction: transaction,
+      );
+      await tellOfHiding(session, changed, transaction: transaction);
+    });
   }
 
   /// The discussions the caller follows, those last active first: those on
@@ -436,22 +447,26 @@ class DiscussionEndpoint extends Endpoint {
     Session session,
     DiscussionPost question,
     DiscussionPost reply,
-  ) => session.db.transaction((transaction) async {
-    final inserted = await DiscussionPost.db.insertRow(
-      session,
-      reply,
-      transaction: transaction,
-    );
-    await _active(session, question.id!, reply.createdAt, transaction);
-    await markRead(
-      session,
-      reply.authUserId!,
-      question.id!,
-      reply.createdAt,
-      transaction,
-    );
-    return inserted.id!;
-  });
+  ) async {
+    await prepareToTell(session, reply.authUserId!);
+    return await session.db.transaction((transaction) async {
+      final inserted = await DiscussionPost.db.insertRow(
+        session,
+        reply,
+        transaction: transaction,
+      );
+      await _active(session, question.id!, reply.createdAt, transaction);
+      await markRead(
+        session,
+        reply.authUserId!,
+        question.id!,
+        reply.createdAt,
+        transaction,
+      );
+      await tellOfPost(session, inserted, transaction: transaction);
+      return inserted.id!;
+    });
+  }
 
   /// Refuses [writer] on [published] when they may not write there, or
   /// have written as much as an hour allows.

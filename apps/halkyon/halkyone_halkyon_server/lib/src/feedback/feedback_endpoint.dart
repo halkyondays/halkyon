@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:clock/clock.dart';
 import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_halkyon_server/src/asset/asset_endpoint.dart';
+import 'package:halkyone_halkyon_server/src/federation/followers.dart';
 import 'package:halkyone_halkyon_server/src/feedback/feedback_gather.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
@@ -242,9 +243,14 @@ class InboxEndpoint extends Endpoint {
   /// studysets: what they wrote there, and write, shows to them alone.
   /// Throws [NotFoundException] for a handle nobody has; at most 30 an hour
   /// with the caller's other answers about handles, as checking one
-  /// (`ProfileRefusal.tooManyHandleChecks`).
+  /// (`ProfileRefusal.tooManyHandleChecks`). Somebody on another server
+  /// (`bob@mastodon.example`) who wrote in a discussion is blocked as a
+  /// follower is, so doesn't follow the caller or their studysets either.
   Future<void> block(Session session, String handle) async {
     final author = session.authenticated!.authUserId;
+    if (handle.contains(RegExp('[@/]'))) {
+      return await blockWriterElsewhere(session, author, handle);
+    }
     final blocked = await _personOf(session, handle);
     if (blocked == author) {
       return;

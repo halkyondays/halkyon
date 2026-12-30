@@ -43,7 +43,7 @@ Future<void> markRead(
 /// Deletes [post], as its writer asked or with their account: for good when
 /// nobody else replied under it (with the writer's own replies), else its
 /// title, text and writer go and it stays for the replies. An answer deleted
-/// is accepted no more.
+/// is accepted no more. Other servers aren't told (`tellOfDeletion`).
 Future<void> deleteDiscussionPost(
   Session session,
   DiscussionPost post, {
@@ -78,6 +78,13 @@ Future<void> deleteDiscussionPost(
         t.deletedAt(clock.now().toUtc()),
       ],
       where: (t) => t.id.equals(post.id),
+      transaction: transaction,
+    );
+    // DELETE FROM "fediverse_post" WHERE "postId" = $1: who wrote it
+    // elsewhere goes with what it said.
+    await FediversePost.db.deleteWhere(
+      session,
+      where: (t) => t.postId.equals(post.id),
       transaction: transaction,
     );
   } else {

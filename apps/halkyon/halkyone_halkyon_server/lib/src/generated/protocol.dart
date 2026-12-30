@@ -99,6 +99,7 @@ import 'federation/federation_report.dart' as _igmvp2wl;
 import 'federation/federation_report_view.dart' as _izwazwzt;
 import 'federation/fediverse_block.dart' as _ibtt7rsu;
 import 'federation/fediverse_follower.dart' as _ift2aa12;
+import 'federation/fediverse_post.dart' as _iwtpd5sp;
 import 'federation/reported_studyset.dart' as _iqzt3358;
 import 'feedback/feedback_block.dart' as _is663hjt;
 import 'feedback/feedback_decision.dart' as _idsmz0xa;
@@ -188,6 +189,7 @@ export 'federation/federation_report.dart';
 export 'federation/federation_report_view.dart';
 export 'federation/fediverse_block.dart';
 export 'federation/fediverse_follower.dart';
+export 'federation/fediverse_post.dart';
 export 'federation/reported_studyset.dart';
 export 'feedback/feedback_block.dart';
 export 'feedback/feedback_decision.dart';
@@ -292,6 +294,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_izwazwzt.FederationReportView>,
           _is.getType<_ibtt7rsu.FediverseBlock>,
           _is.getType<_ift2aa12.FediverseFollower>,
+          _is.getType<_iwtpd5sp.FediversePost>,
           _is.getType<_iqzt3358.ReportedStudyset>,
           _is.getType<_is663hjt.FeedbackBlock>,
           _is.getType<_idsmz0xa.FeedbackDecision>,
@@ -381,6 +384,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_izwazwzt.FederationReportView?>,
           _is.getType<_ibtt7rsu.FediverseBlock?>,
           _is.getType<_ift2aa12.FediverseFollower?>,
+          _is.getType<_iwtpd5sp.FediversePost?>,
           _is.getType<_iqzt3358.ReportedStudyset?>,
           _is.getType<_is663hjt.FeedbackBlock?>,
           _is.getType<_idsmz0xa.FeedbackDecision?>,
@@ -428,6 +432,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<List<_ifltqotq.DiscussionPostView>>,
           _is.getType<List<_iaswq7ap.ReleaseItem>>,
           _is.getType<List<_iqzt3358.ReportedStudyset>>,
+          _is.getType<Map<String, String>>,
           _is.getType<List<_inlv2ksv.FeedbackMessageView>>,
           _is.getType<List<_ic4rezvx.GrammarMatch>>,
           _is.getType<List<String>?>,
@@ -511,6 +516,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'FederationReportView',
           'FediverseBlock',
           'FediverseFollower',
+          'FediversePost',
           'ReportedStudyset',
           'FeedbackBlock',
           'FeedbackDecision',
@@ -2603,6 +2609,150 @@ class Protocol extends _is.DatabaseSerializationManager
             _isp.IndexElementDefinition(
               type: _isp.IndexElementDefinitionType.column,
               definition: 'host',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'fediverse_post',
+      dartName: 'FediversePost',
+      schema: 'public',
+      module: 'halkyone_halkyon',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'postId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue',
+        ),
+        _isp.ColumnDefinition(
+          name: 'uri',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'remote',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'host',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'name',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'displayName',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'url',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'at',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+        _isp.ColumnDefinition(
+          name: 'boosts',
+          columnType: _isp.ColumnType.json,
+          isNullable: false,
+          dartType: 'Map<String,String>',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'fediverse_post_fk_0',
+          columns: ['postId'],
+          referenceTable: 'discussion_post',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'fediverse_post_post_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'postId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'fediverse_post_uri_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'uri',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'fediverse_post_remote_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'remote',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'at',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'fediverse_post_host_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'host',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'at',
             ),
           ],
           type: 'btree',
@@ -5433,6 +5583,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _ift2aa12.FediverseFollower) {
       return _ift2aa12.FediverseFollower.fromJson(data) as T;
     }
+    if (t == _iwtpd5sp.FediversePost) {
+      return _iwtpd5sp.FediversePost.fromJson(data) as T;
+    }
     if (t == _iqzt3358.ReportedStudyset) {
       return _iqzt3358.ReportedStudyset.fromJson(data) as T;
     }
@@ -5746,6 +5899,10 @@ class Protocol extends _is.DatabaseSerializationManager
       return (data != null ? _ift2aa12.FediverseFollower.fromJson(data) : null)
           as T;
     }
+    if (t == _is.getType<_iwtpd5sp.FediversePost?>()) {
+      return (data != null ? _iwtpd5sp.FediversePost.fromJson(data) : null)
+          as T;
+    }
     if (t == _is.getType<_iqzt3358.ReportedStudyset?>()) {
       return (data != null ? _iqzt3358.ReportedStudyset.fromJson(data) : null)
           as T;
@@ -5930,6 +6087,11 @@ class Protocol extends _is.DatabaseSerializationManager
               .map((e) => deserialize<_iqzt3358.ReportedStudyset>(e))
               .toList()
           as T;
+    }
+    if (t == Map<String, String>) {
+      return (data as Map).map(
+        (k, v) => MapEntry(deserialize<String>(k), deserialize<String>(v)),
+      ) as T;
     }
     if (t == List<_inlv2ksv.FeedbackMessageView>) {
       return (data as List)
@@ -6145,6 +6307,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _izwazwzt.FederationReportView => 'FederationReportView',
       _ibtt7rsu.FediverseBlock => 'FediverseBlock',
       _ift2aa12.FediverseFollower => 'FediverseFollower',
+      _iwtpd5sp.FediversePost => 'FediversePost',
       _iqzt3358.ReportedStudyset => 'ReportedStudyset',
       _is663hjt.FeedbackBlock => 'FeedbackBlock',
       _idsmz0xa.FeedbackDecision => 'FeedbackDecision',
@@ -6299,6 +6462,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'FediverseBlock';
       case _ift2aa12.FediverseFollower():
         return 'FediverseFollower';
+      case _iwtpd5sp.FediversePost():
+        return 'FediversePost';
       case _iqzt3358.ReportedStudyset():
         return 'ReportedStudyset';
       case _is663hjt.FeedbackBlock():
@@ -6567,6 +6732,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName == 'FediverseFollower') {
       return deserialize<_ift2aa12.FediverseFollower>(data['data']);
     }
+    if (dataClassName == 'FediversePost') {
+      return deserialize<_iwtpd5sp.FediversePost>(data['data']);
+    }
     if (dataClassName == 'ReportedStudyset') {
       return deserialize<_iqzt3358.ReportedStudyset>(data['data']);
     }
@@ -6820,6 +6988,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return _izupkpyp.FederationBlock.t;
       case _igmvp2wl.FederationReport:
         return _igmvp2wl.FederationReport.t;
+      case _iwtpd5sp.FediversePost:
+        return _iwtpd5sp.FediversePost.t;
       case _is663hjt.FeedbackBlock:
         return _is663hjt.FeedbackBlock.t;
       case _idsmz0xa.FeedbackDecision:

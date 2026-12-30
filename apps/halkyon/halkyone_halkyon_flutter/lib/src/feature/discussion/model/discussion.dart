@@ -117,6 +117,7 @@ enum DiscussionPostKind() {
 /// a question's [title], what it says ([content] for a question or an
 /// answer, [text] for a comment), when, and whether it was edited, deleted,
 /// hidden by the author or is the person's own. A comment is on [parentId].
+/// One written on another server is read there at [url].
 final class const DiscussionPost({
   required final String id,
   required final DiscussionPostKind kind,
@@ -131,6 +132,7 @@ final class const DiscussionPost({
   final bool deleted = false,
   final bool hidden = false,
   final bool mine = false,
+  final Uri? url,
 }) with Equatable {
   /// This post deleted, or hidden or shown again, as the instance will
   /// have it once it has done so.
@@ -148,10 +150,12 @@ final class const DiscussionPost({
     deleted: deleted ?? this.deleted,
     hidden: hidden ?? this.hidden,
     mine: mine,
+    url: url,
   );
 
   @override
   List<Object?> get props => [
+    url,
     id,
     kind,
     createdAt,

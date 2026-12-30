@@ -5,6 +5,7 @@ import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_federation_server/federation.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_studysets.dart';
+import 'package:halkyone_halkyon_server/src/federation/question_page.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 
@@ -29,13 +30,20 @@ Future<({int status, String html, String? location})> studysetPage(
       ? await publicStudysetNamed(session, name)
       : null;
   if (studyset == null) {
-    return (status: 404, html: _notFound(german: german), location: null);
+    return (
+      status: 404,
+      html: notFoundPage(
+        german
+            ? 'Dieses Lernset gibt es hier nicht.'
+            : "This studyset isn't here.",
+        german: german,
+      ),
+      location: null,
+    );
   }
   final server = HalkyoneFederation.of(session.serverpod);
   final actor = server.addresses.actor(studyset.part.actorId.uuid);
-  if (accept != null &&
-      !accept.contains('text/html') &&
-      RegExp(r'application/(activity|ld)\+json').hasMatch(accept)) {
+  if (asksForActivity(accept)) {
     return (status: 302, html: '', location: '$actor');
   }
   return (
@@ -52,8 +60,15 @@ Future<({int status, String html, String? location})> studysetPage(
   );
 }
 
-/// Serves [studysetPage] on [pod]'s web server, at `/s/<name>`, which Caddy
-/// forwards there (`instance/caddy/halkyon.caddy`).
+/// Whether [accept] asks for ActivityStreams, not for a page.
+bool asksForActivity(String? accept) =>
+    accept != null &&
+    !accept.contains('text/html') &&
+    RegExp(r'application/(activity|ld)\+json').hasMatch(accept);
+
+/// Serves [studysetPage] on [pod]'s web server, at `/s/<name>`, and
+/// [questionPage] at `/s/<name>/<question>`, which Caddy forwards there
+/// (`instance/caddy/halkyon.caddy`).
 void addStudysetPageRoute(Serverpod pod) {
   if (pod.config.webServer == null) {
     return;
@@ -67,14 +82,24 @@ class _StudysetPageRoute extends Route {
   @override
   Future<Result> handleCall(Session session, Request request) async {
     final segments = request.url.pathSegments;
-    final page = await studysetPage(
-      session,
-      segments.length == 2 ? segments.last : '',
-      accept: request.headers[HttpHeaders.acceptHeader]?.join(','),
-      acceptLanguage: request.headers[HttpHeaders.acceptLanguageHeader]?.join(
-        ',',
+    final accept = request.headers[HttpHeaders.acceptHeader]?.join(',');
+    final acceptLanguage = request.headers[HttpHeaders.acceptLanguageHeader]
+        ?.join(',');
+    final page = await switch (segments) {
+      [_, final name, final question] => questionPage(
+        session,
+        name,
+        question,
+        accept: accept,
+        acceptLanguage: acceptLanguage,
       ),
-    );
+      _ => studysetPage(
+        session,
+        segments.length == 2 ? segments.last : '',
+        accept: accept,
+        acceptLanguage: acceptLanguage,
+      ),
+    };
     if (page.location case final location?) {
       return Response(
         page.status,
@@ -221,10 +246,10 @@ String _contents(PublishedPart part, {required bool german}) => [
     if (count > 0) '$count ${count == 1 ? one : many}',
 ].join(' · ');
 
-String _notFound({required bool german}) =>
+/// The page for what isn't there, or not for everyone, which says [text].
+String notFoundPage(String text, {required bool german}) =>
     '<!doctype html>\n<html lang="${german ? 'de' : 'en'}">\n<head>\n'
     '<meta charset="utf-8">\n<meta name="robots" content="noindex">\n'
     '<title>${german ? 'Nicht gefunden' : 'Not found'}</title>\n'
     '<style>$pageStyle</style>\n</head>\n<body>\n<main>\n'
-    '<h1>${german ? 'Dieses Lernset gibt es hier nicht.' : "This studyset isn't here."}'
-    '</h1>\n</main>\n</body>\n</html>\n';
+    '<h1>$text</h1>\n</main>\n</body>\n</html>\n';

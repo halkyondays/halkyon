@@ -1,4 +1,5 @@
 import 'package:appflowy_editor/appflowy_editor.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halkyone_app/halkyone_app.dart';
 import 'package:halkyone_app/testing.dart';
@@ -181,6 +182,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Comment posted.'), findsOneWidget);
     expect(find.text('Good to know.'), findsOneWidget);
+  });
+
+  testWidgets('what somebody wrote on another server says where they are, and '
+      'opens there', (tester) async {
+    final opened = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/url_launcher'),
+      (call) async {
+        if (call.arguments case {'url': final String url}) {
+          opened.add(url);
+        }
+        return true;
+      },
+    );
+    final discussion = discussions.addQuestion(
+      'Meaning of は here?',
+      answers: [
+        DiscussionPost(
+          id: 'elsewhere',
+          kind: DiscussionPostKind.answer,
+          createdAt: DateTime.utc(2026, 12, 30),
+          by: const PublicPerson(
+            handle: 'bob@mastodon.example',
+            displayName: 'Bob (@bob@mastodon.example)',
+          ),
+          content: RichContent.plain('It marks the topic.'),
+          url: Uri.parse('https://mastodon.example/@bob/1'),
+        ),
+      ],
+    );
+    await show(tester, RoutePaths.discussion('pub-1', discussion.question.id));
+    expect(find.textContaining('Bob (@bob@mastodon.example)'), findsOneWidget);
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hide'), findsNothing);
+    await tester.tap(find.text('Open original'));
+    await tester.pumpAndSettle();
+    expect(opened, ['https://mastodon.example/@bob/1']);
   });
 
   testWidgets('without a public profile, the person reads and is told how to '

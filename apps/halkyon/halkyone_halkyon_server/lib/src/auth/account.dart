@@ -2,6 +2,7 @@ import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_halkyon_server/src/asset/asset_endpoint.dart';
 import 'package:halkyone_halkyon_server/src/discussion/discussion_delete.dart';
 import 'package:halkyone_halkyon_server/src/federation/halkyon_federation.dart';
+import 'package:halkyone_halkyon_server/src/federation/told_posts.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:halkyone_halkyon_server/src/publish/release_repository.dart';
 import 'package:serverpod/protocol.dart' show CloudStorageEntry;
@@ -53,10 +54,20 @@ Future<AfterDeletion?> deleteHalkyonData(
   );
   // What they wrote in discussions: for good, or kept without them for
   // others' replies under it (ADR 0013); what they read.
+  final reach = await reachOfPerson(
+    session,
+    authUserId,
+    transaction: transaction,
+  );
   await deleteDiscussionsOf(session, authUserId, transaction: transaction);
   // Other servers that know them or their studysets are told, while there
   // is still something to tell of (ADR 0050).
-  await forgetFederated(session, authUserId, transaction: transaction);
+  await forgetFederated(
+    session,
+    authUserId,
+    reach: reach,
+    transaction: transaction,
+  );
   // Their releases go with them, and the discussions on them.
   // DELETE FROM "published_studyset" WHERE "authUserId" = $1
   final published = await PublishedStudyset.db.deleteWhere(

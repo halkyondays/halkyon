@@ -1,9 +1,12 @@
 import 'package:clock/clock.dart';
 import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_federation_server/federation.dart';
+import 'package:halkyone_halkyon_server/src/discussion/discussion_rules.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_studysets.dart';
+import 'package:halkyone_halkyon_server/src/federation/public_threads.dart';
 import 'package:halkyone_halkyon_server/src/federation/release_notes.dart';
+import 'package:halkyone_halkyon_server/src/federation/rich_html.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 
@@ -60,6 +63,18 @@ Future<void> takeReport(
     }
   }
   for (final object in report.objects.take(_maxStudysets)) {
+    if (discussionPostIn(object) case final id?) {
+      // SELECT … FROM "discussion_post" WHERE "id" = $1
+      final post = await DiscussionPost.db.findById(
+        session,
+        id,
+        transaction: transaction,
+      );
+      if (post?.authUserId case final writer?) {
+        (releases[writer] ??= []).add(discussionObjectId(id));
+      }
+      continue;
+    }
     if (object.split('/') case ['releases', final publicId, final number]) {
       final id = _uuid(publicId);
       final version = int.tryParse(number);
@@ -141,10 +156,37 @@ Future<List<FederationReportView>> waitingReports(
             // SELECT … FROM "published_part" WHERE "actorId" = $1
             ?await _reported(session, (t) => t.actorId.equals(actor)),
           for (final release in report.releases)
-            ?await _reportedRelease(session, release),
+            ?switch (discussionPostIn(release)) {
+              final post? => await _reportedPost(session, post),
+              null => await _reportedRelease(session, release),
+            },
         ],
       ),
   ];
+}
+
+Future<ReportedStudyset?> _reportedPost(Session session, UuidValue id) async {
+  // SELECT … FROM "discussion_post" WHERE "id" = $1
+  final post = await DiscussionPost.db.findById(session, id);
+  final question = post?.questionId == null
+      ? post
+      : await DiscussionPost.db.findById(session, post!.questionId!);
+  if (post == null || post.deletedAt != null || question == null) {
+    return null;
+  }
+  final thread = await PublicThread.of(session, question);
+  final isPublic = thread != null && await thread.find(post) != null;
+  final text = switch (post.kind) {
+    'question' => post.title ?? '',
+    'answer' => plainDescription(post.body),
+    _ => post.body,
+  };
+  return ReportedStudyset(
+    title: titleFrom(text, maxTitleLength),
+    pageUrl: isPublic
+        ? '${questionPageUrl(HalkyoneFederation.of(session.serverpod).addresses.origin, thread.studyset.part.name, question.id!)}'
+        : null,
+  );
 }
 
 Future<ReportedStudyset?> _reportedRelease(

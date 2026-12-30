@@ -951,7 +951,9 @@ class EndpointInbox extends _isc.EndpointRef {
   /// studysets: what they wrote there, and write, shows to them alone.
   /// Throws [NotFoundException] for a handle nobody has; at most 30 an hour
   /// with the caller's other answers about handles, as checking one
-  /// (`ProfileRefusal.tooManyHandleChecks`).
+  /// (`ProfileRefusal.tooManyHandleChecks`). Somebody on another server
+  /// (`bob@mastodon.example`) who wrote in a discussion is blocked as a
+  /// follower is, so doesn't follow the caller or their studysets either.
   _ida.Future<void> block(String handle) => caller.callServerEndpoint<void>(
     'inbox',
     'block',

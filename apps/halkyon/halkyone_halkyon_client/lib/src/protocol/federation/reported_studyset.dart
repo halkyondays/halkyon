@@ -12,7 +12,8 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
 
-/// A studyset another server reported, or a release of it.
+/// A studyset another server reported, or a release of it, or what was
+/// written in a discussion of it.
 abstract class ReportedStudyset
     implements _isc.SerializableModel, _isc.ProtocolSerialization {
   ReportedStudyset._({
@@ -35,9 +36,10 @@ abstract class ReportedStudyset
     );
   }
 
+  /// Its title, or how what was written begins.
   String title;
 
-  /// Which release's post; null for the studyset itself.
+  /// Which release's post; null for anything else.
   int? version;
 
   /// Its page; null while nobody may see it.

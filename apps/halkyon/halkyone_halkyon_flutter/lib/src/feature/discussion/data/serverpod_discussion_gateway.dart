@@ -233,6 +233,10 @@ class ServerpodDiscussionGateway(final protocol.Client _client)
       deleted: post.deleted,
       hidden: post.hidden,
       mine: post.mine,
+      url: switch (Uri.tryParse(post.url ?? '')) {
+        final url? when url.isScheme('https') || url.isScheme('http') => url,
+        _ => null,
+      },
     );
   }
 

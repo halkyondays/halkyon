@@ -32,6 +32,7 @@ abstract class DiscussionPostView
     required this.deleted,
     required this.hidden,
     required this.mine,
+    this.url,
   });
 
   factory DiscussionPostView({
@@ -47,6 +48,7 @@ abstract class DiscussionPostView
     required bool deleted,
     required bool hidden,
     required bool mine,
+    String? url,
   }) = _DiscussionPostViewImpl;
 
   factory DiscussionPostView.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -75,6 +77,7 @@ abstract class DiscussionPostView
       deleted: _is.BoolJsonExtension.fromJson(jsonSerialization['deleted']),
       hidden: _is.BoolJsonExtension.fromJson(jsonSerialization['hidden']),
       mine: _is.BoolJsonExtension.fromJson(jsonSerialization['mine']),
+      url: jsonSerialization['url'] as String?,
     );
   }
 
@@ -87,7 +90,8 @@ abstract class DiscussionPostView
   _is.UuidValue? parentId;
 
   /// Who wrote it, as their public profile shows them; null once deleted,
-  /// or when its writer has no public profile any more.
+  /// or when its writer has no public profile any more. Somebody on another
+  /// server has their address there as their handle, `bob@mastodon.example`.
   _i4q3oto5.FeedbackPerson? by;
 
   /// Whether its writer is the published studyset's author.
@@ -113,6 +117,9 @@ abstract class DiscussionPostView
   /// Whether the viewer wrote it.
   bool mine;
 
+  /// Where it is on the server it was written on; null for one from here.
+  String? url;
+
   /// Returns a shallow copy of this [DiscussionPostView]
   /// with some or all fields replaced by the given arguments.
   @_is.useResult
@@ -129,6 +136,7 @@ abstract class DiscussionPostView
     bool? deleted,
     bool? hidden,
     bool? mine,
+    String? url,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -146,6 +154,7 @@ abstract class DiscussionPostView
       'deleted': deleted,
       'hidden': hidden,
       'mine': mine,
+      if (url != null) 'url': url,
     };
   }
 
@@ -165,6 +174,7 @@ abstract class DiscussionPostView
       'deleted': deleted,
       'hidden': hidden,
       'mine': mine,
+      if (url != null) 'url': url,
     };
   }
 
@@ -195,6 +205,7 @@ class _DiscussionPostViewImpl extends DiscussionPostView {
     required bool deleted,
     required bool hidden,
     required bool mine,
+    String? url,
   }) : super._(
          id: id,
          kind: kind,
@@ -208,6 +219,7 @@ class _DiscussionPostViewImpl extends DiscussionPostView {
          deleted: deleted,
          hidden: hidden,
          mine: mine,
+         url: url,
        );
 
   /// Returns a shallow copy of this [DiscussionPostView]
@@ -227,6 +239,7 @@ class _DiscussionPostViewImpl extends DiscussionPostView {
     bool? deleted,
     bool? hidden,
     bool? mine,
+    Object? url = _Undefined,
   }) {
     return DiscussionPostView(
       id: id ?? this.id,
@@ -241,6 +254,7 @@ class _DiscussionPostViewImpl extends DiscussionPostView {
       deleted: deleted ?? this.deleted,
       hidden: hidden ?? this.hidden,
       mine: mine ?? this.mine,
+      url: url is String? ? url : this.url,
     );
   }
 }
