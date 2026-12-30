@@ -4,8 +4,8 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:halkyone_base_server/base.dart';
+import 'package:halkyone_halkyon_distribution/halkyone_halkyon_distribution.dart';
 import 'package:halkyone_halkyon_server/src/distribution/elsewhere.dart';
-import 'package:halkyone_halkyon_server/src/distribution/release_document.dart';
 import 'package:halkyone_halkyon_server/src/distribution/release_serving.dart';
 import 'package:halkyone_halkyon_server/src/explore/learner_count.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_studysets.dart';

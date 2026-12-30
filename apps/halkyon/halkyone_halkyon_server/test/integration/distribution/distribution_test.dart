@@ -9,9 +9,10 @@ import 'package:halkyone_federation/testing.dart';
 import 'package:halkyone_federation_server/federation.dart';
 import 'package:halkyone_federation_server/halkyone_federation_server.dart'
     show FederationBlockedDomain, FederationIdentity;
+import 'package:halkyone_halkyon_distribution/halkyone_halkyon_distribution.dart';
 import 'package:halkyone_halkyon_server/src/asset/asset_endpoint.dart';
 import 'package:halkyone_halkyon_server/src/distribution/elsewhere.dart';
-import 'package:halkyone_halkyon_server/src/distribution/release_document.dart';
+import 'package:halkyone_halkyon_server/src/distribution/index_notice.dart';
 import 'package:halkyone_halkyon_server/src/distribution/release_serving.dart';
 import 'package:halkyone_halkyon_server/src/distribution/studyset_sources.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
@@ -457,6 +458,40 @@ void main() {
           expect((await ask(path)).body, before);
         });
 
+        test('is told to the indexes as it is released and withdrawn, if its '
+            'author is visible', () async {
+          final keys = await Ed25519KeyPair.generate();
+          StudysetSources.use(
+            pod,
+            StudysetSources.from(
+              'index.example,direct',
+              sums: 'sums.example+${keys.multikey}',
+            ),
+          );
+          List<String> told() => [
+            for (final request in network.sent)
+              if (request.uri.path.startsWith('/$releasesPath/'))
+                '${request.uri}',
+          ];
+          Future<void> notice() async => await noticeIndexes(
+            sessionBuilder.build(),
+            (await PublishedStudyset.db.find(session)).single,
+          );
+          await publish(isVisible: false);
+          await notice();
+          expect(told(), isEmpty);
+          await endpoints.federation.choose(signedIn(ada), true);
+          await notice();
+          final address = 'halkyon.example/s/${await nameOf('Japanese')}';
+          expect(told(), [
+            'https://index.example/$releasesPath/$address',
+            'https://sums.example/$releasesPath/$address',
+          ]);
+          for (final request in network.sent) {
+            expect('${request.uri} ${request.headers}', isNot(contains('ada')));
+          }
+        });
+
         test('is found here by its address too, as the one it is', () async {
           final (studyset: _, :publication) = await publish();
           final entry = await find(
@@ -549,6 +584,141 @@ void main() {
           final none = await get('/2');
           expect(none.statusCode, 404);
           await none.drain<void>();
+        });
+      });
+
+      group('An index', () {
+        const address = StudysetAddress('other.example', 'nihongo-ab23');
+        late Ed25519KeyPair keys;
+        late Map<int, String> sums;
+        late List<String> asked;
+
+        /// Has the operator trust the index, which says [sums].
+        void trust({Ed25519KeyPair? key, String sources = 'direct'}) =>
+            StudysetSources.use(
+              pod,
+              StudysetSources.from(
+                sources,
+                sums: 'index.example+${(key ?? keys).multikey}',
+              ),
+            );
+
+        setUp(() async {
+          keys = await Ed25519KeyPair.generate();
+          sums = {};
+          asked = [];
+          network.hosts['index.example'] = (request) async {
+            asked.add(request.uri.path);
+            final version = int.tryParse(request.uri.pathSegments.last);
+            final hash = sums[version];
+            return hash == null || request.uri.pathSegments.first != 'sums'
+                ? HttpAnswer(404)
+                : _Other.json(
+                    (await ReleaseSum.sign(
+                      index: 'index.example',
+                      keys: keys,
+                      address: address,
+                      version: version!,
+                      hash: hash,
+                    )).toJson(),
+                  );
+          };
+          other.release(1);
+        });
+
+        Future<ElsewhereRelease> pin() async =>
+            (await ElsewhereRelease.db.find(session)).single;
+
+        Future<int> check() => checkSums(session, now: clock.now());
+
+        test('vouches for a release as it is first fetched', () async {
+          trust();
+          sums[1] = other.document(1).hash;
+          await find(nihongo);
+          expect((await pin()).vouchedAt, isNotNull);
+          expect(asked, ['/sums/v1/$address/1']);
+          // Once is enough.
+          expect(await check(), 0);
+          await contentOf(await find(nihongo));
+          expect(asked, hasLength(1));
+        });
+
+        test('that says another hash has the release refused, and nothing '
+            'kept of it', () async {
+          trust();
+          sums[1] = 'sha256:${'0' * 64}';
+          await expectLater(
+            find(nihongo),
+            refused(ElsewhereRefusal.changed),
+          );
+          expect(await ElsewhereRelease.db.find(session), isEmpty);
+          expect(
+            [
+              for (final each in repositoriesFolder.listSync(recursive: true))
+                if (each is File) each.path,
+            ],
+            isEmpty,
+          );
+        });
+
+        test("that can't say has it taken, and is asked again later, when "
+            'another hash still refuses it', () async {
+          trust();
+          final entry = await find(nihongo);
+          expect((await pin()).vouchedAt, isNull);
+          expect(await check(), 0);
+          sums[1] = 'sha256:${'0' * 64}';
+          expect(await check(), 1);
+          await expectLater(
+            contentOf(entry),
+            refused(ElsewhereRefusal.changed),
+          );
+          await expectLater(
+            find(nihongo),
+            refused(ElsewhereRefusal.changed),
+          );
+          // Its word counts while the operator takes it.
+          StudysetSources.use(pod, StudysetSources.from(null));
+          expect(await contentOf(entry), other.releases[1]!.json);
+          trust();
+          // And it may put itself right.
+          sums[1] = other.document(1).hash;
+          expect(await check(), 0);
+          expect((await pin()).contradictedAt, isNull);
+          expect(await contentOf(entry), other.releases[1]!.json);
+        });
+
+        test("whose word isn't signed with the key the operator named says "
+            'nothing', () async {
+          trust(key: await Ed25519KeyPair.generate());
+          sums[1] = 'sha256:${'0' * 64}';
+          await find(nihongo);
+          expect((await pin()).vouchedAt, isNull);
+          expect(await check(), 0);
+          expect((await pin()).contradictedAt, isNull);
+        });
+
+        test('is asked for nothing unless the operator says so', () async {
+          await find(nihongo);
+          expect(await check(), 0);
+          expect(asked, isEmpty);
+        });
+
+        test('gives a release in the place of its instance, or that one is '
+            'asked', () async {
+          trust(sources: 'index.example,direct');
+          final entry = await find(nihongo);
+          expect(asked.first, '/$releasesPath/$address');
+          expect(await contentOf(entry), other.releases[1]!.json);
+          other.asked.clear();
+          network.hosts['index.example'] = other.answer;
+          network.hosts.remove('other.example');
+          other.release(2);
+          await ElsewhereStudyset.db.deleteWhere(
+            session,
+            where: (t) => t.id.notEquals(null),
+          );
+          expect((await find(nihongo)).version, 2);
         });
       });
 

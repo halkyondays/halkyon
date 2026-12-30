@@ -6177,7 +6177,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get publishElsewhere =>
-      'You\'re visible in the fediverse, so people on other Halkyon instances can add it as well, with its flashcards and files. If you take it back later, those instances and their learners may keep what they have.';
+      'You\'re visible in the fediverse, so people on other Halkyon instances can add it as well, with its flashcards and files, and indexes can list it for everyone to find. If you take it back later, all of them may keep what they have.';
 
   @override
   String get publishName => 'Name';
@@ -6759,7 +6759,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fediverseHelp =>
-      'People on Mastodon and other services can follow you and the studysets you publish, and get a post about each release. Everyone can open your studysets\' pages on the web: title, description and how much they hold. People on other Halkyon instances can add those studysets, with their flashcards and files. Questions, answers and comments you write about studysets visible there are public too, and people there can ask and reply. Switched off, all of it is hidden and your followers are kept for when you switch it on again. What other services got already, they may keep.';
+      'People on Mastodon and other services can follow you and the studysets you publish, and get a post about each release. Everyone can open your studysets\' pages on the web: title, description and how much they hold. People on other Halkyon instances can add those studysets, with their flashcards and files, and indexes can list them for everyone to find. Questions, answers and comments you write about studysets visible there are public too, and people there can ask and reply. Switched off, all of it is hidden and your followers are kept for when you switch it on again. What other services got already, they may keep.';
 
   @override
   String get fediverseNeedsProfile => 'Needs a public profile first.';
@@ -6769,7 +6769,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fediverseAsk =>
-      'Everyone will be able to see your profile and the pages of the studysets you published, and people on other services can follow them. People on other Halkyon instances can add them, with their flashcards and files. What you write in discussions about such studysets from then on is public too. Your handle can\'t be changed any more. You can switch this off at any time, but copies on other services may stay.';
+      'Everyone will be able to see your profile and the pages of the studysets you published, and people on other services can follow them. People on other Halkyon instances can add them, with their flashcards and files, and indexes can list them for everyone to find. What you write in discussions about such studysets from then on is public too. Your handle can\'t be changed any more. You can switch this off at any time, but copies on other services may stay.';
 
   @override
   String get fediverseAskConfirm => 'Make visible';

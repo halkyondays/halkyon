@@ -26,6 +26,8 @@ abstract class ElsewhereRelease
     required this.hash,
     required this.about,
     required this.usedAt,
+    this.vouchedAt,
+    this.contradictedAt,
   });
 
   factory ElsewhereRelease({
@@ -35,6 +37,8 @@ abstract class ElsewhereRelease
     required String hash,
     required String about,
     required DateTime usedAt,
+    DateTime? vouchedAt,
+    DateTime? contradictedAt,
   }) = _ElsewhereReleaseImpl;
 
   factory ElsewhereRelease.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -45,6 +49,14 @@ abstract class ElsewhereRelease
       hash: jsonSerialization['hash'] as String,
       about: jsonSerialization['about'] as String,
       usedAt: _is.DateTimeJsonExtension.fromJson(jsonSerialization['usedAt']),
+      vouchedAt: jsonSerialization['vouchedAt'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(jsonSerialization['vouchedAt']),
+      contradictedAt: jsonSerialization['contradictedAt'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(
+              jsonSerialization['contradictedAt'],
+            ),
     );
   }
 
@@ -71,6 +83,14 @@ abstract class ElsewhereRelease
   /// When somebody here last needed it, in UTC.
   DateTime usedAt;
 
+  /// When the index the operator trusts (`STUDYSET_SUMS`) vouched for the
+  /// same hash, in UTC; null while it hasn't.
+  DateTime? vouchedAt;
+
+  /// When that index first said another hash than this, in UTC: nobody is
+  /// given it while an index is trusted; null where it never did.
+  DateTime? contradictedAt;
+
   @override
   _is.Table<int?> get table => t;
 
@@ -84,6 +104,8 @@ abstract class ElsewhereRelease
     String? hash,
     String? about,
     DateTime? usedAt,
+    DateTime? vouchedAt = const _is.$UndefinedDateTime(),
+    DateTime? contradictedAt = const _is.$UndefinedDateTime(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -95,6 +117,8 @@ abstract class ElsewhereRelease
       'hash': hash,
       'about': about,
       'usedAt': usedAt.toJson(),
+      if (vouchedAt != null) 'vouchedAt': vouchedAt?.toJson(),
+      if (contradictedAt != null) 'contradictedAt': contradictedAt?.toJson(),
     };
   }
 
@@ -141,6 +165,8 @@ class _ElsewhereReleaseImpl extends ElsewhereRelease {
     required String hash,
     required String about,
     required DateTime usedAt,
+    DateTime? vouchedAt,
+    DateTime? contradictedAt,
   }) : super._(
          id: id,
          elsewhereStudysetId: elsewhereStudysetId,
@@ -148,6 +174,8 @@ class _ElsewhereReleaseImpl extends ElsewhereRelease {
          hash: hash,
          about: about,
          usedAt: usedAt,
+         vouchedAt: vouchedAt,
+         contradictedAt: contradictedAt,
        );
 
   /// Returns a shallow copy of this [ElsewhereRelease]
@@ -161,6 +189,8 @@ class _ElsewhereReleaseImpl extends ElsewhereRelease {
     String? hash,
     String? about,
     DateTime? usedAt,
+    DateTime? vouchedAt = const _is.$UndefinedDateTime(),
+    DateTime? contradictedAt = const _is.$UndefinedDateTime(),
   }) {
     return ElsewhereRelease(
       id: id is int? ? id : this.id,
@@ -169,6 +199,12 @@ class _ElsewhereReleaseImpl extends ElsewhereRelease {
       hash: hash ?? this.hash,
       about: about ?? this.about,
       usedAt: usedAt ?? this.usedAt,
+      vouchedAt: vouchedAt is _is.UndefinedSentinel
+          ? this.vouchedAt
+          : vouchedAt,
+      contradictedAt: contradictedAt is _is.UndefinedSentinel
+          ? this.contradictedAt
+          : contradictedAt,
     );
   }
 }
@@ -201,6 +237,18 @@ class ElsewhereReleaseUpdateTable
     table.usedAt,
     value,
   );
+
+  _is.ColumnValue<DateTime, DateTime> vouchedAt(DateTime? value) =>
+      _is.ColumnValue(
+        table.vouchedAt,
+        value,
+      );
+
+  _is.ColumnValue<DateTime, DateTime> contradictedAt(DateTime? value) =>
+      _is.ColumnValue(
+        table.contradictedAt,
+        value,
+      );
 }
 
 class ElsewhereReleaseTable extends _is.Table<int?> {
@@ -227,6 +275,14 @@ class ElsewhereReleaseTable extends _is.Table<int?> {
       'usedAt',
       this,
     );
+    vouchedAt = _is.ColumnDateTime(
+      'vouchedAt',
+      this,
+    );
+    contradictedAt = _is.ColumnDateTime(
+      'contradictedAt',
+      this,
+    );
   }
 
   late final ElsewhereReleaseUpdateTable updateTable;
@@ -247,6 +303,14 @@ class ElsewhereReleaseTable extends _is.Table<int?> {
   /// When somebody here last needed it, in UTC.
   late final _is.ColumnDateTime usedAt;
 
+  /// When the index the operator trusts (`STUDYSET_SUMS`) vouched for the
+  /// same hash, in UTC; null while it hasn't.
+  late final _is.ColumnDateTime vouchedAt;
+
+  /// When that index first said another hash than this, in UTC: nobody is
+  /// given it while an index is trusted; null where it never did.
+  late final _is.ColumnDateTime contradictedAt;
+
   @override
   List<_is.Column> get columns => [
     id,
@@ -255,6 +319,8 @@ class ElsewhereReleaseTable extends _is.Table<int?> {
     hash,
     about,
     usedAt,
+    vouchedAt,
+    contradictedAt,
   ];
 }
 

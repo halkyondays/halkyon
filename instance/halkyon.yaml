@@ -37,6 +37,7 @@ x-halkyon-environment: &halkyon-environment
   FILE_MAX_MB: ${FILE_MAX_MB:-}
   REPOSITORIES_DIR: /app/repositories
   STUDYSET_SOURCES: ${HALKYON_STUDYSET_SOURCES:-}
+  STUDYSET_SUMS: ${HALKYON_STUDYSET_SUMS:-}
 
 services:
   halkyon-server:

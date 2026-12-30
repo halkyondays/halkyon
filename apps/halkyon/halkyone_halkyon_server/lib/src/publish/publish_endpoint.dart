@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:clock/clock.dart';
 import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_federation_server/federation.dart'
     show HalkyoneFederation;
+import 'package:halkyone_halkyon_distribution/halkyone_halkyon_distribution.dart';
 import 'package:halkyone_halkyon_server/src/distribution/elsewhere.dart';
+import 'package:halkyone_halkyon_server/src/distribution/index_notice.dart';
 import 'package:halkyone_halkyon_server/src/explore/learner_count.dart';
 import 'package:halkyone_halkyon_server/src/federation/announcements.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
@@ -14,7 +17,6 @@ import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:halkyone_halkyon_server/src/publish/published_files.dart';
 import 'package:halkyone_halkyon_server/src/publish/published_parts.dart';
 import 'package:halkyone_halkyon_server/src/publish/release_files.dart';
-import 'package:halkyone_halkyon_server/src/publish/release_license.dart';
 import 'package:halkyone_halkyon_server/src/publish/release_repository.dart';
 import 'package:halkyone_halkyon_server/src/publish/release_tags.dart';
 import 'package:serverpod/serverpod.dart';
@@ -211,6 +213,7 @@ class PublishEndpoint extends Endpoint {
         transaction: transaction,
       );
     });
+    unawaited(noticeIndexes(session, withdrawn));
     return await _publicationOf(session, withdrawn);
   }
 
@@ -397,6 +400,7 @@ class PublishEndpoint extends Endpoint {
           );
           return back;
         });
+        unawaited(noticeIndexes(session, back));
         return await _publicationOf(session, back);
       }
       throw PublishRefusedException(reason: PublishRefusal.nothingChanged);
@@ -522,6 +526,7 @@ class PublishEndpoint extends Endpoint {
         );
         return published;
       });
+      unawaited(noticeIndexes(session, published));
       return await _publicationOf(session, published);
     } on Object catch (error) {
       await repository.undo(released, version);

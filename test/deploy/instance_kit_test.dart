@@ -262,6 +262,31 @@ void main() {
     );
   });
 
+  test('the index of studysets is given settings it reads alone, and what an '
+      "operator puts into a Halkyon server's to use one is read too", () {
+    final reads = {
+      for (final match in RegExp("'(INDEX_[A-Z_]+)'").allMatches(
+        File('apps/halkyon/halkyone_halkyon_index/lib/src/index_settings.dart')
+            .readAsStringSync(),
+      ))
+        match.group(1)!,
+    };
+    final environment = _environmentOf(
+      _servicesOf('$kit/studyset-index.yaml'),
+      'halkyon-index',
+    );
+    expect(environment.keys, contains('INDEX_KEY'));
+    expect(environment.keys.toSet().difference(reads), isEmpty);
+    expect(
+      _environmentOf(_servicesOf('$kit/halkyon.yaml'), 'halkyon-server').keys,
+      containsAll(['STUDYSET_SOURCES', 'STUDYSET_SUMS']),
+    );
+    expect(
+      File('$kit/caddy/studyset-index.caddy').readAsStringSync(),
+      contains('reverse_proxy halkyon-index:8080'),
+    );
+  });
+
   test("the sidecars hand their app's server settings it reads", () {
     for (final (file, app, settings) in [
       ('languagetool.yaml', 'halkyon', {'LANGUAGETOOL_URL'}),

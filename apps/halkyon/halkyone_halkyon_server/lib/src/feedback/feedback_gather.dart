@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:halkyone_base_server/base.dart';
+import 'package:halkyone_halkyon_distribution/halkyone_halkyon_distribution.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
-import 'package:halkyone_halkyon_server/src/publish/release_license.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
 import 'package:serverpod_offline_sync_server/serverpod_offline_sync_server.dart';

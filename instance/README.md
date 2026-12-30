@@ -188,6 +188,7 @@ $ ./compose up -d
 |---|---|---|
 | `halkyon-web.yaml`, `myrmex-web.yaml` | the app in a browser | a domain of its own (`…_WEB_ORIGIN`) |
 | `halkyon-federation.yaml` | Halkyon's people and published studysets followed from Mastodon and the like, and their discussions shared with them, and people there followed from Halkyon, each for who switches it on; their studysets are then given to other Halkyon instances too, whole | `HALKYON_FEDERATION_KEY` in `.env`, 32 random characters or more (`openssl rand -hex 32`), kept for good like the other secrets; a domain that never changes. Operators block servers and read what other servers report under *Settings*, *This instance*, *Fediverse*; people remove and block their followers under *Settings*, *Privacy* |
+| `studyset-index.yaml` | an index of studysets published on any Halkyon instance, for everyone (*An index of your own*) | with `halkyon.yaml`; a domain of its own (`STUDYSET_INDEX_DOMAIN`), `STUDYSET_INDEX_KEY` (`openssl rand -hex 32`, kept for good), up to 50 GB of disk (`STUDYSET_INDEX_MAX_GB`) |
 | `languagetool.yaml` | Halkyon's grammar checks | ~2 GB of memory |
 | `jellyfin.yaml` | Jellyfin, whose films Halkyon suggests | `JELLYFIN_DOMAIN`, `JELLYFIN_MEDIA` |
 | `maps.yaml` | Taygete's map from this host | ~90 GB of disk for Europe (45 GB, twice while refreshing), up to 1.5 GB of memory while it refreshes, a month apart |
@@ -215,6 +216,36 @@ studyset is from (`cache.example.org,direct`; without `direct`, only the others)
 none. Servers blocked under *Settings*, *This instance*, *Fediverse* are not asked. What is
 published here goes to others only with `halkyon-federation.yaml`, and only of people who made
 themselves visible.
+
+An index keeps releases for others and vouches that a version never changes. To use one, name
+it in both settings: `HALKYON_STUDYSET_SOURCES=index.example.org,direct` asks it first, and
+`HALKYON_STUDYSET_SUMS` takes its word on hashes, with the key `https://index.example.org/key`
+says. A release it contradicts is refused; while it can't say, the release is taken and the
+index asked again daily. It is told of what is released here by people who are visible, and
+never who asks for what.
+
+### An index of your own
+
+`studyset-index.yaml` runs one, for this instance or for everyone. It is public, has no
+accounts, and comes to know a studyset as somebody asks for its address. Out of it, with all
+that is kept of it, and in again:
+
+```sh
+./compose exec halkyon-index ./bin/index block example.org             # a whole instance
+./compose exec halkyon-index ./bin/index block example.org/s/greek-x7k2
+./compose exec halkyon-index ./bin/index blocked
+./compose exec halkyon-index ./bin/index unblock example.org
+```
+
+People may ask you to take something out, for its rights or because it is about them. The
+backups hold its hashes and what is blocked, not the releases, which it fetches again. To
+restore them, unpack the newest `index-….tar` into the volume while it is stopped:
+
+```sh
+./compose stop halkyon-index
+./compose run --rm --no-deps -T --entrypoint tar halkyon-index -C /data -xf - <backups/index-….tar
+./compose start halkyon-index
+```
 
 ## Behind another server's proxy
 

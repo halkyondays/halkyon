@@ -6,10 +6,11 @@ import 'package:path/path.dart' as p;
 
 /// The Dockerfiles whose build stage resolves the workspace with Dart's own
 /// image (`FROM dart:<version> AS <stage>`), built by a release: each app's
-/// server, with its passkey page (ADR 0077, D6), and Halkyon's curator.
+/// server, with its passkey page (ADR 0077, D6), and Halkyon's curator and index.
 const dartImages = [
   'apps/halkyon/halkyone_halkyon_server/Dockerfile',
   'apps/halkyon/halkyone_halkyon_curator/Dockerfile',
+  'apps/halkyon/halkyone_halkyon_index/Dockerfile',
   'apps/taygete/halkyone_taygete_server/Dockerfile',
   'apps/myrmex/halkyone_myrmex_server/Dockerfile',
   'apps/enhydra/halkyone_enhydra_server/Dockerfile',

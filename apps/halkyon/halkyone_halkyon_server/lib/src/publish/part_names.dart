@@ -1,14 +1,13 @@
 import 'dart:math';
 
+import 'package:halkyone_halkyon_distribution/halkyone_halkyon_distribution.dart'
+    show partNameAlphabet;
+
 // The names in studysets' addresses, `/s/japanese-x7k2` (ADR 0065, D5): what
 // the studyset was called, and four random characters, so that nobody hogs
 // "japanese" and a name says nothing of where the studyset is.
 
 final _random = Random.secure();
-
-/// What the random part is made of: lower-case letters and digits, without
-/// those taken for one another (0 and o, 1, i and l, u and v).
-const partNameAlphabet = '23456789abcdefghjkmnpqrstwxyz';
 
 /// The longest the part before the random one is.
 const maxPartSlugLength = 50;

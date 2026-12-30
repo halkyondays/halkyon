@@ -1,0 +1,53 @@
+import 'package:halkyone_halkyon_server/src/distribution/studyset_sources.dart';
+import 'package:test/test.dart';
+
+void main() {
+  test('Studysets come from their own instance unless said otherwise', () {
+    expect(StudysetSources.from(null).hosts, ['direct']);
+    expect(StudysetSources.from(' ').hosts, ['direct']);
+    expect(StudysetSources.from('OFF').hosts, isEmpty);
+    expect(
+      StudysetSources.from('Index.halky.one, direct').hosts,
+      ['index.halky.one', 'direct'],
+    );
+  });
+
+  test('What is no domain is refused', () {
+    for (final value in [
+      'on',
+      'https://index.halky.one',
+      'index.halky.one/x',
+      'localhost',
+      'direct,,index.halky.one',
+      'index.halky.one:8080',
+    ]) {
+      expect(
+        () => StudysetSources.from(value),
+        throwsStateError,
+        reason: value,
+      );
+    }
+  });
+
+  test("Nobody's word on hashes is taken unless the operator names an index "
+      'with its key', () {
+    const key = 'z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK';
+    for (final none in [null, '', ' ', 'off']) {
+      expect(StudysetSources.from(null, sums: none).sums, isNull);
+    }
+    final sources = StudysetSources.from(
+      'index.halky.one,direct',
+      sums: 'sums.example+$key',
+    );
+    expect('${sources.sums}', 'sums.example+$key');
+    expect(sources.indexes, {'index.halky.one', 'sums.example'});
+    expect(StudysetSources.from(null).indexes, isEmpty);
+    for (final wrong in ['on', 'sums.example', 'sums.example+x', key]) {
+      expect(
+        () => StudysetSources.from(null, sums: wrong),
+        throwsStateError,
+        reason: wrong,
+      );
+    }
+  });
+}

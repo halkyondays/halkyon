@@ -2,7 +2,7 @@
 # Dumps every app's database, and Halkyon's release repositories, into BACKUP_DIR (unset:
 # ./backups), keeping the newest BACKUP_KEEP of each (unset: 7). ./update.sh runs it before
 # every update; run it from cron too. People's files are in the databases (ADR 0057, D8),
-# so the dumps hold them too. Restoring: README.
+# so the dumps hold them too. Of an index of studysets, its hashes. Restoring: README.
 #
 # Off this host, where .env names a restic repository (RESTIC_REPOSITORY and its
 # RESTIC_PASSWORD): each run's dumps go there too, encrypted, and restic keeps 24 hourly,
@@ -85,8 +85,21 @@ if ./compose ps --status running --services | grep -qx halkyon-server; then
   made="${made:-} $file"
 fi
 
+# The index of studysets, where it runs: the hashes it vouches for and what is blocked. The
+# releases it keeps are fetched again.
+if ./compose ps --status running --services | grep -qx halkyon-index; then
+  file="$dir/index-$stamp.tar"
+  ./compose exec -T --workdir /data halkyon-index sh -c '
+    find . \( -name studyset.json -o -path ./blocked.txt \) -print0 |
+      tar --null --no-recursion -T - -cf -
+  ' >"$file.partial"
+  mv "$file.partial" "$file"
+  echo "Dumped the index of studysets to $file."
+  made="${made:-} $file"
+fi
+
 # The newest $keep of each kind. (The names are ours: letters, digits, dashes.)
-for kind in $databases repositories; do
+for kind in $databases repositories index; do
   # shellcheck disable=SC2012
   ls -1t "$dir/$kind"-*.* 2>/dev/null | tail -n +"$((keep + 1))" | xargs -r rm --
 done

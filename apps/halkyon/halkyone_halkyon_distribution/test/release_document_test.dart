@@ -1,8 +1,7 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
-import 'package:halkyone_halkyon_server/src/distribution/release_document.dart';
-import 'package:halkyone_halkyon_server/src/distribution/studyset_sources.dart';
+import 'package:halkyone_halkyon_distribution/halkyone_halkyon_distribution.dart';
 import 'package:test/test.dart';
 
 ReleasedFile _file(String path, String text) => (
@@ -207,35 +206,6 @@ void main() {
           () => ReleaseDocument.read(jsonEncode(document.toJson())),
           throwsFormatException,
           reason: path,
-        );
-      }
-    });
-  });
-
-  group('The sources', () {
-    test('are the own instance of a studyset unless said otherwise', () {
-      expect(StudysetSources.from(null).hosts, ['direct']);
-      expect(StudysetSources.from(' ').hosts, ['direct']);
-      expect(StudysetSources.from('OFF').hosts, isEmpty);
-      expect(
-        StudysetSources.from('Index.halky.one, direct').hosts,
-        ['index.halky.one', 'direct'],
-      );
-    });
-
-    test('refuse what is no domain', () {
-      for (final value in [
-        'on',
-        'https://index.halky.one',
-        'index.halky.one/x',
-        'localhost',
-        'direct,,index.halky.one',
-        'index.halky.one:8080',
-      ]) {
-        expect(
-          () => StudysetSources.from(value),
-          throwsStateError,
-          reason: value,
         );
       }
     });

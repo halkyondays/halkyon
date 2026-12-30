@@ -428,7 +428,7 @@ class DictionaryReloadReloadDictionariesFutureCall extends _is.FutureCall
   );
 }
 
-/// Prunes, and logs how many releases went.
+/// Checks, then prunes, and logs how many releases went.
 class ElsewherePruneReleasesFutureCall extends _is.FutureCall
     implements _is.InvokableFutureCall {
   @override

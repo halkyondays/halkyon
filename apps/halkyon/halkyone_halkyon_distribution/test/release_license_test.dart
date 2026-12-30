@@ -1,4 +1,4 @@
-import 'package:halkyone_halkyon_server/src/publish/release_license.dart';
+import 'package:halkyone_halkyon_distribution/halkyone_halkyon_distribution.dart';
 import 'package:test/test.dart';
 
 void main() {

@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_federation_server/federation.dart';
+import 'package:halkyone_halkyon_distribution/halkyone_halkyon_distribution.dart';
 import 'package:halkyone_halkyon_server/src/discussion/discussion_rules.dart';
-import 'package:halkyone_halkyon_server/src/distribution/release_document.dart';
 import 'package:halkyone_halkyon_server/src/distribution/studyset_sources.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_threads.dart';
 import 'package:halkyone_halkyon_server/src/federation/release_notes.dart';

@@ -14,7 +14,7 @@ servers and everything needed to host an instance are published.
 
 ## Layout
 
-- `apps/<app>/`: each app's server, generated client and Flutter app, Halkyon's curator,
+- `apps/<app>/`: each app's server, generated client and Flutter app, Halkyon's curator, index,
   core, agent and reading companion beside them.
 - `packages/`: what the apps share, taken by path:
   [`halkyone_ui`](packages/halkyone_ui/README.md) (the look: theme, bundled Noto Sans,

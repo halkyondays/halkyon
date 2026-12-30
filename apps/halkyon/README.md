@@ -40,6 +40,8 @@ other apps and the packages they share ([the repository's README](../../README.m
 | `halkyone_halkyon_agent` | Halkyon's agent, which reads and suggests through MCP | AGPL-3.0-or-later |
 | `halkyone_halkyon_companion` | The reading companion, an extension for Chrome and Firefox | AGPL-3.0-or-later |
 | `halkyone_halkyon_curator` | Turns dictionary sources into the files the server loads | AGPL-3.0-or-later |
+| `halkyone_halkyon_distribution` | How published studysets travel between instances and the index | BSD-3-Clause |
+| `halkyone_halkyon_index` | An index of published studysets anyone can run: keeps, vouches, finds | BSD-3-Clause |
 
 It builds on the shared packages in `packages/`: `halkyone_base` (sign-in, accounts, the
 instance's basics; a Serverpod module), `halkyone_app` (instances, sign-in, sync),

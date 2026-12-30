@@ -20,6 +20,10 @@ dependencies:
   # (ADR 0050): a Serverpod module of its own.
   halkyone_federation_server:
     path: ../../../packages/halkyone_federation_server
+  # How published studysets travel between instances and the index (ADR 0005,
+  # stage 5).
+  halkyone_halkyon_distribution:
+    path: ../halkyone_halkyon_distribution
   # The sync engine's spaces kept in step with the module's shared spaces.
   halkyone_sync_server:
     path: ../../../packages/halkyone_sync_server

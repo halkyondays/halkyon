@@ -15,6 +15,8 @@ workspace:
   - apps/halkyon/halkyone_halkyon_companion
   - apps/halkyon/halkyone_halkyon_client
   - apps/halkyon/halkyone_halkyon_core
+  - apps/halkyon/halkyone_halkyon_distribution
+  - apps/halkyon/halkyone_halkyon_index
   - apps/halkyon/halkyone_halkyon_server
   - apps/halkyon/halkyone_halkyon_flutter
   - apps/halkyon/halkyone_halkyon_curator

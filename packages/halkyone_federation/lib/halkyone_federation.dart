@@ -25,7 +25,7 @@ export 'src/crypto/ed25519_keys.dart';
 export 'src/crypto/rsa_keys.dart';
 export 'src/net/http_message.dart';
 export 'src/net/public_address.dart';
-export 'src/net/sender_limit.dart' show SenderLimit;
+export 'src/net/sender_limit.dart' show RateLimiter, SenderLimit;
 export 'src/net/transport.dart';
 export 'src/signatures/http_signature.dart';
 export 'src/signatures/object_proof.dart';

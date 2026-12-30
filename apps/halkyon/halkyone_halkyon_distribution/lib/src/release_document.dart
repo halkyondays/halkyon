@@ -1,8 +1,7 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
-import 'package:halkyone_halkyon_server/src/publish/part_names.dart';
-import 'package:serverpod/serverpod.dart' show Uuid;
+import 'package:uuid/uuid.dart' show Uuid;
 
 // How published studysets travel between instances (ADR 0005, stage 5), as
 // Go's modules do: whoever has a release, its own instance or another that
@@ -32,6 +31,11 @@ const aboutPath = 'release.json';
 /// Where the files a release's content names are.
 const filesFolder = 'files/';
 
+/// What the random part of a studyset's name is made of (`japanese-x7k2`):
+/// lower-case letters and digits, without those taken for one another (0 and
+/// o, 1, i and l, u and v).
+const partNameAlphabet = '23456789abcdefghjkmnpqrstwxyz';
+
 /// The namespace of addresses among name-based UUIDs (RFC 9562).
 const _urlNamespace = '6ba7b811-9dad-11d1-80b4-00c04fd430c8';
 
@@ -42,9 +46,7 @@ bool isSha256(String text) => _hash.hasMatch(text);
 
 /// Where a published studyset is, for good, on whichever instance:
 /// `halkyon.li/s/japanese-x7k2` (ADR 0065, D5).
-final class StudysetAddress {
-  const StudysetAddress(this.host, this.name);
-
+final class const StudysetAddress(final String host, final String name) {
   /// What people paste: the address, or its page's URL; null for anything
   /// else, and for a host that is no domain.
   static StudysetAddress? tryParse(String text) {
@@ -66,9 +68,6 @@ final class StudysetAddress {
   }
 
   static final _halkyons = RegExp('-[$partNameAlphabet]{4}\$');
-
-  final String host;
-  final String name;
 
   /// Its page.
   Uri get page => Uri.parse('https://$this');
@@ -126,16 +125,19 @@ ReleaseCounts _counts(Object? json) => switch (json) {
 /// The releases of a published studyset, the newest first, and its author
 /// as they are now. For a studyset inside a published one, only [within]:
 /// a studyset is had whole.
-final class ReleaseListing {
-  const ReleaseListing({
-    required this.address,
-    this.within,
-    this.author = (address: '', name: ''),
-    this.releases = const [],
-  });
+final class const ReleaseListing({
+  required final StudysetAddress address,
 
+  /// The published studyset this one is inside of; null for that one.
+  final StudysetAddress? within,
+
+  /// Its author's address (`ada@halkyon.li`) and display name, empty for
+  /// none.
+  final ({String address, String name}) author = (address: '', name: ''),
+  final List<ListedRelease> releases = const [],
+}) {
   /// Reads [text]; throws a [FormatException] for anything else.
-  factory ReleaseListing.read(String text) {
+  factory read(String text) {
     final json = _object(text);
     final address = _address(json['address']);
     if (json['within'] case final Object within) {
@@ -160,17 +162,6 @@ final class ReleaseListing {
     };
   }
 
-  final StudysetAddress address;
-
-  /// The published studyset this one is inside of; null for that one.
-  final StudysetAddress? within;
-
-  /// Its author's address (`ada@halkyon.li`) and display name, empty for
-  /// none.
-  final ({String address, String name}) author;
-
-  final List<ListedRelease> releases;
-
   Map<String, Object?> toJson() => {
     'format': releaseFormat,
     'address': '$address',
@@ -184,17 +175,15 @@ final class ReleaseListing {
 }
 
 /// A release as a [ReleaseListing] names it.
-final class ListedRelease {
-  const ListedRelease({
-    required this.version,
-    required this.releasedAt,
-    required this.license,
-    required this.counts,
-    this.notes = '',
-    this.tags = const [],
-  });
-
-  factory ListedRelease._(Object? json) => switch (json) {
+final class const ListedRelease({
+  required final int version,
+  required final DateTime releasedAt,
+  required final String license,
+  required final ReleaseCounts counts,
+  final String notes = '',
+  final List<String> tags = const [],
+}) {
+  factory _(Object? json) => switch (json) {
     {
       'version': final int version,
       'releasedAt': final String releasedAt,
@@ -218,13 +207,6 @@ final class ListedRelease {
     _ => throw const FormatException('No release'),
   };
 
-  final int version;
-  final DateTime releasedAt;
-  final String license;
-  final String notes;
-  final List<String> tags;
-  final ReleaseCounts counts;
-
   Map<String, Object?> toJson() => {
     'version': version,
     'releasedAt': releasedAt.toUtc().toIso8601String(),
@@ -238,27 +220,31 @@ final class ListedRelease {
 /// What a release says of itself, never changed: it is a file of the
 /// release as any other ([aboutPath]), so its hash holds for it too, and for
 /// whose release it is and which.
-final class ReleaseAbout {
-  const ReleaseAbout({
-    required this.address,
-    required this.version,
-    required this.releasedAt,
-    required this.notes,
-    required this.title,
-    required this.license,
-    required this.counts,
-    this.secondaryTitle,
-    this.description,
-    this.frontLanguage,
-    this.backLanguage,
-    this.licenseHolder,
-    this.licenseYear,
-    this.basedOn,
-    this.colorName,
-  });
+final class const ReleaseAbout({
+  required final StudysetAddress address,
+  required final int version,
+  required final DateTime releasedAt,
 
+  /// What changed; empty for nothing said.
+  required final String notes,
+  required final String title,
+  required final String license,
+  required final ReleaseCounts counts,
+  final String? secondaryTitle,
+
+  /// Rich text, as its JSON.
+  final String? description,
+  final String? frontLanguage,
+  final String? backLanguage,
+  final String? licenseHolder,
+  final int? licenseYear,
+
+  /// Where the studyset it is a copy of is.
+  final String? basedOn,
+  final String? colorName,
+}) {
   /// Reads [text]; throws a [FormatException] for anything else.
-  factory ReleaseAbout.read(String text) {
+  factory read(String text) {
     final json = _object(text);
     String? maybe(String name) => switch (json[name]) {
       null => null,
@@ -299,29 +285,6 @@ final class ReleaseAbout {
     };
   }
 
-  final StudysetAddress address;
-  final int version;
-  final DateTime releasedAt;
-
-  /// What changed; empty for nothing said.
-  final String notes;
-
-  final String title;
-  final String? secondaryTitle;
-
-  /// Rich text, as its JSON.
-  final String? description;
-  final String? frontLanguage;
-  final String? backLanguage;
-  final String license;
-  final String? licenseHolder;
-  final int? licenseYear;
-
-  /// Where the studyset it is a copy of is.
-  final String? basedOn;
-  final String? colorName;
-  final ReleaseCounts counts;
-
   /// Its JSON, as the release holds it.
   String get text =>
       '${const JsonEncoder.withIndent('  ').convert({
@@ -349,12 +312,17 @@ typedef ReleasedFile = ({String path, int size, String sha256});
 
 /// Everything a release holds, by hash, and the [hash] of it all: what a
 /// version is pinned by (ADR 0065, D9).
-final class ReleaseDocument {
-  ReleaseDocument._(this.aboutText, this.about, this.files);
+final class ReleaseDocument._(
+  /// What the release says of itself, as it holds it, and read.
+  final String aboutText,
+  final ReleaseAbout about,
 
+  /// Its files, in the order of their paths.
+  final List<ReleasedFile> files,
+) {
   /// The document of the release saying [about] of itself and holding
   /// [files].
-  factory ReleaseDocument.of(ReleaseAbout about, List<ReleasedFile> files) {
+  factory of(ReleaseAbout about, List<ReleasedFile> files) {
     final text = about.text;
     final bytes = utf8.encode(text);
     return ReleaseDocument._(
@@ -374,7 +342,7 @@ final class ReleaseDocument {
   /// Reads [text]; throws a [FormatException] for anything else, and where
   /// what it says doesn't fit together: its hash and its files, or what the
   /// release says of itself and that file's hash.
-  factory ReleaseDocument.read(String text) {
+  factory read(String text) {
     final json = _object(text);
     if (json case {
       'hash': final String hash,
@@ -403,13 +371,6 @@ final class ReleaseDocument {
     }
     throw const FormatException('Not what a release holds');
   }
-
-  /// What the release says of itself, as it holds it, and read.
-  final String aboutText;
-  final ReleaseAbout about;
-
-  /// Its files, in the order of their paths.
-  final List<ReleasedFile> files;
 
   late final _byPath = {for (final file in files) file.path: file};
 

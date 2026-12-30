@@ -16,6 +16,12 @@ fields:
   about: String
   ### When somebody here last needed it, in UTC.
   usedAt: DateTime
+  ### When the index the operator trusts (`STUDYSET_SUMS`) vouched for the
+  ### same hash, in UTC; null while it hasn't.
+  vouchedAt: DateTime?
+  ### When that index first said another hash than this, in UTC: nobody is
+  ### given it while an index is trusted; null where it never did.
+  contradictedAt: DateTime?
 indexes:
   elsewhere_release_version_idx:
     fields: elsewhereStudysetId, version

@@ -5,10 +5,9 @@ import 'dart:typed_data';
 
 import 'package:clock/clock.dart';
 import 'package:halkyone_base_server/base.dart';
-import 'package:halkyone_halkyon_server/src/distribution/release_document.dart';
+import 'package:halkyone_halkyon_distribution/halkyone_halkyon_distribution.dart';
 import 'package:halkyone_halkyon_server/src/distribution/studyset_sources.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
-import 'package:halkyone_halkyon_server/src/publish/release_license.dart';
 import 'package:halkyone_halkyon_server/src/publish/release_repository.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
@@ -26,15 +25,6 @@ const freshLifetime = Duration(minutes: 1);
 
 /// How long a release's files are kept after somebody last needed them.
 const keptFor = Duration(days: 90);
-
-/// The longest a listing is, and what a release says of itself, in
-/// characters.
-const maxListingLength = 2 * 1024 * 1024;
-const maxAboutLength = 512 * 1024;
-
-/// The most files a release from elsewhere holds, and bytes in all.
-const maxReleaseFiles = 200000;
-const maxReleaseBytes = 4 * 1024 * 1024 * 1024;
 
 /// How often somebody has the instance ask others for a studyset in an hour.
 final _searchesPerPerson = DatabaseRateLimiter(
@@ -74,7 +64,10 @@ Future<ElsewhereStudyset> findElsewhere(
   }
   final ReleaseListing listing;
   try {
-    listing = await _listingAt(session, address);
+    listing = await wholeListingFrom(
+      SourceClient.of(session.serverpod).on(session),
+      address,
+    );
   } on SourceException catch (error) {
     session.log('Not found elsewhere: $error', level: LogLevel.debug);
     switch (error.failure) {
@@ -83,7 +76,7 @@ Future<ElsewhereStudyset> findElsewhere(
         return known;
       case SourceFailure.unavailable:
         _refused(ElsewhereRefusal.notReached);
-      case SourceFailure.unreadable:
+      case SourceFailure.unreadable || SourceFailure.changed:
         _refused(ElsewhereRefusal.notTaken);
       case SourceFailure.notFound:
         if (known != null) {
@@ -96,53 +89,6 @@ Future<ElsewhereStudyset> findElsewhere(
   final studyset = await _keep(session, listing, now);
   await releaseElsewhere(session, studyset, listing.releases.first.version);
   return studyset;
-}
-
-/// What the sources say of [address], or, for a studyset inside a published
-/// one, of that one.
-Future<ReleaseListing> _listingAt(
-  Session session,
-  StudysetAddress address,
-) async {
-  var at = address;
-  for (var i = 0; i < 2; i++) {
-    final ReleaseListing listing;
-    final text = await SourceClient.of(session.serverpod).text(session, at);
-    if (text.length > maxListingLength) {
-      throw SourceException(SourceFailure.unreadable, '$at: too long');
-    }
-    try {
-      listing = ReleaseListing.read(text);
-    } on FormatException catch (error) {
-      throw SourceException(SourceFailure.unreadable, '$at: ${error.message}');
-    }
-    if (listing.address != at) {
-      throw SourceException(SourceFailure.unreadable, '$at: is another');
-    }
-    final within = listing.within;
-    if (within == null) {
-      // An instance speaks for its own people alone, and by names that can't
-      // pass for something else.
-      final (address: author, :name) = listing.author;
-      if (!RegExp(
-            '^[A-Za-z0-9_.-]{1,100}@${RegExp.escape(at.host)}\$',
-          ).hasMatch(author) ||
-          name.length > 200 ||
-          name.contains(RegExp(r'[\p{C}\n]', unicode: true))) {
-        throw SourceException(SourceFailure.unreadable, '$at: its author');
-      }
-      if (listing.releases.isEmpty) {
-        throw SourceException(SourceFailure.notFound, '$at: no releases');
-      }
-      return listing;
-    }
-    // An instance speaks for its own studysets alone.
-    if (within.host != at.host) {
-      break;
-    }
-    at = within;
-  }
-  throw SourceException(SourceFailure.unreadable, '$address: leads nowhere');
 }
 
 Future<ElsewhereStudyset?> _at(Session session, StudysetAddress address) =>
@@ -181,10 +127,7 @@ Future<void> _forget(
     session,
     studyset.copyWith(checkedAt: now, goneAt: studyset.goneAt ?? now),
   );
-  final folder = Directory('${_folder.path}/${studyset.publicId.uuid}');
-  if (folder.existsSync()) {
-    await folder.delete(recursive: true);
-  }
+  await _keptOf(studyset).delete();
 }
 
 /// The studyset of another instance known here as [publicId]; null for none,
@@ -247,49 +190,46 @@ Future<ReleaseDocument> releaseElsewhere(
         t.elsewhereStudysetId.equals(studyset.id) & t.version.equals(version),
   );
   final pin = await pinned();
-  final file = _contentsFile(studyset, version);
+  final kept = _keptOf(studyset);
   if (pin != null) {
+    if (pin.contradictedAt != null &&
+        StudysetSources.of(session.serverpod).sums != null) {
+      _refused(ElsewhereRefusal.changed);
+    }
     if (now.difference(pin.usedAt) > const Duration(days: 1)) {
       // UPDATE "elsewhere_release" SET "usedAt" = $1 WHERE "id" = $2
-      await ElsewhereRelease.db.updateRow(session, pin.copyWith(usedAt: now));
+      await ElsewhereRelease.db.updateRow(
+        session,
+        pin.copyWith(usedAt: now),
+        columns: (t) => [t.usedAt],
+      );
     }
-    if (await _keptDocument(file, pin.hash) case final document?) {
+    if (await kept.document(version, pin.hash) case final document?) {
       return document;
     }
   }
-  final text = await _fetched(
-    () =>
-        SourceClient.of(session.serverpod).text(session, address, '/$version'),
+  final client = SourceClient.of(session.serverpod);
+  final (:document, :text) = await _fetched(
+    session,
+    () => documentFrom(
+      client.on(session),
+      address,
+      version,
+      maxFileBytes: HalkyonBase.of(session.serverpod).files?.maxBytes ?? 0,
+      hash: pin?.hash,
+    ),
   );
-  final ReleaseDocument document;
-  try {
-    document = ReleaseDocument.read(text);
-  } on FormatException catch (error) {
-    session.log('$address v$version: ${error.message}');
-    _refused(ElsewhereRefusal.notTaken);
-  }
-  final about = document.about;
-  if (about.address != address || about.version != version) {
-    // Another release, whoever gave it.
-    _refused(ElsewhereRefusal.notTaken);
-  }
-  if (pin != null && pin.hash != document.hash) {
-    session.log(
-      '$address v$version was ${pin.hash} and is ${document.hash} now.',
-      level: LogLevel.warning,
-    );
-    _refused(ElsewhereRefusal.changed);
-  }
-  final largest = HalkyonBase.of(session.serverpod).files?.maxBytes ?? 0;
-  if (!allowsPublishing(about.license) ||
-      document.aboutText.length > maxAboutLength ||
-      document.files.length > maxReleaseFiles ||
-      document.files.fold(0, (sum, file) => sum + file.size) >
-          maxReleaseBytes ||
-      document.media.any((file) => file.size > largest)) {
-    _refused(ElsewhereRefusal.notTaken);
-  }
   if (pin == null) {
+    // The index's word, where the operator takes one's: another hash is
+    // refused, and one it can't say now is asked for later ([checkSums]).
+    final sum = await client.sum(session, address, version);
+    if (sum != null && sum != document.hash) {
+      session.log(
+        '$address v$version is ${document.hash}, and $sum to the index.',
+        level: LogLevel.warning,
+      );
+      _refused(ElsewhereRefusal.changed);
+    }
     // INSERT INTO "elsewhere_release" (…) VALUES (…) ON CONFLICT DO NOTHING
     await ElsewhereRelease.db.insert(session, [
       ElsewhereRelease(
@@ -298,6 +238,7 @@ Future<ReleaseDocument> releaseElsewhere(
         hash: document.hash,
         about: document.aboutText,
         usedAt: now,
+        vouchedAt: sum == null ? null : now,
       ),
     ], ignoreConflicts: true);
     // Another asking at the same time may have been first.
@@ -305,8 +246,75 @@ Future<ReleaseDocument> releaseElsewhere(
       _refused(ElsewhereRefusal.changed);
     }
   }
-  await _write(file, utf8.encode(text));
+  await kept.keep(version, text);
   return document;
+}
+
+/// The most hashes [checkSums] asks the index for at once.
+const maxSumsAsked = 1000;
+
+/// Asks the index the operator named for the hashes it hasn't vouched for
+/// yet, of releases somebody needed lately; one it contradicts is had no
+/// longer. Returns how many it does.
+Future<int> checkSums(Session session, {required DateTime now}) async {
+  if (StudysetSources.of(session.serverpod).sums == null) {
+    return 0;
+  }
+  // SELECT … FROM "elsewhere_release"
+  //   WHERE "vouchedAt" IS NULL AND "usedAt" > $1
+  //   ORDER BY "usedAt" DESC LIMIT 1000
+  final releases = await ElsewhereRelease.db.find(
+    session,
+    where: (t) =>
+        t.vouchedAt.equals(null) & (t.usedAt > now.toUtc().subtract(keptFor)),
+    orderBy: (t) => t.usedAt.desc(),
+    limit: maxSumsAsked,
+  );
+  // SELECT … FROM "elsewhere_studyset" WHERE "id" IN (…)
+  final studysets = {
+    for (final studyset in await ElsewhereStudyset.db.find(
+      session,
+      where: (t) => t.id.inSet({
+        for (final release in releases) release.elsewhereStudysetId,
+      }),
+    ))
+      studyset.id: studyset,
+  };
+  var contradicted = 0;
+  for (final release in releases) {
+    final studyset = studysets[release.elsewhereStudysetId];
+    if (studyset == null) {
+      continue;
+    }
+    final sum = await SourceClient.of(session.serverpod).sum(
+      session,
+      StudysetAddress.tryParse(studyset.address)!,
+      release.version,
+    );
+    if (sum == null) {
+      continue;
+    }
+    final holds = sum == release.hash;
+    if (!holds) {
+      contradicted++;
+      session.log(
+        '${studyset.address} v${release.version} is ${release.hash} here, '
+        'and $sum to the index.',
+        level: LogLevel.warning,
+      );
+    }
+    // UPDATE "elsewhere_release" SET "vouchedAt" = …, "contradictedAt" = …
+    //   WHERE "id" = $1
+    await ElsewhereRelease.db.updateRow(
+      session,
+      release.copyWith(
+        vouchedAt: holds ? now.toUtc() : null,
+        contradictedAt: holds ? null : release.contradictedAt ?? now.toUtc(),
+      ),
+      columns: (t) => [t.vouchedAt, t.contradictedAt],
+    );
+  }
+  return contradicted;
 }
 
 /// Files [start] to [start] + [count] of the JSON files of release
@@ -326,7 +334,14 @@ partElsewhere(
   final end = min(start + count, total);
   final items = <String, String>{};
   for (var number = start ~/ bundleSize; number * bundleSize < end; number++) {
-    final bundle = await _bundle(session, studyset, document, number);
+    final bundle = await _fetched(
+      session,
+      () => _keptOf(studyset).bundle(
+        document,
+        number,
+        SourceClient.of(session.serverpod).on(session),
+      ),
+    );
     final first = number * bundleSize;
     for (final (i, file) in document.bundle(number).indexed) {
       if (first + i >= start && first + i < end) {
@@ -341,71 +356,6 @@ partElsewhere(
   );
 }
 
-/// Bundle [number] of [document], each file checked against its hash.
-Future<Map<String, String>> _bundle(
-  Session session,
-  ElsewhereStudyset studyset,
-  ReleaseDocument document,
-  int number,
-) async {
-  final version = document.about.version;
-  final file = File(
-    '${_contentsFile(studyset, version).parent.path}/bundles/$number.json',
-  );
-  if (file.existsSync()) {
-    return readBundle(await file.readAsString());
-  }
-  return await _once(file, () async {
-    final text = await _fetched(
-      () => SourceClient.of(session.serverpod).text(
-        session,
-        document.about.address,
-        '/$version/bundles/$number',
-      ),
-    );
-    final Map<String, String> given;
-    try {
-      given = readBundle(text);
-    } on FormatException {
-      _refused(ElsewhereRefusal.notTaken);
-    }
-    final bundle = <String, String>{};
-    for (final (:path, size: _, sha256: _) in document.bundle(number)) {
-      final json = given[path];
-      if (json == null || !document.holds(path, utf8.encode(json))) {
-        _refused(ElsewhereRefusal.changed);
-      }
-      if (!_mayBePassedOn(path, json, document.about.license)) {
-        _refused(ElsewhereRefusal.notTaken);
-      }
-      bundle[path] = json;
-    }
-    await _write(file, utf8.encode(bundleOf(bundle)));
-    return bundle;
-  });
-}
-
-/// Whether a release under [license] may hold [json] at [path]: a studyset
-/// in it with a licence of its own has one that allows passing it on, and
-/// the published one's is the release's, as each instance has it before a
-/// studyset is published.
-bool _mayBePassedOn(String path, String json, String license) {
-  if (path != 'studyset.json' && !path.endsWith('/studyset.json')) {
-    return true;
-  }
-  try {
-    final own = switch (jsonDecode(json)) {
-      {'payload': {'license': final String own}} => own.trim(),
-      _ => '',
-    };
-    return path == 'studyset.json'
-        ? own.toUpperCase() == license.trim().toUpperCase()
-        : own.isEmpty || allowsPublishing(own);
-  } on FormatException {
-    return false;
-  }
-}
-
 /// The file [sha256] of release [version] of [studyset]; null where the
 /// release has none. Throws an [ElsewhereRefusedException].
 Future<Uint8List?> fileElsewhere(
@@ -415,38 +365,17 @@ Future<Uint8List?> fileElsewhere(
   String sha256,
 ) async {
   final document = await releaseElsewhere(session, studyset, version);
-  final path = '$filesFolder$sha256';
-  if (document.fileAt(path) == null) {
+  if (document.fileAt('$filesFolder$sha256') == null) {
     return null;
   }
-  final release = _contentsFile(studyset, version).parent;
-  final file = File('${release.path}/$path');
-  if (file.existsSync()) {
-    return await file.readAsBytes();
-  }
-  return await _once(file, () async {
-    // An earlier release may have brought it.
-    await for (final other in release.parent.list()) {
-      final same = File('${other.path}/$path');
-      if (same.existsSync()) {
-        final bytes = await same.readAsBytes();
-        await _write(file, bytes);
-        return bytes;
-      }
-    }
-    final bytes = await _fetched(
-      () => SourceClient.of(session.serverpod).get(
-        session,
-        document.about.address,
-        '/$version/$path',
-      ),
-    );
-    if (!document.holds(path, bytes)) {
-      _refused(ElsewhereRefusal.changed);
-    }
-    await _write(file, bytes);
-    return bytes;
-  });
+  return await _fetched(
+    session,
+    () => _keptOf(studyset).file(
+      document,
+      sha256,
+      SourceClient.of(session.serverpod).on(session),
+    ),
+  );
 }
 
 /// Deletes the files of the releases nobody here needed for [keptFor], and
@@ -457,108 +386,53 @@ Future<int> pruneElsewhere(Session session, {required DateTime now}) async {
   }
   // SELECT s."publicId", r."version" FROM "elsewhere_release" r
   //   JOIN "elsewhere_studyset" s ON … WHERE r."usedAt" > $1
-  final wanted = {
-    for (final row in await session.db.unsafeQuery(
-      'SELECT s."publicId"::text, r."version" FROM "elsewhere_release" r '
-      'JOIN "elsewhere_studyset" s ON s."id" = r."elsewhereStudysetId" '
-      'WHERE r."usedAt" > @since',
-      parameters: QueryParameters.named({
-        'since': now.toUtc().subtract(keptFor),
-      }),
-    ))
-      '${row[0]}/${row[1]}',
-  };
+  final wanted = <String, Set<int>>{};
+  for (final row in await session.db.unsafeQuery(
+    'SELECT s."publicId"::text, r."version" FROM "elsewhere_release" r '
+    'JOIN "elsewhere_studyset" s ON s."id" = r."elsewhereStudysetId" '
+    'WHERE r."usedAt" > @since',
+    parameters: QueryParameters.named({
+      'since': now.toUtc().subtract(keptFor),
+    }),
+  )) {
+    wanted.putIfAbsent(row[0]! as String, () => {}).add(row[1]! as int);
+  }
   var pruned = 0;
-  for (final studyset in _folder.listSync().whereType<Directory>()) {
-    final id = _nameOf(studyset);
-    for (final release in studyset.listSync().whereType<Directory>()) {
-      if (!wanted.contains('$id/${_nameOf(release)}')) {
-        await release.delete(recursive: true);
-        pruned++;
-      }
-    }
-    if (studyset.listSync().isEmpty) {
-      await studyset.delete();
+  for (final folder in _folder.listSync().whereType<Directory>()) {
+    final id = folder.uri.pathSegments.lastWhere((each) => each.isNotEmpty);
+    pruned += await KeptStudyset(folder).prune(wanted[id] ?? const {});
+    if (folder.listSync().isEmpty) {
+      await folder.delete();
     }
   }
   return pruned;
 }
-
-String _nameOf(Directory folder) =>
-    folder.uri.pathSegments.lastWhere((segment) => segment.isNotEmpty);
 
 /// Where releases of other instances are kept: beside the repositories of
 /// those published here, whose names end in `.git`, which alone are backed
 /// up.
 Directory get _folder => Directory('${repositoriesFolder.path}/elsewhere');
 
-File _contentsFile(ElsewhereStudyset studyset, int version) => File(
-  '${_folder.path}/${studyset.publicId.uuid}/$version/contents.json',
-);
-
-/// The documents read last, by hash: an app adding a studyset asks for each of
-/// its files, thousands maybe, and every time what the release holds.
-final _lastRead = <String, ReleaseDocument>{};
-
-/// The document kept in [file], if it is the one of [hash]; null for none.
-Future<ReleaseDocument?> _keptDocument(File file, String hash) async {
-  if (!file.existsSync()) {
-    return null;
-  }
-  if (_lastRead.remove(hash) case final document?) {
-    return _lastRead[hash] = document;
-  }
-  try {
-    final document = ReleaseDocument.read(await file.readAsString());
-    if (document.hash != hash) {
-      return null;
-    }
-    if (_lastRead.length >= 4) {
-      _lastRead.remove(_lastRead.keys.first);
-    }
-    return _lastRead[hash] = document;
-  } on FormatException {
-    return null;
-  }
-}
-
-var _writes = 0;
-
-/// Writes [bytes] to [file] whole or not at all.
-Future<void> _write(File file, List<int> bytes) async {
-  await file.parent.create(recursive: true);
-  final written = File('${file.path}.${pid}_${_writes++}');
-  await written.writeAsBytes(bytes, flush: true);
-  await written.rename(file.path);
-}
-
-final _fetching = <String, Future<Object>>{};
-
-/// What [fetch] gives, for everyone asking for [file] meanwhile: an app whose
-/// connection timed out asks again.
-Future<T> _once<T extends Object>(File file, Future<T> Function() fetch) async {
-  if (_fetching[file.path] case final running?) {
-    return await running as T;
-  }
-  final running = fetch();
-  _fetching[file.path] = running;
-  try {
-    return await running;
-  } finally {
-    final _ = _fetching.remove(file.path);
-  }
-}
+KeptStudyset _keptOf(ElsewhereStudyset studyset) =>
+    KeptStudyset(Directory('${_folder.path}/${studyset.publicId.uuid}'));
 
 /// What [fetch] gives; a [SourceException] as the caller is told it.
-Future<T> _fetched<T>(Future<T> Function() fetch) async {
+Future<T> _fetched<T>(Session session, Future<T> Function() fetch) async {
   try {
     return await fetch();
   } on SourceException catch (error) {
+    session.log(
+      'Not had from elsewhere: $error',
+      level: error.failure == SourceFailure.changed
+          ? LogLevel.warning
+          : LogLevel.debug,
+    );
     _refused(
       switch (error.failure) {
         SourceFailure.notFound => ElsewhereRefusal.notFound,
         SourceFailure.unavailable => ElsewhereRefusal.notReached,
         SourceFailure.unreadable => ElsewhereRefusal.notTaken,
+        SourceFailure.changed => ElsewhereRefusal.changed,
       },
     );
   }

@@ -84,5 +84,9 @@ const halkyonRelease = AppRelease(
       name: 'halkyon-dictionaries',
       dockerfile: 'apps/halkyon/halkyone_halkyon_curator/Dockerfile',
     ),
+    ServerImage(
+      name: 'halkyon-index',
+      dockerfile: 'apps/halkyon/halkyone_halkyon_index/Dockerfile',
+    ),
   ],
 );

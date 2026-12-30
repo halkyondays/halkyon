@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -7,28 +7,30 @@ import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_federation_server/federation.dart';
 import 'package:halkyone_federation_server/halkyone_federation_server.dart'
     show FederationBlockedDomain;
-import 'package:halkyone_halkyon_server/src/distribution/release_document.dart';
+import 'package:halkyone_halkyon_distribution/halkyone_halkyon_distribution.dart';
 import 'package:halkyone_halkyon_server/src/distribution/release_serving.dart';
 import 'package:serverpod/serverpod.dart';
 
 /// Where this instance gets studysets published on others, as its operator
-/// says (`STUDYSET_SOURCES`), each asked in turn: other instances' domains
-/// that keep releases, and `direct`, the instance a studyset is published
-/// on. Like Go's `GOPROXY` (ADR 0065, D8).
+/// says (`STUDYSET_SOURCES`), each asked in turn: domains that keep releases,
+/// such as an index, and `direct`, the instance a studyset is published on,
+/// like Go's `GOPROXY` (ADR 0065, D8). And the index whose word on their
+/// hashes it takes (`STUDYSET_SUMS`), like Go's `GOSUMDB`.
 final class StudysetSources {
-  const StudysetSources(this.hosts);
+  const StudysetSources(this.hosts, {this.sums});
 
   /// What [value] says: `off`, or a list with commas; `direct` for none
-  /// (unset or empty, as Compose passes an unset variable). Throws a
-  /// [StateError] for anything else, so a server set wrongly doesn't start.
-  factory StudysetSources.from(String? value) {
+  /// (unset or empty, as Compose passes an unset variable). And [sums]: an
+  /// index with its key, `index.example+z6Mk…`; `off` or none for nobody.
+  /// Throws a [StateError] for anything else, so a server set wrongly doesn't
+  /// start.
+  factory StudysetSources.from(String? value, {String? sums}) {
     final text = (value ?? '').trim().toLowerCase();
-    if (text == 'off') {
-      return const StudysetSources([]);
-    }
-    final hosts = text.isEmpty
-        ? const [direct]
-        : [for (final each in text.split(',')) each.trim()];
+    final hosts = switch (text) {
+      'off' => const <String>[],
+      '' => const [direct],
+      _ => [for (final each in text.split(',')) each.trim()],
+    };
     for (final host in hosts) {
       if (host != direct &&
           StudysetAddress.tryParse('$host/s/any')?.host != host) {
@@ -38,13 +40,27 @@ final class StudysetSources {
         );
       }
     }
-    return StudysetSources(hosts);
+    final index = (sums ?? '').trim();
+    try {
+      return StudysetSources(
+        hosts,
+        sums: index.isEmpty || index.toLowerCase() == 'off'
+            ? null
+            : IndexKey.parse(index),
+      );
+    } on FormatException {
+      throw StateError(
+        'STUDYSET_SUMS is "$sums": it is "off", or an index with its key, as '
+        'its /key says it.',
+      );
+    }
   }
 
   /// Those of [pod].
   factory StudysetSources.of(Serverpod pod) =>
       _onPod[pod] ??= StudysetSources.from(
         Platform.environment['STUDYSET_SOURCES'],
+        sums: Platform.environment['STUDYSET_SUMS'],
       );
 
   /// The studyset's own instance, among [hosts].
@@ -53,6 +69,16 @@ final class StudysetSources {
   /// Whom to ask, in turn; none to fetch nothing.
   final List<String> hosts;
 
+  /// The index that vouches for hashes; null for none.
+  final IndexKey? sums;
+
+  /// The indexes among them, which are told of what is released here.
+  Set<String> get indexes => {
+    for (final host in hosts)
+      if (host != direct) host,
+    if (sums case final sums?) sums.host,
+  };
+
   /// Puts [sources] in place of the operator's on [pod]: tests do.
   static void use(Serverpod pod, StudysetSources sources) =>
       _onPod[pod] = sources;
@@ -60,31 +86,8 @@ final class StudysetSources {
   static final _onPod = Expando<StudysetSources>('Studyset sources');
 }
 
-/// Why a source gave nothing.
-enum SourceFailure {
-  /// None has it, or none gives it out.
-  notFound,
-
-  /// None that may have it answers now.
-  unavailable,
-
-  /// What it gave isn't what was asked for.
-  unreadable,
-}
-
-/// No source gave what was asked for.
-final class SourceException implements Exception {
-  const SourceException(this.failure, [this.detail = '']);
-
-  final SourceFailure failure;
-  final String detail;
-
-  @override
-  String toString() => 'SourceException: ${failure.name} $detail';
-}
-
-/// Asks the sources of [StudysetSources], over HTTPS and at public addresses
-/// alone ([SafeTransport]), saying nothing of who here wants it.
+/// Reaches the sources of [StudysetSources], over HTTPS and at public
+/// addresses alone ([SafeTransport]), saying nothing of who here wants what.
 final class SourceClient {
   SourceClient._(this._transport);
 
@@ -106,78 +109,86 @@ final class SourceClient {
 
   static final _onPod = Expando<SourceClient>('Source client');
 
-  /// The largest document or bundle read.
-  static const maxDocumentBytes = 64 * 1024 * 1024;
-
   final FederationTransport _transport;
 
-  /// What the first source having it answers for [path] of the studyset at
-  /// [address]. The next is asked where one hasn't got it or doesn't answer,
-  /// never where it gave something else. Throws a [SourceException].
-  Future<Uint8List> get(
+  /// The sources, for [session].
+  ReleaseSource on(Session session) => _Sources(session, _transport);
+
+  /// The hash the index named by `STUDYSET_SUMS` vouches for release
+  /// [version] of [address] by; null where none is named, or it can't say
+  /// now.
+  Future<String?> sum(
     Session session,
-    StudysetAddress address, [
-    String path = '',
-  ]) async {
-    var failure = const SourceException(SourceFailure.notFound);
-    for (final source in StudysetSources.of(session.serverpod).hosts) {
-      final host = source == StudysetSources.direct ? address.host : source;
-      final uri = Uri.parse('https://$host/$releasesPath/$address$path');
-      if (await _isBlocked(session, {uri, address.page})) {
-        continue;
-      }
-      final HttpAnswer answer;
+    StudysetAddress address,
+    int version,
+  ) async {
+    final index = StudysetSources.of(session.serverpod).sums;
+    if (index == null) {
+      return null;
+    }
+    try {
+      return await sumFrom(_transport, index, address, version);
+    } on SourceException catch (error) {
+      session.log(
+        'Not vouched for: $error',
+        level: error.failure == SourceFailure.unreadable
+            ? LogLevel.warning
+            : LogLevel.debug,
+      );
+      return null;
+    }
+  }
+
+  /// Has the indexes look at [address] anew, published here: they ask this
+  /// instance what it has of it now, and so find it, or that it is gone.
+  Future<void> tellIndexes(Session session, StudysetAddress address) async {
+    for (final host in StudysetSources.of(session.serverpod).indexes) {
       try {
-        answer = await _transport.send(HttpMessage(method: 'GET', uri: uri));
-      } on TransportException catch (error) {
-        if (!error.isRefused) {
-          failure = SourceException(
-            SourceFailure.unavailable,
-            '$uri: ${error.message}',
-          );
-        }
+        await askForRelease(_transport, host, address);
+      } on SourceException catch (error) {
+        // It looks again by itself, daily.
+        session.log('$host: $error', level: LogLevel.debug);
+      }
+    }
+  }
+}
+
+/// Asks each of the operator's sources in turn: the next where one hasn't
+/// got it or doesn't answer, never where it gave something else.
+final class _Sources implements ReleaseSource {
+  const _Sources(this._session, this._transport);
+
+  final Session _session;
+  final FederationTransport _transport;
+
+  @override
+  Future<Uint8List> get(StudysetAddress address, [String path = '']) async {
+    var failure = SourceException(SourceFailure.notFound, '$address$path');
+    for (final source in StudysetSources.of(_session.serverpod).hosts) {
+      final host = source == StudysetSources.direct ? address.host : source;
+      if (await _isBlocked({Uri.parse('https://$host'), address.page})) {
         continue;
       }
-      switch (answer.status) {
-        case 200:
-          return answer.body;
-        case 403 || 451:
-          // Kept from it on purpose: the next isn't asked behind its back.
-          throw SourceException(
-            SourceFailure.notFound,
-            '$uri: ${answer.status}',
-          );
-        case 408 || 429 || >= 500:
-          failure = SourceException(
-            SourceFailure.unavailable,
-            '$uri: ${answer.status}',
-          );
-        default:
+      try {
+        return await askForRelease(_transport, host, address, path);
+      } on SourceException catch (error) {
+        if (error.isFinal) {
+          rethrow;
+        }
+        if (error.failure == SourceFailure.unavailable) {
+          failure = error;
+        }
       }
     }
     throw failure;
   }
 
-  /// As [get], a document's text.
-  Future<String> text(
-    Session session,
-    StudysetAddress address, [
-    String path = '',
-  ]) async {
-    final body = await get(session, address, path);
-    try {
-      return utf8.decode(body);
-    } on FormatException {
-      throw SourceException(SourceFailure.unreadable, '$address$path');
-    }
-  }
-
   /// Whether an operator blocked one of [uris] (`federationOperator.block`).
-  static Future<bool> _isBlocked(Session session, Set<Uri> uris) async =>
+  Future<bool> _isBlocked(Set<Uri> uris) async =>
       // SELECT count(*) FROM "halkyone_federation_blocked_domain"
       //   WHERE "domain" IN (…)
       await FederationBlockedDomain.db.count(
-        session,
+        _session,
         where: (t) => t.domain.inSet({
           for (final uri in uris) ...blockableNames(uri),
         }),

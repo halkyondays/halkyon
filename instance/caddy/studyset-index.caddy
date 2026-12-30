@@ -1,0 +1,5 @@
+# The index of studysets (studyset-index.yaml): for everyone, nothing to sign in to.
+{$STUDYSET_INDEX_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy halkyon-index:8080
+}

@@ -1,0 +1,36 @@
+# An index of the studysets published on Halkyon's instances (Halkyon's ADR 0065, D8 to
+# D10; the README, An index of your own): with halkyon.yaml, on a domain of its own. It
+# fetches what is asked for from the instance it is published on, keeps it, vouches that a
+# version never changes, and makes it searchable for everyone. STUDYSET_INDEX_KEY is what it
+# signs with: 64 hexadecimal digits, kept for good, as others trust the index by it.
+
+x-logging: &logging
+  driver: local
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  halkyon-index:
+    image: ${HALKYON_INDEX_IMAGE:?run ./update.sh, no HALKYON_INDEX_IMAGE in images.env}
+    restart: unless-stopped
+    environment:
+      INDEX_DOMAIN: ${STUDYSET_INDEX_DOMAIN:?no STUDYSET_INDEX_DOMAIN in .env}
+      INDEX_KEY: ${STUDYSET_INDEX_KEY:?no STUDYSET_INDEX_KEY in .env}
+      INDEX_MAX_GB: ${STUDYSET_INDEX_MAX_GB:-}
+      INDEX_FILE_MAX_MB: ${FILE_MAX_MB:-}
+    volumes:
+      - studyset_index:/data
+    networks:
+      - default
+      - edge
+    logging: *logging
+
+  caddy:
+    environment:
+      STUDYSET_INDEX_DOMAIN: ${STUDYSET_INDEX_DOMAIN:?no STUDYSET_INDEX_DOMAIN in .env}
+    volumes:
+      - ./caddy/studyset-index.caddy:/etc/caddy/sites/studyset-index.caddy:ro
+
+volumes:
+  studyset_index:

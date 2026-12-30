@@ -1,0 +1,23 @@
+name: halkyone_halkyon_distribution
+description: >-
+  How published studysets travel between Halkyon's instances and the index: the
+  documents they exchange, what is checked of them, and how they are kept.
+version: 0.1.0
+# In the Halkyon repository; publishing it to pub.dev is asked first.
+publish_to: none
+
+environment:
+  sdk: '^3.13.0'
+
+resolution: workspace
+
+dependencies:
+  crypto: ^3.0.7
+  # Reaching others safely, and the signatures under hashes.
+  halkyone_federation:
+    path: ../../../packages/halkyone_federation
+  # A studyset's id, made from its address.
+  uuid: ^4.5.1
+
+dev_dependencies:
+  test: ^1.25.5

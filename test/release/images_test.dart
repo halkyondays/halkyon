@@ -174,7 +174,10 @@ void main() {
 
   group("each released app's images", () {
     for (final (app, names) in [
-      (halkyonRelease, ['halkyon-server', 'halkyon-dictionaries']),
+      (
+        halkyonRelease,
+        ['halkyon-server', 'halkyon-dictionaries', 'halkyon-index'],
+      ),
       (myrmexRelease, ['myrmex-server']),
       (taygeteRelease, ['taygete-server', 'taygete-maps', 'taygete-routing']),
       (enhydraRelease, ['enhydra-server']),
