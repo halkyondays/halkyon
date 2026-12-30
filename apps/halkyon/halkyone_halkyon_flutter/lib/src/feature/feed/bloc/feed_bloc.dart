@@ -57,6 +57,25 @@ class FeedBloc(final FeedRepository _feed) extends Bloc<FeedEvent, FeedState> {
         ),
       ),
     );
+    on<FeedEventBlocked>((event, emit) async {
+      emit(state.copyWith());
+      try {
+        await _feed.block(event.item);
+        final writer = event.item.by?.handle;
+        emit(
+          state.copyWith(
+            items: [
+              for (final item in state.items)
+                if (item.kind != FeedItemKind.post || item.by?.handle != writer)
+                  item,
+            ],
+          ),
+        );
+      } on Object catch (error, st) {
+        addError(error, st);
+        emit(state.copyWith(hasFailed: true));
+      }
+    });
     on<FeedEventReplyDeleted>((event, emit) async {
       // One failure after another shows again.
       emit(state.copyWith());
@@ -112,6 +131,9 @@ final class const FeedEventReplyDeleted(
   final FeedItem item,
   final FeedReply reply,
 ) extends FeedEvent;
+
+/// Who wrote [item], a post of another server, is to be blocked.
+final class const FeedEventBlocked(final FeedItem item) extends FeedEvent;
 
 /// What the feed's screen shows.
 final class const FeedState({

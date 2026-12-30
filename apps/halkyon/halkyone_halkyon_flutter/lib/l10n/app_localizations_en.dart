@@ -6686,6 +6686,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get feedBlockMessage =>
+      'You no longer follow them, and they no longer follow you or your studysets. You see nothing of theirs, and what they write in discussions of your studysets is hidden from everyone. You can undo this under Settings, Followers.';
+
+  @override
   String feedRelease(int version) {
     return 'Version $version released';
   }

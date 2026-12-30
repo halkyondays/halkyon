@@ -1,5 +1,6 @@
 import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
+import 'package:halkyone_halkyon_server/src/federation/followers.dart';
 import 'package:halkyone_halkyon_server/src/feed/feed_read.dart';
 import 'package:halkyone_halkyon_server/src/feed/following.dart';
 import 'package:halkyone_halkyon_server/src/feed/replies.dart';
@@ -102,6 +103,23 @@ class FeedEndpoint extends Endpoint {
   /// [DiscussionRefusedException] for an empty or too long [text].
   Future<FeedReply> reply(Session session, int post, String text) async =>
       await replyFor(session, session.authenticated!.authUserId, post, text);
+
+  /// Blocks for the caller who wrote [post], the `FeedItem.id` of another
+  /// server's post: the caller follows them no longer and is shown nothing of
+  /// theirs, and what `FederationEndpoint.block` says. Throws a
+  /// [NotFoundException] (`post`) for one the caller isn't shown.
+  Future<void> block(Session session, int post) async {
+    final person = session.authenticated!.authUserId;
+    final shown = federatesOn(session.serverpod)
+        ? await shownPost(session, person, post)
+        : null;
+    if (shown == null) {
+      throw NotFoundException(what: 'post');
+    }
+    final remote = shown.post.remote!;
+    await blockRemote(session, person, Uri.parse(remote), shown.post.name!);
+    await unfollowFor(session, person, remote);
+  }
 
   /// What the caller answered to other servers' posts, the latest first, 50
   /// after the one named [after]; kept until they delete it.

@@ -49,4 +49,8 @@ class FeedRepository(final FeedGateway _gateway) {
 
   /// Takes back [reply], one of theirs.
   Future<void> deleteReply(FeedReply reply) => _gateway.deleteReply(reply.id);
+
+  /// Blocks who wrote [post], another server's: they are followed no longer,
+  /// and nothing of theirs is shown.
+  Future<void> block(FeedItem post) => _gateway.block(post.id);
 }

@@ -2253,6 +2253,35 @@ class _FeedEndpoint {
     });
   }
 
+  _ida.Future<void> block(
+    _ist.TestSessionBuilder sessionBuilder,
+    int post,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'feed',
+            method: 'block',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'feed',
+          methodName: 'block',
+          parameters: _ist.testObjectToJson({'post': post}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<void>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
   _ida.Future<List<_ikjuh2qf.FeedReply>> replies(
     _ist.TestSessionBuilder sessionBuilder, {
     _is.UuidValue? after,

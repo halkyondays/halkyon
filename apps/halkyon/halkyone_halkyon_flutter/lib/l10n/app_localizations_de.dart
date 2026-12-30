@@ -6634,7 +6634,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Entdecken zeigt, wie viele auf dieser Instanz ein veröffentlichtes Lernset lernen: Personen, die das gewählt und es in den letzten 30 Tagen an 3 oder mehr Tagen gelernt haben, gerundet, ab 5. Nichts über dich wird gezeigt, und nichts verlässt die Instanz.';
 
   @override
-  String get feedTitle => 'Folge ich';
+  String get feedTitle => 'Gefolgt';
 
   @override
   String get feedManage => 'Wem du folgst';
@@ -6745,6 +6745,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String feedReplyTo(String name) {
     return 'An $name';
   }
+
+  @override
+  String get feedBlockMessage =>
+      'Ihr folgt einander nicht mehr, auch deinen Lernsets nicht. Du siehst nichts mehr von dieser Person, und was sie in Diskussionen deiner Lernsets schreibt, ist für alle ausgeblendet. Du kannst das in den Einstellungen unter „Wer dir folgt“ rückgängig machen.';
 
   @override
   String feedRelease(int version) {

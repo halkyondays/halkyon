@@ -125,4 +125,14 @@ class FakeFeedGateway() implements FeedGateway {
     _reach();
     answered.removeWhere((each) => each.$2.id == reply);
   }
+
+  @override
+  Future<void> block(int post) async {
+    _reach();
+    final writer = items.firstWhere((item) => item.id == post).by;
+    items = [
+      for (final item in items)
+        if (item.by != writer) item,
+    ];
+  }
 }

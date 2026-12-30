@@ -42,6 +42,9 @@ abstract interface class FeedGateway() {
 
   /// Takes back [reply], one of theirs.
   Future<void> deleteReply(String reply);
+
+  /// Blocks who wrote [post], another server's.
+  Future<void> block(int post);
 }
 
 /// [FeedGateway] on the instance's `feed` endpoint.
@@ -130,6 +133,9 @@ class ServerpodFeedGateway(final protocol.Client _client)
   @override
   Future<void> deleteReply(String reply) =>
       _client.feed.deleteReply(protocol.UuidValue.fromString(reply));
+
+  @override
+  Future<void> block(int post) => _client.feed.block(post);
 
   static FeedReply _reply(protocol.FeedReply reply) => FeedReply(
     id: reply.id.uuid,

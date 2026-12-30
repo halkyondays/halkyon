@@ -2191,6 +2191,7 @@
   "feedNoReplies": "You have not replied to any posts yet.",
   "feedReplyTo": "To {name}",
   "@feedReplyTo": {"placeholders": {"name": {"type": "String"}}},
+  "feedBlockMessage": "You no longer follow them, and they no longer follow you or your studysets. You see nothing of theirs, and what they write in discussions of your studysets is hidden from everyone. You can undo this under Settings, Followers.",
   "feedRelease": "Version {version} released",
   "@feedRelease": {"placeholders": {"version": {"type": "int"}}},
   "feedThrough": "Through {names}",

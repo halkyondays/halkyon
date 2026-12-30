@@ -63,6 +63,12 @@ const _maxAttempts = 6;
 Future<int> readDuePosts(Serverpod pod) async {
   final due = await pod.withSession((session) async {
     final now = clock.now().toUtc();
+    // What the last attempt broke on would break again.
+    // DELETE FROM "feed_post" WHERE "dueAt" <= $1 AND "attempts" >= $2
+    await FeedPost.db.deleteWhere(
+      session,
+      where: (t) => (t.dueAt <= now) & (t.attempts >= _maxAttempts),
+    );
     // Taken for five minutes, in which nobody else tries it.
     final rows = await session.db.unsafeQuery(
       'UPDATE "feed_post" SET "dueAt" = @later, "attempts" = "attempts" + 1 '

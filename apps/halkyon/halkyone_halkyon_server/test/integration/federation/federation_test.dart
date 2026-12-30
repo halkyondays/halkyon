@@ -2172,6 +2172,69 @@ void main() {
           );
         });
 
+        test('who wrote a post is blocked from it, by who is shown '
+            'it alone', () async {
+          await choose(isOn: true);
+          await follow('@bob@mastodon.example', who: ada);
+          await follow('@bob@mastodon.example');
+          await post(noteOf('<p>Hello</p>'));
+          final id = (await feed()).single.id;
+          final cara = await newPerson('cara');
+          await expectLater(
+            endpoints.feed.block(signedIn(cara), id),
+            throwsA(isA<NotFoundException>()),
+          );
+
+          await endpoints.feed.block(signedIn(bella), id);
+          await settle();
+          expect(await feed(), isEmpty);
+          expect(await endpoints.feed.sources(signedIn(bella)), isEmpty);
+          expect(
+            (await endpoints.federation.blocked(signedIn(bella))).single.name,
+            '@bob@mastodon.example',
+          );
+          expect(await feed(who: ada), hasLength(1), reason: 'Not for Ada.');
+          expect(await endpoints.federation.blocked(signedIn(ada)), isEmpty);
+        });
+
+        test('what can not be read is not tried for ever', () async {
+          final now = DateTime.now().toUtc();
+          // INSERT INTO "feed_post" …: one that broke each time so far.
+          await FeedPost.db.insertRow(
+            session,
+            FeedPost(
+              uri: 'https://mastodon.example/ap/objects/x',
+              writtenAt: now,
+              dueAt: now,
+              attempts: 6,
+            ),
+          );
+          expect(await readDuePosts(pod), 0);
+          expect(await FeedPost.db.count(session), 0);
+        });
+
+        test('an agent is shown as one', () async {
+          final federated = await FederatedPerson.db.findFirstRow(
+            session,
+            where: (t) => t.authUserId.equals(bella),
+          );
+          Future<String> type() async => (await mastodon.remoteActor(
+            '',
+            halkyon.addresses.actor(federated!.actorId.uuid),
+          )).type;
+          // INSERT INTO "agent_account" …: Bella is an agent of Ada's.
+          await AgentAccount.db.insertRow(
+            session,
+            AgentAccount(
+              agentId: bella,
+              ownerId: ada,
+              name: 'Bella',
+              createdAt: DateTime.now().toUtc(),
+            ),
+          );
+          expect(await type(), 'Service');
+        });
+
         test('it all goes with the person who follows, and with who is '
             'followed', () async {
           await follow('@bob@mastodon.example');
@@ -2249,6 +2312,7 @@ void main() {
             await expectLater(endpoints.feed.unfollow(caller, 'x'), denied);
             await expectLater(endpoints.feed.reply(caller, 1, 'x'), denied);
             await expectLater(endpoints.feed.replies(caller), denied);
+            await expectLater(endpoints.feed.block(caller, 1), denied);
             await expectLater(
               endpoints.feed.deleteReply(caller, hidden.publicId),
               denied,

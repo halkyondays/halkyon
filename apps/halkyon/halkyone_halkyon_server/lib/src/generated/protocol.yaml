@@ -67,6 +67,7 @@ feed:
   - showBranch:
   - posts:
   - reply:
+  - block:
   - replies:
   - deleteReply:
 feedback:

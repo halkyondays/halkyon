@@ -1513,6 +1513,24 @@ class Endpoints extends _is.EndpointDispatch {
                 params['text'],
               ),
         ),
+        'block': _is.MethodConnector(
+          name: 'block',
+          params: {
+            'post': _is.ParameterDescription(
+              name: 'post',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['feed'] as _idutgb02.FeedEndpoint).block(
+                session,
+                params['post'],
+              ),
+        ),
         'replies': _is.MethodConnector(
           name: 'replies',
           params: {

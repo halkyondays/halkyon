@@ -130,10 +130,11 @@ Future<void> blockFollowerOf(
   if (known == null) {
     throw NotFoundException(what: 'follower');
   }
-  await _blockRemote(session, person, known.id, nameOf(known));
+  await blockRemote(session, person, known.id, nameOf(known));
 }
 
-Future<void> _blockRemote(
+/// Blocks, for [person], [remote], whom people know by [name].
+Future<void> blockRemote(
   Session session,
   UuidValue person,
   Uri remote,
@@ -175,7 +176,7 @@ Future<void> blockWriterElsewhere(
   if (known == null) {
     throw NotFoundException(what: 'person');
   }
-  await _blockRemote(session, person, Uri.parse(known.remote!), known.name!);
+  await blockRemote(session, person, Uri.parse(known.remote!), known.name!);
 }
 
 /// Whether whoever [actor] is, or whose studyset it is, blocked [remote].

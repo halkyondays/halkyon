@@ -76,6 +76,10 @@ class HalkyonActors extends LocalActors<FederationContext> {
     return LocalActor(
       identifier: person.actorId.uuid,
       username: profile.handle,
+      // Shown as what it is, as it is here (ADR 0044, D45).
+      type: await _isAgent(context, person.authUserId)
+          ? ActorType.service
+          : ActorType.person,
       name: profile.displayName.isEmpty ? null : profile.displayName,
       summaryHtml: profile.bio.isEmpty ? null : paragraphs(profile.bio),
       url: profilePageUrl(session.serverpod, profile.handle),
@@ -87,6 +91,15 @@ class HalkyonActors extends LocalActors<FederationContext> {
       tellsCounts: false,
     );
   }
+
+  Future<bool> _isAgent(FederationContext context, UuidValue person) async =>
+      // SELECT count(*) FROM "agent_account" WHERE "agentId" = $1
+      await AgentAccount.db.count(
+        context.session,
+        where: (t) => t.agentId.equals(person),
+        transaction: context.transaction,
+      ) >
+      0;
 
   LocalActor _studyset(PublicStudyset studyset) {
     final part = studyset.part;

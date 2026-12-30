@@ -208,6 +208,29 @@ void main() {
     );
   });
 
+  testWidgets('who wrote a post is blocked, with all they wrote', (
+    tester,
+  ) async {
+    feed.items = [item(1, title: 'One'), item(2, title: 'Two')];
+    await show(tester, RoutePaths.feed);
+    Future<void> block() async {
+      await tester.tap(find.byIcon(LucideIcons.ellipsisVertical).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Block Bob (@bob@mastodon.example)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Block'));
+      await tester.pumpAndSettle();
+    }
+
+    feed.isDown = true;
+    await block();
+    expect(find.text('One'), findsOneWidget);
+    feed.isDown = false;
+    await block();
+    expect(find.text('One'), findsNothing);
+    expect(find.text('Two'), findsNothing);
+  });
+
   testWidgets('a question opens its discussion', (tester) async {
     final question = discussions.addQuestion('Why は?');
     feed.items = [

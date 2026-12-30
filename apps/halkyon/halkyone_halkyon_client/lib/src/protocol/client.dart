@@ -969,6 +969,16 @@ class EndpointFeed extends _isc.EndpointRef {
     },
   );
 
+  /// Blocks for the caller who wrote [post], the `FeedItem.id` of another
+  /// server's post: the caller follows them no longer and is shown nothing of
+  /// theirs, and what `FederationEndpoint.block` says. Throws a
+  /// [NotFoundException] (`post`) for one the caller isn't shown.
+  _ida.Future<void> block(int post) => caller.callServerEndpoint<void>(
+    'feed',
+    'block',
+    {'post': post},
+  );
+
   /// What the caller answered to other servers' posts, the latest first, 50
   /// after the one named [after]; kept until they delete it.
   _ida.Future<List<_igr7d6ax.FeedReply>> replies({_isc.UuidValue? after}) =>

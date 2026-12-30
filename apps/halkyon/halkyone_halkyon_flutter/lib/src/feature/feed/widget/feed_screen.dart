@@ -129,17 +129,36 @@ class const _Item(final FeedItem item) extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CutText(
-            [
-              l10n.discussionsBy(
-                item.by?.name ?? l10n.discussionsSomeone,
-                discussionDate(context, item.writtenAt),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: CutText(
+                  [
+                    l10n.discussionsBy(
+                      item.by?.name ?? l10n.discussionsSomeone,
+                      discussionDate(context, item.writtenAt),
+                    ),
+                    if (item.kind == FeedItemKind.question) item.studysetTitle,
+                    if (version != null) l10n.feedRelease(version),
+                  ].join(' · '),
+                  maxLines: 3,
+                  style: muted,
+                ),
               ),
-              if (item.kind == FeedItemKind.question) item.studysetTitle,
-              if (version != null) l10n.feedRelease(version),
-            ].join(' · '),
-            maxLines: 3,
-            style: muted,
+              if (item.kind == FeedItemKind.post)
+                if (item.by case final writer?)
+                  PopupMenuButton<void>(
+                    icon: const Icon(LucideIcons.ellipsisVertical),
+                    itemBuilder: (menuContext) => [
+                      PopupMenuItem(
+                        // The menu's own context is gone by then.
+                        onTap: () => unawaited(_block(context, writer.name)),
+                        child: Text(l10n.fediverseBlockNamed(writer.name)),
+                      ),
+                    ],
+                  ),
+            ],
           ),
           if (item.through.isNotEmpty)
             CutText(
@@ -206,6 +225,19 @@ class const _Item(final FeedItem item) extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _block(BuildContext context, String name) async {
+    final bloc = context.read<FeedBloc>();
+    final l10n = AppLocalizations.of(context);
+    if (await confirmDestructiveAction(
+      context,
+      title: l10n.fediverseBlockTitle(name),
+      message: l10n.feedBlockMessage,
+      confirmLabel: l10n.fediverseBlock,
+    )) {
+      bloc.add(FeedEventBlocked(item));
+    }
   }
 
   Future<void> _reply(BuildContext context) async {
