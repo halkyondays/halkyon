@@ -91,6 +91,27 @@ class FakeExploreGateway({
     ];
   }
 
+  /// The studysets of other instances, by address, and why others can't be
+  /// had; none is at any other address.
+  final elsewhere = <String, ExploreStudyset>{};
+  final refused = <String, FindProblem>{};
+
+  /// The addresses asked for, and whether for the latest.
+  final sought = <(String, {bool fresh})>[];
+
+  @override
+  Future<ExploreStudyset> find(String address, {bool fresh = true}) async {
+    if (fail case final error?) {
+      throw error;
+    }
+    sought.add((address, fresh: fresh));
+    return switch (refused[address]) {
+      final problem? => throw FindRefused(problem),
+      null =>
+        elsewhere[address] ?? (throw const FindRefused(FindProblem.notFound)),
+    };
+  }
+
   @override
   Future<PublishedRelease> release(
     String publicId, {

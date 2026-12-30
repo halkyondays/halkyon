@@ -35,6 +35,7 @@ explore:
   - licenses:
   - filesWithPrefix:
   - entries:
+  - find:
   - release:
   - releases:
   - releasePart:

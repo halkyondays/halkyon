@@ -672,6 +672,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studysetByOthers => 'A copy';
 
   @override
+  String studysetFrom(String instance) {
+    return 'From $instance';
+  }
+
+  @override
   String get studysetVisibilityPrivate => 'Private';
 
   @override
@@ -6171,6 +6176,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'A release is this studyset with everything inside it, as it is now. Others can find it, learn from it and copy it. Each release stays as it was; later changes go into the next one.';
 
   @override
+  String get publishElsewhere =>
+      'You\'re visible in the fediverse, so people on other Halkyon instances can add it as well, with its flashcards and files. If you take it back later, those instances and their learners may keep what they have.';
+
+  @override
   String get publishName => 'Name';
 
   @override
@@ -6468,6 +6477,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exploreAdded => 'Added to your library.';
 
   @override
+  String exploreAdding(String title) {
+    return 'Adding “$title”…';
+  }
+
+  @override
   String get exploreOpen => 'Open';
 
   @override
@@ -6484,6 +6498,42 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get exploreNotWritten =>
       'Couldn\'t add it to your library on this device.';
+
+  @override
+  String get exploreFind => 'Add by address';
+
+  @override
+  String get exploreFindAddress => 'Address';
+
+  @override
+  String get exploreFindHelp =>
+      'For example halkyon.li/s/japanese-x7k2, or the web address of a studyset\'s page, on your instance or another. Your instance fetches it; the other one doesn\'t learn who asked.';
+
+  @override
+  String get exploreFindDone => 'Find';
+
+  @override
+  String get exploreFindNotOffered =>
+      'Your instance doesn\'t get studysets from other instances.';
+
+  @override
+  String get exploreFindNotFound =>
+      'There\'s no studyset there that you can add. Check the address; its author may have taken it back.';
+
+  @override
+  String get exploreFindNotReached =>
+      'The other instance doesn\'t answer. Try again later.';
+
+  @override
+  String get exploreFindChanged =>
+      'This version holds something else than when your instance first got it. To be safe, it can\'t be added.';
+
+  @override
+  String get exploreFindNotTaken =>
+      'Your instance can\'t take this studyset: it\'s too large, can\'t be read, or its licence doesn\'t allow passing it on.';
+
+  @override
+  String get exploreFindTooOften => 'Too many attempts. Try again in an hour.';
 
   @override
   String get exploreUnreachable => 'Explore can\'t be reached right now.';
@@ -6709,7 +6759,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fediverseHelp =>
-      'People on Mastodon and other services can follow you and the studysets you publish, and get a post about each release. Everyone can open your studysets\' pages on the web: title, description and how much they hold, never the flashcards. Questions, answers and comments you write about studysets visible there are public too, and people there can ask and reply. Switched off, all of it is hidden and your followers are kept for when you switch it on again. What other services got already, they may keep.';
+      'People on Mastodon and other services can follow you and the studysets you publish, and get a post about each release. Everyone can open your studysets\' pages on the web: title, description and how much they hold. People on other Halkyon instances can add those studysets, with their flashcards and files. Questions, answers and comments you write about studysets visible there are public too, and people there can ask and reply. Switched off, all of it is hidden and your followers are kept for when you switch it on again. What other services got already, they may keep.';
 
   @override
   String get fediverseNeedsProfile => 'Needs a public profile first.';
@@ -6719,7 +6769,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fediverseAsk =>
-      'Everyone will be able to see your profile and the pages of the studysets you published, and people on other services can follow them. What you write in discussions about such studysets from then on is public too. Your handle can\'t be changed any more. You can switch this off at any time, but copies on other services may stay.';
+      'Everyone will be able to see your profile and the pages of the studysets you published, and people on other services can follow them. People on other Halkyon instances can add them, with their flashcards and files. What you write in discussions about such studysets from then on is public too. Your handle can\'t be changed any more. You can switch this off at any time, but copies on other services may stay.';
 
   @override
   String get fediverseAskConfirm => 'Make visible';
@@ -11005,6 +11055,10 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
 
   @override
   String get exploreLicenseAny => 'Any license';
+
+  @override
+  String get exploreFindNotTaken =>
+      'Your instance can\'t take this studyset: it\'s too large, can\'t be read, or its license doesn\'t allow passing it on.';
 
   @override
   String get exploreReadLicence => 'Read the license';

@@ -187,7 +187,7 @@ $ ./compose up -d
 | File | What | Needs |
 |---|---|---|
 | `halkyon-web.yaml`, `myrmex-web.yaml` | the app in a browser | a domain of its own (`…_WEB_ORIGIN`) |
-| `halkyon-federation.yaml` | Halkyon's people and published studysets followed from Mastodon and the like, and their discussions shared with them, and people there followed from Halkyon, each for who switches it on | `HALKYON_FEDERATION_KEY` in `.env`, 32 random characters or more (`openssl rand -hex 32`), kept for good like the other secrets; a domain that never changes. Operators block servers and read what other servers report under *Settings*, *This instance*, *Fediverse*; people remove and block their followers under *Settings*, *Privacy* |
+| `halkyon-federation.yaml` | Halkyon's people and published studysets followed from Mastodon and the like, and their discussions shared with them, and people there followed from Halkyon, each for who switches it on; their studysets are then given to other Halkyon instances too, whole | `HALKYON_FEDERATION_KEY` in `.env`, 32 random characters or more (`openssl rand -hex 32`), kept for good like the other secrets; a domain that never changes. Operators block servers and read what other servers report under *Settings*, *This instance*, *Fediverse*; people remove and block their followers under *Settings*, *Privacy* |
 | `languagetool.yaml` | Halkyon's grammar checks | ~2 GB of memory |
 | `jellyfin.yaml` | Jellyfin, whose films Halkyon suggests | `JELLYFIN_DOMAIN`, `JELLYFIN_MEDIA` |
 | `maps.yaml` | Taygete's map from this host | ~90 GB of disk for Europe (45 GB, twice while refreshing), up to 1.5 GB of memory while it refreshes, a month apart |
@@ -203,6 +203,18 @@ $ ssh -L 8096:172.30.81.10:8096 <host>
 ```
 
 Then open `http://localhost:8096`.
+
+## Studysets of other instances
+
+People add studysets published on other Halkyon instances by their address
+(`halkyon.li/s/japanese-x7k2`). The instance fetches them over HTTPS from where they are
+published, checks that a version never changes, and deletes the files 90 days after somebody
+last needed them; they are not in the backups. `HALKYON_STUDYSET_SOURCES` in `.env` says where
+else to ask, in turn: domains that keep releases for others, and `direct` for the instance a
+studyset is from (`cache.example.org,direct`; without `direct`, only the others). `off` fetches
+none. Servers blocked under *Settings*, *This instance*, *Fediverse* are not asked. What is
+published here goes to others only with `halkyon-federation.yaml`, and only of people who made
+themselves visible.
 
 ## Behind another server's proxy
 

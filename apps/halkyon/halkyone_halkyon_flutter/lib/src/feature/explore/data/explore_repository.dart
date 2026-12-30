@@ -36,6 +36,16 @@ class ExploreRepository(
     return (page: page, hasMore: page.length >= _gateway.pageSize);
   }
 
+  /// The published studyset at [address], on the person's instance or
+  /// another (see [ExploreGateway.find]), as it is now.
+  Future<ExploreStudyset> find(String address) => _gateway.find(address);
+
+  /// The studyset published on the person's instance as [publicId]. Throws a
+  /// [FindRefused] for one that isn't, any more.
+  Future<ExploreStudyset> published(String publicId) async =>
+      (await _gateway.entries([publicId])).firstOrNull ??
+      (throw const FindRefused(FindProblem.notFound));
+
   /// The licences in use on Explore, each once, in order.
   Future<List<String>> licenses() => _gateway.licenses();
 
@@ -61,14 +71,11 @@ class ExploreRepository(
   /// copy holds the latest, and for a studyset its author withdrew, whose
   /// copies get no updates.
   Future<CopyUpdate?> updateOf(String rootId) async {
-    final origin = await _originOf(rootId);
+    final (origin, location) = await _originOf(rootId) ?? (null, '');
     if (origin == null) {
       return null;
     }
-    final latest = switch (await _gateway.entries([origin.publication])) {
-      [final studyset] => studyset.version,
-      _ => null,
-    };
+    final latest = await _latestOf(origin, location);
     if (latest == null || latest <= origin.version) {
       return null;
     }
@@ -79,11 +86,28 @@ class ExploreRepository(
     );
   }
 
+  /// The latest release of what [origin], at [location], names; null for one
+  /// withdrawn. Of another instance's the person's asks that one now and
+  /// then, by the address: another instance they moved to knows it by no more.
+  Future<int?> _latestOf(PublishedRef origin, String location) async {
+    if (!origin.isElsewhere) {
+      return (await _gateway.entries([
+        origin.publication,
+      ])).firstOrNull?.version;
+    }
+    try {
+      final studyset = await _gateway.find(location, fresh: false);
+      return studyset.publicId == origin.publication ? studyset.version : null;
+    } on FindRefused {
+      return null;
+    }
+  }
+
   /// Takes the release [version] into the person's copy [rootId], from the
   /// one it holds (see [CopyUpdater]); returns how many cards, notes and
   /// steps have a conflict to settle now.
   Future<int> takeUpdate(String rootId, int version) async {
-    final origin = await _originOf(rootId);
+    final (origin, _) = await _originOf(rootId) ?? (null, '');
     if (origin == null || version <= origin.version) {
       return 0;
     }
@@ -95,15 +119,18 @@ class ExploreRepository(
     );
   }
 
-  /// Where the copy [rootId] came from; null for a studyset of the
-  /// person's own.
-  Future<PublishedRef?> _originOf(String rootId) async {
+  /// What the copy [rootId] came from, and where that is; null for a
+  /// studyset of the person's own.
+  Future<(PublishedRef, String)?> _originOf(String rootId) async {
     for (final studyset in await _studysets.all()) {
       if (studyset.id == rootId) {
         return switch (studyset.content) {
-          StudysetContent(published: final origin?, publishedAt: _?)
+          StudysetContent(
+            published: final origin?,
+            publishedAt: final location?,
+          )
               when !origin.withdrawn =>
-            origin,
+            (origin, location),
           _ => null,
         };
       }
@@ -121,8 +148,8 @@ class ExploreRepository(
   /// returns the copy's top studyset; tells [onProgress] how much is done,
   /// from 0 to 1: fetching the release the first half, copying it the
   /// second. Throws [ReleaseUnreadable] for a release this app can't read
-  /// all of, having written nothing; [InstanceUnreachable] or
-  /// [InstanceFailed] for one the instance didn't give out.
+  /// all of, having written nothing; [InstanceUnreachable], [InstanceFailed]
+  /// or [FindRefused] for one the instance didn't give out.
   Future<String> addToLibrary(
     ExploreStudyset studyset, {
     int? version,

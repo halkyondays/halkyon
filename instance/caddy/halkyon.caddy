@@ -1,7 +1,8 @@
 # Halkyon's site: the API, and the server's own pages (profiles, the privacy page,
 # joining links, the device dictionaries, and for passkeys Android's assetlinks.json and
 # the page the app on Linux opens: ADR 0077, D10, D11; and for the fediverse published
-# studysets' pages and what other servers ask, all 404 without halkyon-federation.yaml).
+# studysets' pages and releases and what other servers ask, all 404 without
+# halkyon-federation.yaml).
 # An account site (HALKYON_ACCOUNT_DOMAIN), where set, serves the profiles alone, and
 # tells other servers where its people are (WebFinger).
 {$HALKYON_DOMAIN} {$ACCOUNT_SITE} {
@@ -14,7 +15,7 @@
 	handle @account {
 		respond 404
 	}
-	@pages path /privacy /join/* /device-dictionaries/* /.well-known/assetlinks.json /passkey /passkey/page.js /s/* /ap/* /.well-known/nodeinfo /nodeinfo/*
+	@pages path /privacy /join/* /device-dictionaries/* /.well-known/assetlinks.json /passkey /passkey/page.js /s/* /studysets/v1/* /ap/* /.well-known/nodeinfo /nodeinfo/*
 	handle @pages {
 		reverse_proxy halkyon-server:8082
 	}

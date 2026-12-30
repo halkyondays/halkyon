@@ -29,6 +29,7 @@ abstract class FeedItem
     required this.body,
     this.url,
     this.link,
+    this.studysetAddress,
     this.publicId,
     this.studysetTitle,
     this.questionId,
@@ -46,6 +47,7 @@ abstract class FeedItem
     required String body,
     String? url,
     String? link,
+    String? studysetAddress,
     _is.UuidValue? publicId,
     String? studysetTitle,
     _is.UuidValue? questionId,
@@ -70,6 +72,7 @@ abstract class FeedItem
       body: jsonSerialization['body'] as String,
       url: jsonSerialization['url'] as String?,
       link: jsonSerialization['link'] as String?,
+      studysetAddress: jsonSerialization['studysetAddress'] as String?,
       publicId: jsonSerialization['publicId'] == null
           ? null
           : _is.UuidValueJsonExtension.fromJson(jsonSerialization['publicId']),
@@ -112,6 +115,11 @@ abstract class FeedItem
   /// What a post links to first, such as an article.
   String? link;
 
+  /// Where the studyset is that a post links to (`halkyon.li/s/japanese-x7k2`),
+  /// for `explore.find`; null for none, and where this instance gets none
+  /// from others.
+  String? studysetAddress;
+
   /// The published studyset a question or a release here is of, its title,
   /// and which question or release.
   _is.UuidValue? publicId;
@@ -140,6 +148,7 @@ abstract class FeedItem
     String? body,
     String? url,
     String? link,
+    String? studysetAddress,
     _is.UuidValue? publicId = const _is.$UndefinedUuidValue(),
     String? studysetTitle,
     _is.UuidValue? questionId = const _is.$UndefinedUuidValue(),
@@ -159,6 +168,7 @@ abstract class FeedItem
       'body': body,
       if (url != null) 'url': url,
       if (link != null) 'link': link,
+      if (studysetAddress != null) 'studysetAddress': studysetAddress,
       if (publicId != null) 'publicId': publicId?.toJson(),
       if (studysetTitle != null) 'studysetTitle': studysetTitle,
       if (questionId != null) 'questionId': questionId?.toJson(),
@@ -180,6 +190,7 @@ abstract class FeedItem
       'body': body,
       if (url != null) 'url': url,
       if (link != null) 'link': link,
+      if (studysetAddress != null) 'studysetAddress': studysetAddress,
       if (publicId != null) 'publicId': publicId?.toJson(),
       if (studysetTitle != null) 'studysetTitle': studysetTitle,
       if (questionId != null) 'questionId': questionId?.toJson(),
@@ -212,6 +223,7 @@ class _FeedItemImpl extends FeedItem {
     required String body,
     String? url,
     String? link,
+    String? studysetAddress,
     _is.UuidValue? publicId,
     String? studysetTitle,
     _is.UuidValue? questionId,
@@ -227,6 +239,7 @@ class _FeedItemImpl extends FeedItem {
          body: body,
          url: url,
          link: link,
+         studysetAddress: studysetAddress,
          publicId: publicId,
          studysetTitle: studysetTitle,
          questionId: questionId,
@@ -248,6 +261,7 @@ class _FeedItemImpl extends FeedItem {
     String? body,
     Object? url = _Undefined,
     Object? link = _Undefined,
+    Object? studysetAddress = _Undefined,
     _is.UuidValue? publicId = const _is.$UndefinedUuidValue(),
     Object? studysetTitle = _Undefined,
     _is.UuidValue? questionId = const _is.$UndefinedUuidValue(),
@@ -264,6 +278,9 @@ class _FeedItemImpl extends FeedItem {
       body: body ?? this.body,
       url: url is String? ? url : this.url,
       link: link is String? ? link : this.link,
+      studysetAddress: studysetAddress is String?
+          ? studysetAddress
+          : this.studysetAddress,
       publicId: publicId is _is.UndefinedSentinel ? this.publicId : publicId,
       studysetTitle: studysetTitle is String?
           ? studysetTitle

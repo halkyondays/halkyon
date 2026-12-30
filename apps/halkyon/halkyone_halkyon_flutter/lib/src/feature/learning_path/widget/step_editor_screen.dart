@@ -67,7 +67,7 @@ class _StepEditorScreenState() extends State<StepEditorScreen> {
             ),
             actions: [
               SaveStatusLabel(status: state.status),
-              if (fromRelease(state.content.published))
+              if (reachesAuthor(state.content.published))
                 IconButton(
                   tooltip: l10n.suggestToAuthor,
                   icon: const Icon(LucideIcons.pencilLine),

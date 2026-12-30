@@ -1,0 +1,5 @@
+### A studyset of another instance can't be had; nothing changed.
+exception: ElsewhereRefusedException
+fields:
+  ### Why.
+  reason: ElsewhereRefusal

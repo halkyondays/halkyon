@@ -53,6 +53,11 @@ class ServerpodExploreGateway(final protocol.Client _client)
     ],
   );
 
+  @override
+  Future<ExploreStudyset> find(String address, {bool fresh = true}) => _asked(
+    () async => _studyset(await _client.explore.find(address, fresh: fresh)),
+  );
+
   /// As many files as the instance gives out in a part at most
   /// (`releasePartMost`).
   static const _partSize = 500;
@@ -192,8 +197,8 @@ class ServerpodExploreGateway(final protocol.Client _client)
     ],
   );
 
-  /// What [ask] answers; what failed as [InstanceUnreachable] or
-  /// [InstanceFailed].
+  /// What [ask] answers; what failed as [InstanceUnreachable],
+  /// [InstanceFailed] or [FindRefused].
   static Future<T> _asked<T>(Future<T> Function() ask) async {
     try {
       return await ask();
@@ -201,6 +206,15 @@ class ServerpodExploreGateway(final protocol.Client _client)
       throw const InstanceUnreachable();
     } on protocol.ServerpodClientException {
       throw const InstanceFailed();
+    } on protocol.ElsewhereRefusedException catch (error) {
+      throw FindRefused(switch (error.reason) {
+        protocol.ElsewhereRefusal.notOffered => FindProblem.notOffered,
+        protocol.ElsewhereRefusal.notFound => FindProblem.notFound,
+        protocol.ElsewhereRefusal.notReached => FindProblem.notReached,
+        protocol.ElsewhereRefusal.changed => FindProblem.changed,
+        protocol.ElsewhereRefusal.notTaken => FindProblem.notTaken,
+        protocol.ElsewhereRefusal.tooOften => FindProblem.tooOften,
+      });
     } on protocol.SerializableException {
       // The instance's own refusal: a release gone, say.
       throw const InstanceFailed();
@@ -210,6 +224,7 @@ class ServerpodExploreGateway(final protocol.Client _client)
   ExploreStudyset _studyset(protocol.ExploreEntry entry) => ExploreStudyset(
     publicId: entry.publicId.uuid,
     location: entry.location,
+    elsewhere: entry.elsewhere,
     handle: entry.handle,
     displayName: entry.displayName,
     avatarUrl: entry.avatarUrl,

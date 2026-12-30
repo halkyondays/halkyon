@@ -94,6 +94,7 @@ void main() {
     DateTime? archivedAt,
     DateTime? starredAt,
     String? publishedAt,
+    String publication = 'p',
     String? subject,
     DateTime? updatedAt,
     bool private = false,
@@ -106,7 +107,7 @@ void main() {
         secondaryTitle: secondaryTitle,
         published: publishedAt == null
             ? null
-            : const PublishedRef(publication: 'p', item: 'i', version: 1),
+            : PublishedRef(publication: publication, item: 'i', version: 1),
         publishedAt: publishedAt,
         subject: subject,
       ),
@@ -2030,6 +2031,17 @@ void main() {
       expect(onCard('Japanese', find.text('By you')), findsOneWidget);
       // A copy among them, in the one list (17 Nov 2026).
       expect(onCard('Kanji', find.text('By @alice')), findsOneWidget);
+    });
+
+    testWidgets('a copy of another instance says which', (tester) async {
+      stored(
+        'kanji',
+        'Kanji',
+        publication: 'b5a5bb09-9d1c-5b57-8a4a-3b0f3d6f1c11',
+        publishedAt: 'halkyon.li/s/kanji-x7k2',
+      );
+      await showLibrary(tester);
+      expect(onCard('Kanji', find.text('From halkyon.li')), findsOneWidget);
     });
 
     testWidgets('a lock while private, an open lock while the instance can '

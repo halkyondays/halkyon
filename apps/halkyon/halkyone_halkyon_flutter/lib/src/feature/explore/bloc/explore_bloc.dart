@@ -15,6 +15,7 @@ class ExploreBloc(final ExploreRepository _explore)
     on<ExploreEventFiltered>(_onFiltered);
     on<ExploreEventMoreRequested>(_onMore);
     on<ExploreEventAddRequested>(_onAdd);
+    on<ExploreEventSought>(_onSought);
   }
 
   /// Counts the listings asked for, so an answer to one overtaken by a
@@ -114,6 +115,51 @@ class ExploreBloc(final ExploreRepository _explore)
     }
   }
 
+  Future<void> _onSought(
+    ExploreEventSought event,
+    Emitter<ExploreState> emit,
+  ) async {
+    if (state.isSeeking) {
+      return;
+    }
+    emit(state.copyWith(isSeeking: true));
+    ExploreOutcome outcome;
+    var copies = state.copies;
+    var held = state.held;
+    try {
+      final studyset = await (switch (event) {
+        ExploreEventSought(:final address?) => _explore.find(address),
+        ExploreEventSought(:final publicId) => _explore.published(publicId!),
+      });
+      // So that one in the library already opens.
+      (copies, held) = await (_explore.copies(), _explore.held()).wait;
+      outcome = ExploreFound(studyset);
+    } on Object catch (error) {
+      log('Finding a studyset failed', name: 'Explore', error: error);
+      outcome = switch (_problem(error)) {
+        // Nothing was to be written yet.
+        ExploreNotWritten() => const ExploreNotReached(),
+        final problem => problem,
+      };
+    }
+    emit(
+      state.copyWith(
+        isSeeking: false,
+        copies: copies,
+        held: held,
+        outcome: outcome,
+      ),
+    );
+  }
+
+  /// What [error] is told as.
+  static ExploreOutcome _problem(Object error) => switch (error) {
+    FindRefused(:final problem) => ExploreRefused(problem),
+    InstanceUnreachable() => const ExploreNotReached(),
+    InstanceFailed() => const ExploreNotGivenOut(),
+    _ => const ExploreNotWritten(),
+  };
+
   Future<void> _onAdd(
     ExploreEventAddRequested event,
     Emitter<ExploreState> emit,
@@ -122,7 +168,15 @@ class ExploreBloc(final ExploreRepository _explore)
     if (state.adding.containsKey(studyset.publicId)) {
       return;
     }
-    emit(state.copyWith(adding: {...state.adding, studyset.publicId: null}));
+    emit(
+      state.copyWith(
+        adding: {...state.adding, studyset.publicId: null},
+        // One on the list shows how far it is on its card.
+        outcome: state.studysets.contains(studyset)
+            ? null
+            : ExploreAdding(studyset.title),
+      ),
+    );
     try {
       final id = await _explore.addToLibrary(
         studyset,
@@ -150,11 +204,7 @@ class ExploreBloc(final ExploreRepository _explore)
       emit(
         state.copyWith(
           adding: {...state.adding}..remove(studyset.publicId),
-          outcome: switch (error) {
-            InstanceUnreachable() => const ExploreNotReached(),
-            InstanceFailed() => const ExploreNotGivenOut(),
-            _ => const ExploreNotWritten(),
-          },
+          outcome: _problem(error),
         ),
       );
     }
@@ -172,6 +222,27 @@ enum ExploreStatus() {
 sealed class const ExploreOutcome() with Equatable {
   @override
   List<Object?> get props => const [];
+}
+
+/// The studyset sought is [studyset].
+final class const ExploreFound(final ExploreStudyset studyset)
+    extends ExploreOutcome {
+  @override
+  List<Object?> get props => [studyset];
+}
+
+/// The one sought, or to be added, can't be had, for [problem]; nothing
+/// changed.
+final class const ExploreRefused(final FindProblem problem)
+    extends ExploreOutcome {
+  @override
+  List<Object?> get props => [problem];
+}
+
+/// One the list doesn't show, titled [title], is being added.
+final class const ExploreAdding(final String title) extends ExploreOutcome {
+  @override
+  List<Object?> get props => [title];
 }
 
 /// A copy was made: the top studyset [studysetId].
@@ -213,6 +284,9 @@ final class const ExploreState({
   final Map<String, String> copies = const {},
   final Set<String> held = const {},
   final Map<String, double?> adding = const {},
+
+  /// Whether one is being looked for by its address.
+  final bool isSeeking = false,
   final ExploreOutcome? outcome,
 }) with Equatable {
   /// The person's own studyset [studyset] was published from, while it is
@@ -233,6 +307,7 @@ final class const ExploreState({
     Map<String, String>? copies,
     Set<String>? held,
     Map<String, double?>? adding,
+    bool? isSeeking,
     ExploreOutcome? outcome,
   }) => ExploreState(
     status: status ?? this.status,
@@ -244,6 +319,7 @@ final class const ExploreState({
     copies: copies ?? this.copies,
     held: held ?? this.held,
     adding: adding ?? this.adding,
+    isSeeking: isSeeking ?? this.isSeeking,
     outcome: outcome,
   );
 
@@ -258,6 +334,7 @@ final class const ExploreState({
     copies,
     held,
     adding,
+    isSeeking,
     outcome,
   ];
 }
@@ -287,4 +364,14 @@ final class const ExploreEventAddRequested(
 }) extends ExploreEvent {
   @override
   List<Object?> get props => [studyset, version];
+}
+
+/// The person wants one published studyset, by its address or, on their own
+/// instance, its public id: it is an [ExploreFound] then.
+final class const ExploreEventSought({
+  final String? address,
+  final String? publicId,
+}) extends ExploreEvent {
+  @override
+  List<Object?> get props => [address, publicId];
 }

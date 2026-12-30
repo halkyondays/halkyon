@@ -88,6 +88,11 @@ import 'discussion/discussion_seen.dart' as _iui8gn57;
 import 'discussion/discussion_summary.dart' as _i5mmlb7v;
 import 'discussion/discussion_target.dart' as _ijf8cxgd;
 import 'discussion/discussion_view.dart' as _ixby8mme;
+import 'distribution/elsewhere_refusal.dart' as _i6lm7j02;
+import 'distribution/elsewhere_refused_exception.dart' as _iyxv63f5;
+import 'distribution/elsewhere_release.dart' as _ix5pwchh;
+import 'distribution/elsewhere_studyset.dart' as _izcigfkx;
+import 'distribution/release_contents.dart' as _itmasfhp;
 import 'explore/copy_report.dart' as _i1e7dzqy;
 import 'explore/counted_learner.dart' as _iyckmb26;
 import 'explore/explore_entry.dart' as _iaxdli27;
@@ -190,6 +195,11 @@ export 'discussion/discussion_seen.dart';
 export 'discussion/discussion_summary.dart';
 export 'discussion/discussion_target.dart';
 export 'discussion/discussion_view.dart';
+export 'distribution/elsewhere_refusal.dart';
+export 'distribution/elsewhere_refused_exception.dart';
+export 'distribution/elsewhere_release.dart';
+export 'distribution/elsewhere_studyset.dart';
+export 'distribution/release_contents.dart';
 export 'explore/copy_report.dart';
 export 'explore/counted_learner.dart';
 export 'explore/explore_entry.dart';
@@ -307,6 +317,11 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i5mmlb7v.DiscussionSummary>,
           _is.getType<_ijf8cxgd.DiscussionTarget>,
           _is.getType<_ixby8mme.DiscussionView>,
+          _is.getType<_i6lm7j02.ElsewhereRefusal>,
+          _is.getType<_iyxv63f5.ElsewhereRefusedException>,
+          _is.getType<_ix5pwchh.ElsewhereRelease>,
+          _is.getType<_izcigfkx.ElsewhereStudyset>,
+          _is.getType<_itmasfhp.ReleaseContents>,
           _is.getType<_i1e7dzqy.CopyReport>,
           _is.getType<_iyckmb26.CountedLearner>,
           _is.getType<_iaxdli27.ExploreEntry>,
@@ -409,6 +424,11 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i5mmlb7v.DiscussionSummary?>,
           _is.getType<_ijf8cxgd.DiscussionTarget?>,
           _is.getType<_ixby8mme.DiscussionView?>,
+          _is.getType<_i6lm7j02.ElsewhereRefusal?>,
+          _is.getType<_iyxv63f5.ElsewhereRefusedException?>,
+          _is.getType<_ix5pwchh.ElsewhereRelease?>,
+          _is.getType<_izcigfkx.ElsewhereStudyset?>,
+          _is.getType<_itmasfhp.ReleaseContents?>,
           _is.getType<_i1e7dzqy.CopyReport?>,
           _is.getType<_iyckmb26.CountedLearner?>,
           _is.getType<_iaxdli27.ExploreEntry?>,
@@ -558,6 +578,11 @@ class Protocol extends _is.DatabaseSerializationManager
           'DiscussionSummary',
           'DiscussionTarget',
           'DiscussionView',
+          'ElsewhereRefusal',
+          'ElsewhereRefusedException',
+          'ElsewhereRelease',
+          'ElsewhereStudyset',
+          'ReleaseContents',
           'CopyReport',
           'CountedLearner',
           'ExploreEntry',
@@ -2470,6 +2495,158 @@ class Protocol extends _is.DatabaseSerializationManager
             _isp.IndexElementDefinition(
               type: _isp.IndexElementDefinitionType.column,
               definition: 'questionId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'elsewhere_release',
+      dartName: 'ElsewhereRelease',
+      schema: 'public',
+      module: 'halkyone_halkyon',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'elsewhereStudysetId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'version',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'hash',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'about',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'usedAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'elsewhere_release_fk_0',
+          columns: ['elsewhereStudysetId'],
+          referenceTable: 'elsewhere_studyset',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'elsewhere_release_version_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'elsewhereStudysetId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'version',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'elsewhere_studyset',
+      dartName: 'ElsewhereStudyset',
+      schema: 'public',
+      module: 'halkyone_halkyon',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'publicId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue',
+        ),
+        _isp.ColumnDefinition(
+          name: 'address',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'listing',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'checkedAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+        _isp.ColumnDefinition(
+          name: 'goneAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'elsewhere_studyset_public_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'publicId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'elsewhere_studyset_address_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'address',
             ),
           ],
           type: 'btree',
@@ -5479,6 +5656,71 @@ class Protocol extends _is.DatabaseSerializationManager
       managed: true,
     ),
     _isp.TableDefinition(
+      name: 'release_contents',
+      dartName: 'ReleaseContents',
+      schema: 'public',
+      module: 'halkyone_halkyon',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'publishedStudysetId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'version',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'document',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'release_contents_fk_0',
+          columns: ['publishedStudysetId'],
+          referenceTable: 'published_studyset',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'release_contents_version_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'publishedStudysetId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'version',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
       name: 'release_tag',
       dartName: 'ReleaseTag',
       schema: 'public',
@@ -6138,6 +6380,21 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _ixby8mme.DiscussionView) {
       return _ixby8mme.DiscussionView.fromJson(data) as T;
     }
+    if (t == _i6lm7j02.ElsewhereRefusal) {
+      return _i6lm7j02.ElsewhereRefusal.fromJson(data) as T;
+    }
+    if (t == _iyxv63f5.ElsewhereRefusedException) {
+      return _iyxv63f5.ElsewhereRefusedException.fromJson(data) as T;
+    }
+    if (t == _ix5pwchh.ElsewhereRelease) {
+      return _ix5pwchh.ElsewhereRelease.fromJson(data) as T;
+    }
+    if (t == _izcigfkx.ElsewhereStudyset) {
+      return _izcigfkx.ElsewhereStudyset.fromJson(data) as T;
+    }
+    if (t == _itmasfhp.ReleaseContents) {
+      return _itmasfhp.ReleaseContents.fromJson(data) as T;
+    }
     if (t == _i1e7dzqy.CopyReport) {
       return _i1e7dzqy.CopyReport.fromJson(data) as T;
     }
@@ -6475,6 +6732,28 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_ixby8mme.DiscussionView?>()) {
       return (data != null ? _ixby8mme.DiscussionView.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_i6lm7j02.ElsewhereRefusal?>()) {
+      return (data != null ? _i6lm7j02.ElsewhereRefusal.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_iyxv63f5.ElsewhereRefusedException?>()) {
+      return (data != null
+              ? _iyxv63f5.ElsewhereRefusedException.fromJson(data)
+              : null)
+          as T;
+    }
+    if (t == _is.getType<_ix5pwchh.ElsewhereRelease?>()) {
+      return (data != null ? _ix5pwchh.ElsewhereRelease.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_izcigfkx.ElsewhereStudyset?>()) {
+      return (data != null ? _izcigfkx.ElsewhereStudyset.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_itmasfhp.ReleaseContents?>()) {
+      return (data != null ? _itmasfhp.ReleaseContents.fromJson(data) : null)
           as T;
     }
     if (t == _is.getType<_i1e7dzqy.CopyReport?>()) {
@@ -7002,6 +7281,11 @@ class Protocol extends _is.DatabaseSerializationManager
       _i5mmlb7v.DiscussionSummary => 'DiscussionSummary',
       _ijf8cxgd.DiscussionTarget => 'DiscussionTarget',
       _ixby8mme.DiscussionView => 'DiscussionView',
+      _i6lm7j02.ElsewhereRefusal => 'ElsewhereRefusal',
+      _iyxv63f5.ElsewhereRefusedException => 'ElsewhereRefusedException',
+      _ix5pwchh.ElsewhereRelease => 'ElsewhereRelease',
+      _izcigfkx.ElsewhereStudyset => 'ElsewhereStudyset',
+      _itmasfhp.ReleaseContents => 'ReleaseContents',
       _i1e7dzqy.CopyReport => 'CopyReport',
       _iyckmb26.CountedLearner => 'CountedLearner',
       _iaxdli27.ExploreEntry => 'ExploreEntry',
@@ -7152,6 +7436,16 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'DiscussionTarget';
       case _ixby8mme.DiscussionView():
         return 'DiscussionView';
+      case _i6lm7j02.ElsewhereRefusal():
+        return 'ElsewhereRefusal';
+      case _iyxv63f5.ElsewhereRefusedException():
+        return 'ElsewhereRefusedException';
+      case _ix5pwchh.ElsewhereRelease():
+        return 'ElsewhereRelease';
+      case _izcigfkx.ElsewhereStudyset():
+        return 'ElsewhereStudyset';
+      case _itmasfhp.ReleaseContents():
+        return 'ReleaseContents';
       case _i1e7dzqy.CopyReport():
         return 'CopyReport';
       case _iyckmb26.CountedLearner():
@@ -7428,6 +7722,21 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'DiscussionView') {
       return deserialize<_ixby8mme.DiscussionView>(data['data']);
+    }
+    if (dataClassName == 'ElsewhereRefusal') {
+      return deserialize<_i6lm7j02.ElsewhereRefusal>(data['data']);
+    }
+    if (dataClassName == 'ElsewhereRefusedException') {
+      return deserialize<_iyxv63f5.ElsewhereRefusedException>(data['data']);
+    }
+    if (dataClassName == 'ElsewhereRelease') {
+      return deserialize<_ix5pwchh.ElsewhereRelease>(data['data']);
+    }
+    if (dataClassName == 'ElsewhereStudyset') {
+      return deserialize<_izcigfkx.ElsewhereStudyset>(data['data']);
+    }
+    if (dataClassName == 'ReleaseContents') {
+      return deserialize<_itmasfhp.ReleaseContents>(data['data']);
     }
     if (dataClassName == 'CopyReport') {
       return deserialize<_i1e7dzqy.CopyReport>(data['data']);
@@ -7762,6 +8071,12 @@ class Protocol extends _is.DatabaseSerializationManager
         return _ig6tsv8f.DiscussionPost.t;
       case _iui8gn57.DiscussionSeen:
         return _iui8gn57.DiscussionSeen.t;
+      case _ix5pwchh.ElsewhereRelease:
+        return _ix5pwchh.ElsewhereRelease.t;
+      case _izcigfkx.ElsewhereStudyset:
+        return _izcigfkx.ElsewhereStudyset.t;
+      case _itmasfhp.ReleaseContents:
+        return _itmasfhp.ReleaseContents.t;
       case _iyckmb26.CountedLearner:
         return _iyckmb26.CountedLearner.t;
       case _ip8uabek.LearningCopy:

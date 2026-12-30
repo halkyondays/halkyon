@@ -1,0 +1,22 @@
+### A release of another instance's studyset, pinned by its hash the first
+### time it was fetched: kept for good, while its files are kept only until
+### nobody needed them for a while. Server only.
+class: ElsewhereRelease
+serverOnly: true
+table: elsewhere_release
+fields:
+  ### The studyset.
+  elsewhereStudysetId: int, relation(parent=elsewhere_studyset, onDelete=Cascade)
+  ### The release, by its version.
+  version: int
+  ### The hash of what it holds (`ReleaseDocument.hash`): another one for the
+  ### same version is refused.
+  hash: String
+  ### What it says of itself (`ReleaseAbout`, as its JSON).
+  about: String
+  ### When somebody here last needed it, in UTC.
+  usedAt: DateTime
+indexes:
+  elsewhere_release_version_idx:
+    fields: elsewhereStudysetId, version
+    unique: true

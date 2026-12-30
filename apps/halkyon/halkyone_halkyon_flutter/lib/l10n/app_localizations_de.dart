@@ -681,6 +681,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get studysetByOthers => 'Eine Kopie';
 
   @override
+  String studysetFrom(String instance) {
+    return 'Von $instance';
+  }
+
+  @override
   String get studysetVisibilityPrivate => 'Privat';
 
   @override
@@ -6223,6 +6228,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Eine Veröffentlichung ist dieses Lernset mit allem darin, so wie es jetzt ist. Andere können es finden, damit lernen und es kopieren. Jede Veröffentlichung bleibt, wie sie war; spätere Änderungen kommen in die nächste.';
 
   @override
+  String get publishElsewhere =>
+      'Du bist im Fediverse sichtbar, also können es auch Personen auf anderen Halkyon-Instanzen hinzufügen, mit Karteikarten und Dateien. Ziehst du es später zurück, behalten diese Instanzen und ihre Lernenden vielleicht, was sie haben.';
+
+  @override
   String get publishName => 'Name';
 
   @override
@@ -6522,6 +6531,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get exploreAdded => 'Zu deiner Bibliothek hinzugefügt.';
 
   @override
+  String exploreAdding(String title) {
+    return '„$title“ wird hinzugefügt…';
+  }
+
+  @override
   String get exploreOpen => 'Öffnen';
 
   @override
@@ -6539,6 +6553,43 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get exploreNotWritten =>
       'Es konnte auf diesem Gerät nicht zu deiner Bibliothek hinzugefügt werden.';
+
+  @override
+  String get exploreFind => 'Über Adresse hinzufügen';
+
+  @override
+  String get exploreFindAddress => 'Adresse';
+
+  @override
+  String get exploreFindHelp =>
+      'Zum Beispiel halkyon.li/s/japanese-x7k2 oder die Webadresse der Seite eines Lernsets, auf deiner Instanz oder einer anderen. Deine Instanz holt es; die andere erfährt nicht, wer gefragt hat.';
+
+  @override
+  String get exploreFindDone => 'Suchen';
+
+  @override
+  String get exploreFindNotOffered =>
+      'Deine Instanz holt keine Lernsets von anderen Instanzen.';
+
+  @override
+  String get exploreFindNotFound =>
+      'Dort ist kein Lernset, das du hinzufügen kannst. Prüfe die Adresse; vielleicht wurde es zurückgezogen.';
+
+  @override
+  String get exploreFindNotReached =>
+      'Die andere Instanz antwortet nicht. Versuch es später noch einmal.';
+
+  @override
+  String get exploreFindChanged =>
+      'Diese Version enthält etwas anderes als damals, als deine Instanz sie zum ersten Mal geholt hat. Zur Sicherheit lässt sie sich nicht hinzufügen.';
+
+  @override
+  String get exploreFindNotTaken =>
+      'Deine Instanz kann dieses Lernset nicht übernehmen: Es ist zu groß, nicht lesbar, oder seine Lizenz erlaubt das Weitergeben nicht.';
+
+  @override
+  String get exploreFindTooOften =>
+      'Zu viele Versuche. Versuch es in einer Stunde noch einmal.';
 
   @override
   String get exploreUnreachable => 'Entdecken ist gerade nicht erreichbar.';
@@ -6770,7 +6821,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get fediverseHelp =>
-      'Personen auf Mastodon und anderen Diensten können dir und den Lernsets folgen, die du veröffentlichst, und bekommen zu jeder Veröffentlichung einen Beitrag. Alle können die Seiten deiner Lernsets im Web öffnen: Titel, Beschreibung und wie viel sie enthalten, nie die Karteikarten. Fragen, Antworten und Kommentare, die du zu dort sichtbaren Lernsets schreibst, sind auch öffentlich, und Personen dort können fragen und antworten. Ausgeschaltet ist das alles verborgen, und wer dir folgt, bleibt dir erhalten, bis du es wieder einschaltest. Was andere Dienste schon bekommen haben, behalten sie vielleicht.';
+      'Personen auf Mastodon und anderen Diensten können dir und den Lernsets folgen, die du veröffentlichst, und bekommen zu jeder Veröffentlichung einen Beitrag. Alle können die Seiten deiner Lernsets im Web öffnen: Titel, Beschreibung und wie viel sie enthalten. Personen auf anderen Halkyon-Instanzen können diese Lernsets hinzufügen, mit Karteikarten und Dateien. Fragen, Antworten und Kommentare, die du zu dort sichtbaren Lernsets schreibst, sind auch öffentlich, und Personen dort können fragen und antworten. Ausgeschaltet ist das alles verborgen, und wer dir folgt, bleibt dir erhalten, bis du es wieder einschaltest. Was andere Dienste schon bekommen haben, behalten sie vielleicht.';
 
   @override
   String get fediverseNeedsProfile => 'Braucht zuerst ein öffentliches Profil.';
@@ -6780,7 +6831,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get fediverseAsk =>
-      'Alle können dann dein Profil und die Seiten der Lernsets sehen, die du veröffentlicht hast, und Personen auf anderen Diensten können ihnen folgen. Was du ab dann in Diskussionen zu solchen Lernsets schreibst, ist auch öffentlich. Dein Handle lässt sich danach nicht mehr ändern. Du kannst das jederzeit ausschalten, aber Kopien auf anderen Diensten bleiben vielleicht.';
+      'Alle können dann dein Profil und die Seiten der Lernsets sehen, die du veröffentlicht hast, und Personen auf anderen Diensten können ihnen folgen. Personen auf anderen Halkyon-Instanzen können sie hinzufügen, mit Karteikarten und Dateien. Was du ab dann in Diskussionen zu solchen Lernsets schreibst, ist auch öffentlich. Dein Handle lässt sich danach nicht mehr ändern. Du kannst das jederzeit ausschalten, aber Kopien auf anderen Diensten bleiben vielleicht.';
 
   @override
   String get fediverseAskConfirm => 'Sichtbar machen';

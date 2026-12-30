@@ -10,9 +10,35 @@ final class const InstanceUnreachable() implements Exception;
 /// asked.
 final class const InstanceFailed() implements Exception;
 
+/// Why a studyset can't be had by its address, or one of another instance
+/// can't be had now.
+enum FindProblem() {
+  /// The person's instance gets none from others.
+  notOffered,
+
+  /// Nothing is there, or its author doesn't give it out.
+  notFound,
+
+  /// Its instance doesn't answer now.
+  notReached,
+
+  /// It holds something else than when the person's instance first had it.
+  changed,
+
+  /// The person's instance doesn't take it: too large, unreadable, or its
+  /// licence doesn't allow it.
+  notTaken,
+
+  /// The person looked for too many in the last hour.
+  tooOften,
+}
+
+/// A studyset can't be had; nothing changed.
+final class const FindRefused(final FindProblem problem) implements Exception;
+
 /// The boundary to Explore on the instance, which says what failed as
-/// [InstanceUnreachable] or [InstanceFailed]. Tests replace it with a
-/// fake.
+/// [InstanceUnreachable], [InstanceFailed] or, of a studyset of another
+/// instance, [FindRefused]. Tests replace it with a fake.
 abstract interface class ExploreGateway() {
   /// How many studysets a page holds at most: a shorter one is the last.
   int get pageSize;
@@ -28,6 +54,12 @@ abstract interface class ExploreGateway() {
   /// The published studysets [publicIds] as listed now, those withdrawn
   /// left out.
   Future<List<ExploreStudyset>> entries(List<String> publicIds);
+
+  /// The published studyset at [address] (`halkyon.li/s/japanese-x7k2`, or
+  /// its page's), on the person's instance or another; the whole one for the
+  /// address of one inside it. [fresh] has its instance asked again unless
+  /// that was a moment ago. Throws a [FindRefused].
+  Future<ExploreStudyset> find(String address, {bool fresh = true});
 
   /// Every release of the published studyset [publicId], the newest
   /// first; none from an instance before it could list them.

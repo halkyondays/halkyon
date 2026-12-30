@@ -1,0 +1,18 @@
+### Why a studyset of another instance can't be had; nothing changed.
+enum: ElsewhereRefusal
+serialized: byName
+values:
+  ### This instance fetches none from others.
+  - notOffered
+  ### What was given is no studyset's address, there is none, or it isn't
+  ### given out (withdrawn, or its author isn't visible).
+  - notFound
+  ### Its instance doesn't answer now.
+  - notReached
+  ### The same version holds something else than when it was first fetched.
+  - changed
+  ### This instance doesn't take it: it can't be read, is too large, or its
+  ### licence doesn't allow passing it on.
+  - notTaken
+  ### The caller asked for more in the last hour than they may.
+  - tooOften

@@ -5,6 +5,8 @@ import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_halkyon_server/src/auth/halkyon_base.dart';
 import 'package:halkyone_halkyon_server/src/dictionary/device_dictionaries.dart';
 import 'package:halkyone_halkyon_server/src/dictionary/dictionary_loader.dart';
+import 'package:halkyone_halkyon_server/src/distribution/release_serving.dart';
+import 'package:halkyone_halkyon_server/src/distribution/studyset_sources.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
 import 'package:halkyone_halkyon_server/src/federation/halkyon_federation.dart';
 import 'package:halkyone_halkyon_server/src/federation/studyset_page.dart';
@@ -79,6 +81,11 @@ Future<void> run(List<String> args) async {
   // `/s/<name>` (ADR 0065, D5).
   setUpFederation(pod);
   addStudysetPageRoute(pod);
+  // Their releases for other instances (ADR 0005, stage 5), and where this
+  // one gets those of others, read now so that a server set wrongly doesn't
+  // start.
+  addReleaseRoute(pod);
+  StudysetSources.of(pod);
   // Profile pages, `/@handle`, which profile links link back to (ADR 0011),
   // halkyone_base's since profiles are the instance's register's (ADR 0016).
   addProfilePageRoute(pod);
@@ -143,6 +150,15 @@ Future<void> run(List<String> args) async {
       .cron('47 3 * * *')
       .filePruning
       .pruneFiles();
+
+  // The kept releases of other instances' studysets nobody needed for a
+  // while, daily.
+  await pod.futureCalls.cancel(_elsewherePruning);
+  await pod.futureCalls
+      .callRecurring(identifier: _elsewherePruning)
+      .cron('57 3 * * *')
+      .elsewhere
+      .pruneReleases();
 
   // How many people learn each published studyset here (ADR 0005, rule 4).
   await pod.futureCalls.cancel(_learnerCount);
@@ -219,6 +235,9 @@ const _connectorPruning = 'forget-connector-secrets';
 
 /// The identifier of the daily pruning of files.
 const _filePruning = 'prune-unreferenced-files';
+
+/// The identifier of the daily pruning of other instances' releases.
+const _elsewherePruning = 'prune-elsewhere-releases';
 
 /// The identifier of the hourly rereading of the dictionaries.
 const _dictionaryReload = 'reload-dictionaries';

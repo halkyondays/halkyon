@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:developer';
 
 import 'package:halkyone_core/halkyone_core.dart';
+import 'package:halkyone_halkyon_core/core/content/published_ref.dart';
 import 'package:halkyone_halkyon_core/feature/studyset/data/studyset_repository.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/explore/data/learning_count_gateway.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/settings/data/settings_repository.dart';
@@ -61,7 +62,12 @@ class LearningCounting(
     }
     final copies = <String, Set<String>>{};
     for (final studyset in await _studysets.all()) {
-      if (studyset.content.published?.publication case final publication?) {
+      // What is published on another instance, this one doesn't count: it
+      // needn't know who learns it.
+      if (studyset.content.published case PublishedRef(
+        :final publication,
+        isElsewhere: false,
+      )) {
         (copies[publication] ??= {}).add(studyset.id);
       }
     }

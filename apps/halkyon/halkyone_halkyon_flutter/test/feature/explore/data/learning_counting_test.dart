@@ -87,4 +87,19 @@ void main() {
     expect(instance.isCounted, isFalse);
     expect(instance.reported, isNull);
   });
+
+  test('a copy of another instance is nothing the instance is told', () async {
+    studyset('japanese', publication: 'pub-ja');
+    studyset(
+      'greek',
+      publication: 'b5a5bb09-9d1c-5b57-8a4a-3b0f3d6f1c11',
+    );
+    await settings.update(
+      (settings) => settings.copyWith(countLearning: true),
+    );
+    await counting.report();
+    expect(instance.reported, {
+      'pub-ja': {'japanese'},
+    });
+  });
 }

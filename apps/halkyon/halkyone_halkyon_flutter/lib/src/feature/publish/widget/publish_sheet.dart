@@ -11,6 +11,7 @@ import 'package:halkyone_halkyon_flutter/l10n/app_localizations.dart';
 import 'package:halkyone_halkyon_flutter/src/core/dependencies/person_dependencies.dart';
 import 'package:halkyone_halkyon_flutter/src/core/editor/rich_text_screen.dart';
 import 'package:halkyone_halkyon_flutter/src/core/router/route_paths.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/federation/bloc/federation_bloc.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/publish/bloc/publish_bloc.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/publish/model/open_license.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/publish/model/publication.dart';
@@ -461,6 +462,7 @@ class const _Form({
           ),
         const SizedBox(height: 8),
         Text(topic ? l10n.publishTopicOnly : l10n.publishIntro, style: muted),
+        if (!topic) _ElsewhereNote(style: muted),
         const SizedBox(height: 16),
         // A topic gets no release of its own (the developer's, 17 Nov 2026).
         if (topic)
@@ -1015,4 +1017,28 @@ class _ReleaseTagsDialogState() extends State<_ReleaseTagsDialog> {
       },
     );
   }
+}
+
+/// Says, before anything is published, that other instances get it too and
+/// may keep it; nothing where the person isn't visible in the fediverse.
+class const _ElsewhereNote({required final TextStyle? style})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => BlocProvider(
+    create: (context) =>
+        FederationBloc(PersonDependencies.of(context).federation)
+          ..add(const FederationEventStarted()),
+    child: BlocBuilder<FederationBloc, FederationState>(
+      builder: (context, state) =>
+          state.visibility.isOffered && state.visibility.isOn
+          ? Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                AppLocalizations.of(context).publishElsewhere,
+                style: style,
+              ),
+            )
+          : const SizedBox.shrink(),
+    ),
+  );
 }

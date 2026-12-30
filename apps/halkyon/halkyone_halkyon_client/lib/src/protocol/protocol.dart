@@ -86,6 +86,8 @@ import 'discussion/discussion_refused_exception.dart' as _i1nsp6ib;
 import 'discussion/discussion_summary.dart' as _i5mmlb7v;
 import 'discussion/discussion_target.dart' as _ijf8cxgd;
 import 'discussion/discussion_view.dart' as _ixby8mme;
+import 'distribution/elsewhere_refusal.dart' as _i6lm7j02;
+import 'distribution/elsewhere_refused_exception.dart' as _iyxv63f5;
 import 'explore/copy_report.dart' as _i1e7dzqy;
 import 'explore/explore_entry.dart' as _iaxdli27;
 import 'explore/explore_query.dart' as _ibl9h9o9;
@@ -168,6 +170,8 @@ export 'discussion/discussion_refused_exception.dart';
 export 'discussion/discussion_summary.dart';
 export 'discussion/discussion_target.dart';
 export 'discussion/discussion_view.dart';
+export 'distribution/elsewhere_refusal.dart';
+export 'distribution/elsewhere_refused_exception.dart';
 export 'explore/copy_report.dart';
 export 'explore/explore_entry.dart';
 export 'explore/explore_query.dart';
@@ -266,6 +270,8 @@ class Protocol extends _isd.DatabaseSerializationManager
           _isc.getType<_i5mmlb7v.DiscussionSummary>,
           _isc.getType<_ijf8cxgd.DiscussionTarget>,
           _isc.getType<_ixby8mme.DiscussionView>,
+          _isc.getType<_i6lm7j02.ElsewhereRefusal>,
+          _isc.getType<_iyxv63f5.ElsewhereRefusedException>,
           _isc.getType<_i1e7dzqy.CopyReport>,
           _isc.getType<_iaxdli27.ExploreEntry>,
           _isc.getType<_ibl9h9o9.ExploreQuery>,
@@ -348,6 +354,8 @@ class Protocol extends _isd.DatabaseSerializationManager
           _isc.getType<_i5mmlb7v.DiscussionSummary?>,
           _isc.getType<_ijf8cxgd.DiscussionTarget?>,
           _isc.getType<_ixby8mme.DiscussionView?>,
+          _isc.getType<_i6lm7j02.ElsewhereRefusal?>,
+          _isc.getType<_iyxv63f5.ElsewhereRefusedException?>,
           _isc.getType<_i1e7dzqy.CopyReport?>,
           _isc.getType<_iaxdli27.ExploreEntry?>,
           _isc.getType<_ibl9h9o9.ExploreQuery?>,
@@ -475,6 +483,8 @@ class Protocol extends _isd.DatabaseSerializationManager
           'DiscussionSummary',
           'DiscussionTarget',
           'DiscussionView',
+          'ElsewhereRefusal',
+          'ElsewhereRefusedException',
           'CopyReport',
           'ExploreEntry',
           'ExploreQuery',
@@ -3632,6 +3642,12 @@ class Protocol extends _isd.DatabaseSerializationManager
     if (t == _ixby8mme.DiscussionView) {
       return _ixby8mme.DiscussionView.fromJson(data) as T;
     }
+    if (t == _i6lm7j02.ElsewhereRefusal) {
+      return _i6lm7j02.ElsewhereRefusal.fromJson(data) as T;
+    }
+    if (t == _iyxv63f5.ElsewhereRefusedException) {
+      return _iyxv63f5.ElsewhereRefusedException.fromJson(data) as T;
+    }
     if (t == _i1e7dzqy.CopyReport) {
       return _i1e7dzqy.CopyReport.fromJson(data) as T;
     }
@@ -3907,6 +3923,16 @@ class Protocol extends _isd.DatabaseSerializationManager
     }
     if (t == _isc.getType<_ixby8mme.DiscussionView?>()) {
       return (data != null ? _ixby8mme.DiscussionView.fromJson(data) : null)
+          as T;
+    }
+    if (t == _isc.getType<_i6lm7j02.ElsewhereRefusal?>()) {
+      return (data != null ? _i6lm7j02.ElsewhereRefusal.fromJson(data) : null)
+          as T;
+    }
+    if (t == _isc.getType<_iyxv63f5.ElsewhereRefusedException?>()) {
+      return (data != null
+              ? _iyxv63f5.ElsewhereRefusedException.fromJson(data)
+              : null)
           as T;
     }
     if (t == _isc.getType<_i1e7dzqy.CopyReport?>()) {
@@ -4362,6 +4388,8 @@ class Protocol extends _isd.DatabaseSerializationManager
       _i5mmlb7v.DiscussionSummary => 'DiscussionSummary',
       _ijf8cxgd.DiscussionTarget => 'DiscussionTarget',
       _ixby8mme.DiscussionView => 'DiscussionView',
+      _i6lm7j02.ElsewhereRefusal => 'ElsewhereRefusal',
+      _iyxv63f5.ElsewhereRefusedException => 'ElsewhereRefusedException',
       _i1e7dzqy.CopyReport => 'CopyReport',
       _iaxdli27.ExploreEntry => 'ExploreEntry',
       _ibl9h9o9.ExploreQuery => 'ExploreQuery',
@@ -4490,6 +4518,10 @@ class Protocol extends _isd.DatabaseSerializationManager
         return 'DiscussionTarget';
       case _ixby8mme.DiscussionView():
         return 'DiscussionView';
+      case _i6lm7j02.ElsewhereRefusal():
+        return 'ElsewhereRefusal';
+      case _iyxv63f5.ElsewhereRefusedException():
+        return 'ElsewhereRefusedException';
       case _i1e7dzqy.CopyReport():
         return 'CopyReport';
       case _iaxdli27.ExploreEntry():
@@ -4720,6 +4752,12 @@ class Protocol extends _isd.DatabaseSerializationManager
     }
     if (dataClassName == 'DiscussionView') {
       return deserialize<_ixby8mme.DiscussionView>(data['data']);
+    }
+    if (dataClassName == 'ElsewhereRefusal') {
+      return deserialize<_i6lm7j02.ElsewhereRefusal>(data['data']);
+    }
+    if (dataClassName == 'ElsewhereRefusedException') {
+      return deserialize<_iyxv63f5.ElsewhereRefusedException>(data['data']);
     }
     if (dataClassName == 'CopyReport') {
       return deserialize<_i1e7dzqy.CopyReport>(data['data']);

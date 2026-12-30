@@ -10,6 +10,7 @@ import 'package:halkyone_halkyon_flutter/src/core/router/route_paths.dart';
 import 'package:halkyone_halkyon_flutter/src/core/widget/content_counts_line.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/explore/bloc/explore_bloc.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/explore/model/explore_studyset.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/explore/widget/explore_find.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/explore/widget/explore_summary_sheet.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/feed/widget/feed_button.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/studyset/widget/studyset_language_scope.dart';
@@ -95,67 +96,33 @@ class _ExploreState() extends State<_Explore> {
             title: Text(l10n.exploreTitle),
             hintText: l10n.exploreSearch,
             onChanged: _search,
-            actions: const [FeedButton()],
+            actions: const [ExploreFindButton(), FeedButton()],
           ),
-          body: BlocConsumer<ExploreBloc, ExploreState>(
-            listenWhen: (before, now) => now.outcome != null,
-            listener: (context, state) {
-              final messenger = ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar();
-              switch (state.outcome) {
-                case ExploreAdded(:final studysetId):
-                  messenger.showSnackBar(
-                    SnackBar(
-                      content: Text(l10n.exploreAdded),
-                      action: SnackBarAction(
-                        label: l10n.exploreOpen,
-                        onPressed: () =>
-                            context.go(RoutePaths.studyset(studysetId)),
+          body: ExploreOutcomes(
+            child: BlocBuilder<ExploreBloc, ExploreState>(
+              builder: (context, state) => Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: readableContentMaxWidth,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Filters(
+                        filter: state.filter,
+                        licenses: state.licenses,
+                        onChanged: _filter,
                       ),
-                    ),
-                  );
-                case ExploreNeedsNewerApp():
-                  messenger.showSnackBar(
-                    SnackBar(content: Text(l10n.exploreNeedsNewerApp)),
-                  );
-                case ExploreNotReached():
-                  messenger.showSnackBar(
-                    SnackBar(content: Text(l10n.exploreFailed)),
-                  );
-                case ExploreNotGivenOut():
-                  messenger.showSnackBar(
-                    SnackBar(content: Text(l10n.exploreNotGivenOut)),
-                  );
-                case ExploreNotWritten():
-                  messenger.showSnackBar(
-                    SnackBar(content: Text(l10n.exploreNotWritten)),
-                  );
-                case null:
-                  break;
-              }
-            },
-            builder: (context, state) => Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: readableContentMaxWidth,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _Filters(
-                      filter: state.filter,
-                      licenses: state.licenses,
-                      onChanged: _filter,
-                    ),
-                    // A long list's way back up, as the Jellyfin
-                    // screens have it (the developer's, 2 Dec 2026); it
-                    // stands above the navigation bar by itself.
-                    Expanded(
-                      child: BackToTop(
-                        child: _Results(state: state),
+                      // A long list's way back up, as the Jellyfin
+                      // screens have it (the developer's, 2 Dec 2026); it
+                      // stands above the navigation bar by itself.
+                      Expanded(
+                        child: BackToTop(
+                          child: _Results(state: state),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

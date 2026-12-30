@@ -35,33 +35,36 @@ Map<String, Object?> json(ByteData payload) =>
         as Map<String, Object?>;
 
 /// Release [version] of Japanese with [cards] (by id: front and back).
-PublishedRelease japanese(int version, Map<String, (String, String)> cards) =>
-    PublishedRelease(
-      publicId: 'japanese',
-      version: version,
-      items: {
-        'studyset.json': {
-          'id': 'root',
-          'payload': json(
-            encodeStudysetPayload(StudysetContent.titled('Japanese')),
-          ),
-        },
-        for (final (i, MapEntry(key: id, value: (front, back)))
-            in cards.entries.indexed)
-          'cards/$id.json': {
-            'id': id,
-            'position': 'a$i',
-            'payload': json(
-              encodeCardPayload(
-                CardContent(
-                  front: RichContent.plain(front),
-                  back: RichContent.plain(back),
-                ),
-              ),
+PublishedRelease japanese(
+  int version,
+  Map<String, (String, String)> cards, {
+  String publicId = 'japanese',
+}) => PublishedRelease(
+  publicId: publicId,
+  version: version,
+  items: {
+    'studyset.json': {
+      'id': 'root',
+      'payload': json(
+        encodeStudysetPayload(StudysetContent.titled('Japanese')),
+      ),
+    },
+    for (final (i, MapEntry(key: id, value: (front, back)))
+        in cards.entries.indexed)
+      'cards/$id.json': {
+        'id': id,
+        'position': 'a$i',
+        'payload': json(
+          encodeCardPayload(
+            CardContent(
+              front: RichContent.plain(front),
+              back: RichContent.plain(back),
             ),
-          },
+          ),
+        ),
       },
-    );
+  },
+);
 
 ExploreStudyset listed(int version) => ExploreStudyset(
   publicId: 'japanese',
@@ -78,6 +81,7 @@ void main() {
   late FakeStudysetGateway studysetGateway;
   late FakeCardGateway cardGateway;
   late String root;
+  late Future<String> Function(PublishedRelease release, String location) copy;
 
   setUp(() async {
     studysetGateway = FakeStudysetGateway();
@@ -93,8 +97,8 @@ void main() {
       FakeAssetSealing(),
     );
     // The person added release 1 to their library before.
-    root =
-        await ReleaseCopier(
+    copy = (release, location) =>
+        ReleaseCopier(
           studysets,
           cards,
           notes,
@@ -103,10 +107,14 @@ void main() {
           TagRepository(FakeTagGateway()),
           assets,
         ).copy(
-          japanese(1, {'cat': ('猫', 'cat')}),
-          location: 'halkyon.eu/@alice/japanese',
+          release,
+          location: location,
           fileOf: (_) async => Uint8List(0),
         );
+    root = await copy(
+      japanese(1, {'cat': ('猫', 'cat')}),
+      'halkyon.eu/@alice/japanese',
+    );
   });
 
   Future<void> showCopy(WidgetTester tester, FakeExploreGateway explore) async {
@@ -218,5 +226,53 @@ void main() {
       ),
       isFalse,
     );
+  });
+
+  group('A copy of another instance', () {
+    const id = 'b5a5bb09-9d1c-5b57-8a4a-3b0f3d6f1c11';
+    const address = 'halkyon.li/s/japanese-x7k2';
+
+    ExploreStudyset latest(int version, {String publicId = id}) =>
+        ExploreStudyset(
+          publicId: publicId,
+          location: address,
+          elsewhere: 'halkyon.li',
+          handle: 'emi@halkyon.li',
+          version: version,
+          releasedAt: DateTime.utc(2026, 12, 9),
+          title: 'Japanese',
+          description: RichContent.empty(),
+          license: 'CC-BY-SA-4.0',
+        );
+
+    final releases = [
+      japanese(1, {'cat': ('猫', 'cat')}, publicId: id),
+      japanese(2, {'cat': ('猫', 'a cat')}, publicId: id),
+    ];
+
+    testWidgets('is offered a newer release as others are, asked for by its '
+        'address now and then', (tester) async {
+      root = await copy(releases.first, address);
+      final explore = FakeExploreGateway(releases: releases)
+        ..elsewhere[address] = latest(2);
+      await showCopy(tester, explore);
+      expect(explore.sought, contains((address, fresh: false)));
+      expect(find.textContaining('v2'), findsWidgets);
+    });
+
+    testWidgets('is offered none where its address leads to another now, or '
+        'to nothing', (tester) async {
+      root = await copy(releases.first, address);
+      final explore = FakeExploreGateway(releases: releases)
+        ..elsewhere[address] = latest(
+          2,
+          publicId: 'c5a5bb09-9d1c-5b57-8a4a-3b0f3d6f1c11',
+        );
+      await showCopy(tester, explore);
+      expect(find.textContaining('v2'), findsNothing);
+      explore.elsewhere.clear();
+      await showCopy(tester, explore);
+      expect(find.textContaining('v2'), findsNothing);
+    });
   });
 }

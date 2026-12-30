@@ -175,7 +175,7 @@ List<StudysetOptionEntry> studysetOptions(
     // Making it private or not is in Edit, with what it means one tap
     // away, not a shortcut here (the developer's review of 3 Nov 2026).
     entry(StudysetOption.info, LucideIcons.info, l10n.moreInfo),
-    if (fromRelease(studyset.content.published)) ...[
+    if (reachesAuthor(studyset.content.published)) ...[
       entry(
         StudysetOption.reportToAuthor,
         LucideIcons.flag,

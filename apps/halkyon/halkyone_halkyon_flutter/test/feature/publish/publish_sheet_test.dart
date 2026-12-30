@@ -13,11 +13,13 @@ import 'package:halkyone_halkyon_core/feature/studyset/data/studyset_payload.dar
 import 'package:halkyone_halkyon_core/feature/studyset/model/studyset_content.dart';
 import 'package:halkyone_halkyon_core/testing.dart';
 import 'package:halkyone_halkyon_flutter/src/core/router/route_paths.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/federation/model/fediverse_visibility.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/publish/model/publication.dart';
 import 'package:halkyone_ui/halkyone_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/fake_federation_gateway.dart';
 import '../../support/fake_publish_gateway.dart';
 import '../../support/pump_app.dart';
 import '../../support/test_dependencies.dart';
@@ -69,6 +71,7 @@ void main() {
     WidgetTester tester,
     String id, {
     PublicProfile? profile = _profile,
+    FediverseVisibility visibility = FediverseVisibility.none,
     double width = 1200,
   }) async {
     tester.view.physicalSize = Size(width, 1000);
@@ -89,6 +92,7 @@ void main() {
         pdfGateway: pdfs,
         profileGateway: FakePublicProfileGateway(profile: profile),
         publishGateway: publishing,
+        federationGateway: FakeFederationGateway(visibility),
       ),
       location: RoutePaths.studyset(id),
     );
@@ -797,6 +801,25 @@ void main() {
         findsOneWidget,
       );
     });
+  });
+
+  testWidgets('before publishing, who is visible in the fediverse is told '
+      'that other instances may keep it; nobody else is', (tester) async {
+    stored('japanese', 'Japanese', license: 'CC-BY-SA-4.0');
+    for (final (isOn, matcher) in [
+      (true, findsOneWidget),
+      (false, findsNothing),
+    ]) {
+      await showStudyset(
+        tester,
+        'japanese',
+        visibility: FediverseVisibility(isOffered: true, isOn: isOn),
+      );
+      await openSheet(tester);
+      expect(find.textContaining('may keep what they have'), matcher);
+      expect(find.text('Continue'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 }
 

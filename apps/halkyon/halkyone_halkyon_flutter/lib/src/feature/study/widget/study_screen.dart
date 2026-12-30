@@ -408,7 +408,7 @@ class const _Showing(
         if (await showReportSheet(
               context,
               current: card.content.report,
-              offerAuthor: fromRelease(origin),
+              offerAuthor: reachesAuthor(origin),
             )
             case (:final report, :final toAuthor)) {
           bloc.add(StudySessionEventReported(report));
@@ -427,7 +427,7 @@ class const _Showing(
         }
       },
       onAsk: switch (card.content.published) {
-        final origin? when fromRelease(origin) => () => unawaited(
+        final origin? when reachesAuthor(origin) => () => unawaited(
           context.push(
             RoutePaths.discussions(
               origin.publication,

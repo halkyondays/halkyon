@@ -42,3 +42,8 @@ fields:
   ### 2026-10-16: Explore opens it rather than adding a copy of it); null for
   ### everyone else.
   yourStudysetId: UuidValue?
+  ### The domain of the instance it is published on, for one of another
+  ### (`halkyon.li`), whose `location` is its address there
+  ### (`halkyon.li/s/japanese-x7k2`) and `handle` its author's
+  ### (`ada@halkyon.li`); null for one published here.
+  elsewhere: String?

@@ -95,7 +95,7 @@ class _NoteEditorScreenState() extends State<NoteEditorScreen> {
                     ].where((part) => part.isNotEmpty).join('\n\n'),
                   ),
                 ),
-              if (fromRelease(state.content.published))
+              if (reachesAuthor(state.content.published))
                 IconButton(
                   tooltip: AppLocalizations.of(context).suggestToAuthor,
                   icon: const Icon(LucideIcons.pencilLine),

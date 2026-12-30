@@ -30,6 +30,7 @@
   "publishLicence": "License",
   "publishLicenceNotOpen": "These studysets' licenses don't allow passing them on: {titles}",
   "exploreReadLicence": "Read the license",
+  "exploreFindNotTaken": "Your instance can't take this studyset: it's too large, can't be read, or its license doesn't allow passing it on.",
   "suggestNoDerivatives": "Its license forbids adaptations: no suggestions.",
   "studysetFavorite": "Add to favorites",
   "studysetUnfavorite": "Remove from favorites",

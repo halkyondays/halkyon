@@ -4,6 +4,7 @@ import 'package:clock/clock.dart';
 import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_federation_server/federation.dart'
     show HalkyoneFederation;
+import 'package:halkyone_halkyon_server/src/distribution/elsewhere.dart';
 import 'package:halkyone_halkyon_server/src/explore/learner_count.dart';
 import 'package:halkyone_halkyon_server/src/federation/announcements.dart';
 import 'package:halkyone_halkyon_server/src/federation/federation_config.dart';
@@ -604,8 +605,9 @@ class PublishEndpoint extends Endpoint {
   /// it): where that one is, having checked its licence lets [person]
   /// publish the copy (decided 2026-10-09): never under "no derivatives",
   /// under a ShareAlike licence only under that one, in every studyset of
-  /// it. Null for a studyset of the person's own; for the copy of one this
-  /// instance doesn't know (another instance's), the location only.
+  /// it. The same holds for the copy of another instance's, as far as that
+  /// one is known here; where it isn't, the location only. Null for a studyset
+  /// of the person's own.
   Future<String?> _forkRules(
     Session session,
     UuidValue person,
@@ -631,16 +633,18 @@ class PublishEndpoint extends Endpoint {
             where: (t) => t.publicId.equals(publicId),
           );
     // A person publishing what they copied of their own is its author.
-    if (original == null || original.authUserId == person) {
+    if (publicId == null || original?.authUserId == person) {
       return location;
     }
     // SELECT … FROM "studyset_release" WHERE "publishedStudysetId" = $1
     //   ORDER BY "version" DESC LIMIT 1
-    final license = (await StudysetRelease.db.findFirstRow(
-      session,
-      where: (t) => t.publishedStudysetId.equals(original.id),
-      orderBy: (t) => t.version.desc(),
-    ))?.license;
+    final license = original == null
+        ? await licenseElsewhere(session, publicId)
+        : (await StudysetRelease.db.findFirstRow(
+            session,
+            where: (t) => t.publishedStudysetId.equals(original.id),
+            orderBy: (t) => t.version.desc(),
+          ))?.license;
     if (license == null) {
       return location;
     }
@@ -656,7 +660,8 @@ class PublishEndpoint extends Endpoint {
         license: license,
       );
     }
-    return location ?? await _locationOf(session, original);
+    return location ??
+        (original == null ? null : await _locationOf(session, original));
   }
 
   /// Where [published] is.

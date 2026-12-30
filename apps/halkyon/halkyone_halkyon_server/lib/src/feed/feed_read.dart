@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:halkyone_base_server/base.dart';
 import 'package:halkyone_federation_server/federation.dart';
 import 'package:halkyone_halkyon_server/src/discussion/discussion_rules.dart';
+import 'package:halkyone_halkyon_server/src/distribution/release_document.dart';
+import 'package:halkyone_halkyon_server/src/distribution/studyset_sources.dart';
 import 'package:halkyone_halkyon_server/src/federation/public_threads.dart';
 import 'package:halkyone_halkyon_server/src/federation/release_notes.dart';
 import 'package:halkyone_halkyon_server/src/federation/rich_html.dart';
@@ -75,6 +77,9 @@ LIMIT ${feedPageSize + 1}
     for (final post in posts.values)
       if (post.remote != null) post.uri,
   });
+  final fetchesElsewhere = StudysetSources.of(
+    session.serverpod,
+  ).hosts.isNotEmpty;
   final items = <FeedItem>[];
   for (final row in page) {
     final post = posts[row[0]];
@@ -99,6 +104,9 @@ LIMIT ${feedPageSize + 1}
         body: post.body,
         url: post.url,
         link: post.link,
+        studysetAddress: fetchesElsewhere
+            ? StudysetAddress.linked(post.link)?.toString()
+            : null,
         writtenAt: post.writtenAt,
         replies: replies[post.uri] ?? const [],
       ),

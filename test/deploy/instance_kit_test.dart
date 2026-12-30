@@ -245,7 +245,13 @@ void main() {
     final pages = RegExp('@pages path (.+)').firstMatch(site)!.group(1)!;
     expect(
       pages.split(' '),
-      containsAll(['/s/*', '/ap/*', '/.well-known/nodeinfo', '/nodeinfo/*']),
+      containsAll([
+        '/s/*',
+        '/studysets/v1/*',
+        '/ap/*',
+        '/.well-known/nodeinfo',
+        '/nodeinfo/*',
+      ]),
     );
     final profile = RegExp('@profile path (.+)').firstMatch(site)!.group(1)!;
     expect(profile.split(' '), contains('/.well-known/webfinger'));

@@ -1545,6 +1545,7 @@ void main() {
           expect(item.through, isEmpty);
           expect(item.url, '$uri');
           expect(item.link, 'https://news.example/a');
+          expect(item.studysetAddress, isNull);
           expect(item.body, allOf(contains('this'), isNot(contains('script'))));
           expect(item.writtenAt, DateTime.utc(2026, 12, 3));
           expect(await feed(who: ada), isEmpty);

@@ -322,6 +322,8 @@ class _FutureCalls {
 
   late final dictionaryReload = _DictionaryReloadFutureCall();
 
+  late final elsewhere = _ElsewhereFutureCall();
+
   late final learnerCount = _LearnerCountFutureCall();
 }
 
@@ -1366,6 +1368,39 @@ class _ExploreEndpoint {
           _localUniqueSession,
           _localCallContext.arguments,
         ) as _ida.Future<List<_i7bfuvnb.ExploreEntry>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_i7bfuvnb.ExploreEntry> find(
+    _ist.TestSessionBuilder sessionBuilder,
+    String address, {
+    required bool fresh,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'explore',
+            method: 'find',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'explore',
+          methodName: 'find',
+          parameters: _ist.testObjectToJson({
+            'address': address,
+            'fresh': fresh,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<_i7bfuvnb.ExploreEntry>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -3011,6 +3046,21 @@ class _DictionaryReloadFutureCall {
         (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild();
     try {
       await _ibdj3764.DictionaryReloadReloadDictionariesFutureCall().invoke(
+        _localUniqueSession,
+        null,
+      );
+    } finally {
+      await _localUniqueSession.close();
+    }
+  }
+}
+
+class _ElsewhereFutureCall {
+  Future<void> pruneReleases(_ist.TestSessionBuilder sessionBuilder) async {
+    var _localUniqueSession =
+        (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild();
+    try {
+      await _ibdj3764.ElsewherePruneReleasesFutureCall().invoke(
         _localUniqueSession,
         null,
       );

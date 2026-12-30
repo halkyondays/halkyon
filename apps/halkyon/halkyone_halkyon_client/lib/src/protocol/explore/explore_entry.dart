@@ -42,6 +42,7 @@ abstract class ExploreEntry
     required this.pdfCount,
     this.learners,
     this.yourStudysetId,
+    this.elsewhere,
   });
 
   factory ExploreEntry({
@@ -70,6 +71,7 @@ abstract class ExploreEntry
     required int pdfCount,
     int? learners,
     _isc.UuidValue? yourStudysetId,
+    String? elsewhere,
   }) = _ExploreEntryImpl;
 
   factory ExploreEntry.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -107,6 +109,7 @@ abstract class ExploreEntry
           : _isc.UuidValueJsonExtension.fromJson(
               jsonSerialization['yourStudysetId'],
             ),
+      elsewhere: jsonSerialization['elsewhere'] as String?,
     );
   }
 
@@ -175,6 +178,12 @@ abstract class ExploreEntry
   /// everyone else.
   _isc.UuidValue? yourStudysetId;
 
+  /// The domain of the instance it is published on, for one of another
+  /// (`halkyon.li`), whose `location` is its address there
+  /// (`halkyon.li/s/japanese-x7k2`) and `handle` its author's
+  /// (`ada@halkyon.li`); null for one published here.
+  String? elsewhere;
+
   /// Returns a shallow copy of this [ExploreEntry]
   /// with some or all fields replaced by the given arguments.
   @_isc.useResult
@@ -204,6 +213,7 @@ abstract class ExploreEntry
     int? pdfCount,
     int? learners,
     _isc.UuidValue? yourStudysetId = const _isc.$UndefinedUuidValue(),
+    String? elsewhere,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -234,6 +244,7 @@ abstract class ExploreEntry
       'pdfCount': pdfCount,
       if (learners != null) 'learners': learners,
       if (yourStudysetId != null) 'yourStudysetId': yourStudysetId?.toJson(),
+      if (elsewhere != null) 'elsewhere': elsewhere,
     };
   }
 
@@ -266,6 +277,7 @@ abstract class ExploreEntry
       'pdfCount': pdfCount,
       if (learners != null) 'learners': learners,
       if (yourStudysetId != null) 'yourStudysetId': yourStudysetId?.toJson(),
+      if (elsewhere != null) 'elsewhere': elsewhere,
     };
   }
 
@@ -304,6 +316,7 @@ class _ExploreEntryImpl extends ExploreEntry {
     required int pdfCount,
     int? learners,
     _isc.UuidValue? yourStudysetId,
+    String? elsewhere,
   }) : super._(
          publicId: publicId,
          location: location,
@@ -330,6 +343,7 @@ class _ExploreEntryImpl extends ExploreEntry {
          pdfCount: pdfCount,
          learners: learners,
          yourStudysetId: yourStudysetId,
+         elsewhere: elsewhere,
        );
 
   /// Returns a shallow copy of this [ExploreEntry]
@@ -362,6 +376,7 @@ class _ExploreEntryImpl extends ExploreEntry {
     int? pdfCount,
     Object? learners = _Undefined,
     _isc.UuidValue? yourStudysetId = const _isc.$UndefinedUuidValue(),
+    Object? elsewhere = _Undefined,
   }) {
     return ExploreEntry(
       publicId: publicId ?? this.publicId,
@@ -397,6 +412,7 @@ class _ExploreEntryImpl extends ExploreEntry {
       yourStudysetId: yourStudysetId is _isc.UndefinedSentinel
           ? this.yourStudysetId
           : yourStudysetId,
+      elsewhere: elsewhere is String? ? elsewhere : this.elsewhere,
     );
   }
 }

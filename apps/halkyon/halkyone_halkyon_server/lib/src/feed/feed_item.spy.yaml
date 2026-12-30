@@ -16,6 +16,10 @@ fields:
   url: String?
   ### What a post links to first, such as an article.
   link: String?
+  ### Where the studyset is that a post links to (`halkyon.li/s/japanese-x7k2`),
+  ### for `explore.find`; null for none, and where this instance gets none
+  ### from others.
+  studysetAddress: String?
   ### The published studyset a question or a release here is of, its title,
   ### and which question or release.
   publicId: UuidValue?

@@ -83,6 +83,10 @@ final class const FeedItem({
   /// The studyset a question is asked about, with those it is inside of.
   final String studysetTitle = '',
 
+  /// The published studyset a post of another server links to, by its
+  /// address, where the person can add it.
+  final String? studysetAddress,
+
   /// The published studyset and the question in it.
   final String? publicId,
   final String? questionId,
@@ -105,6 +109,7 @@ final class const FeedItem({
     url: url,
     link: link,
     studysetTitle: studysetTitle,
+    studysetAddress: studysetAddress,
     publicId: publicId,
     questionId: questionId,
     version: version,
@@ -123,6 +128,7 @@ final class const FeedItem({
     url,
     link,
     studysetTitle,
+    studysetAddress,
     publicId,
     questionId,
     version,

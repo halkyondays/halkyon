@@ -314,7 +314,7 @@ class _CardComposerScreenState() extends State<CardComposerScreen> {
                                 onDuplicate: () => _duplicate(selected),
                                 onDelete: () => _delete(selected),
                                 onSuggest:
-                                    fromRelease(selected.content.published)
+                                    reachesAuthor(selected.content.published)
                                     ? () => suggestToAuthor(
                                         context,
                                         studysetId: context

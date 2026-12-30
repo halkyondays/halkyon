@@ -161,6 +161,20 @@ final class ReleaseRepository {
     ];
   }
 
+  /// How many bytes each of release [version]'s files has, by path; none for
+  /// a release that doesn't exist.
+  Future<Map<String, int>> sizes(int version) async {
+    final listing = await _maybe(['ls-tree', '-r', '-l', '-z', 'v$version']);
+    return {
+      for (final entry in (listing ?? '').split('\x00'))
+        // `<mode> blob <object> <size>\t<path>`, the size padded.
+        if (entry.indexOf('\t') case final tab when tab >= 0)
+          entry.substring(tab + 1): int.parse(
+            entry.substring(0, tab).split(' ').last,
+          ),
+    };
+  }
+
   /// Release [version]'s files of JSON (every file but those under
   /// `files/`), by path; read through one `git cat-file` for all.
   Future<Map<String, String>> readJson(int version) async =>

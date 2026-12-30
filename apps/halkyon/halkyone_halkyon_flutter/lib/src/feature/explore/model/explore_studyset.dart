@@ -7,8 +7,13 @@ final class const ExploreStudyset({
   /// Its identity for good.
   required final String publicId,
 
-  /// Where it is (`halkyon.eu/@ada/japanese`).
+  /// Where it is (`halkyon.eu/@ada/japanese`; one of another instance by
+  /// the address of its page, `halkyon.li/s/japanese-x7k2`).
   required final String location,
+
+  /// The domain of the instance it is published on, for one of another,
+  /// whose author's [handle] then has it too; null for the person's own.
+  final String? elsewhere,
 
   /// Its author's handle, and display name (empty for none).
   required final String handle,
@@ -58,6 +63,10 @@ final class const ExploreStudyset({
   /// everyone else, and from instances before v0.18.
   final String? yours,
 }) with Equatable {
+  /// Its page, for one of another instance; null for one of the person's.
+  Uri? get pageElsewhere =>
+      elsewhere == null ? null : Uri.tryParse('https://$location');
+
   /// Its author as they are shown: their display name, else their handle.
   String get author => displayName.isEmpty ? '@$handle' : displayName;
 
@@ -65,6 +74,7 @@ final class const ExploreStudyset({
   List<Object?> get props => [
     publicId,
     location,
+    elsewhere,
     handle,
     displayName,
     avatarUrl,

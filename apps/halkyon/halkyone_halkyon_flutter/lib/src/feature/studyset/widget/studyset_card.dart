@@ -202,11 +202,16 @@ class _StudysetCardState() extends State<StudysetCard> {
 }
 
 /// Who made [studyset]: the person, or the author of the published
-/// studyset it is a copy of.
+/// studyset it is a copy of; for one of another instance, that one, which
+/// its address names.
 String _by(AppLocalizations l10n, Studyset studyset) {
   final content = studyset.content;
   if (content.published == null) {
     return l10n.studysetByYou;
+  }
+  if (content.publishedAt case final address?
+      when content.published!.isElsewhere) {
+    return l10n.studysetFrom(address.split('/').first);
   }
   final handle = content.publishedAt
       ?.split('/')

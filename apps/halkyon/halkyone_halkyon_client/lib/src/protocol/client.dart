@@ -552,6 +552,9 @@ class EndpointDiscussion extends _isc.EndpointRef {
 /// For everyone signed in: published content is public, and what a person
 /// takes from it stays theirs alone. A studyset its author withdrew is
 /// neither listed nor given out.
+///
+/// Studysets of other instances are found by their address alone ([find]),
+/// never listed: that somebody here learns one is nobody else's business.
 /// {@category Endpoint}
 class EndpointExplore extends _isc.EndpointRef {
   EndpointExplore(_isc.EndpointCaller caller) : super(caller);
@@ -605,6 +608,24 @@ class EndpointExplore extends _isc.EndpointRef {
     'explore',
     'entries',
     {'publicIds': publicIds},
+  );
+
+  /// The published studyset at [address] (`halkyon.li/s/japanese-x7k2`, or
+  /// its page's URL), here or on another instance, which this one asks; for
+  /// a studyset inside a published one, that one. Its releases are then given
+  /// out here as those published here are. [fresh] asks its instance again
+  /// where that was more than a moment ago, else more than some hours. Throws
+  /// an [ElsewhereRefusedException].
+  _ida.Future<_ixtbgulh.ExploreEntry> find(
+    String address, {
+    required bool fresh,
+  }) => caller.callServerEndpoint<_ixtbgulh.ExploreEntry>(
+    'explore',
+    'find',
+    {
+      'address': address,
+      'fresh': fresh,
+    },
   );
 
   /// Release [version] of the published studyset [publicId], else its

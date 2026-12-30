@@ -8,6 +8,8 @@ import 'package:halkyone_halkyon_flutter/src/core/dependencies/person_dependenci
 import 'package:halkyone_halkyon_flutter/src/core/editor/halkyon_content.dart';
 import 'package:halkyone_halkyon_flutter/src/core/router/route_paths.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/discussion/widget/discussion_texts.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/explore/bloc/explore_bloc.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/explore/widget/explore_find.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/feed/bloc/feed_bloc.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/feed/model/feed.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/feed/widget/following_screen.dart';
@@ -23,10 +25,19 @@ import 'package:url_launcher/url_launcher.dart';
 /// of others, which open where they are.
 class const FeedScreen({super.key}) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (context) =>
-        FeedBloc(PersonDependencies.of(context).feed)
-          ..add(const FeedEventStarted()),
+  Widget build(BuildContext context) => MultiBlocProvider(
+    providers: [
+      BlocProvider(
+        create: (context) =>
+            FeedBloc(PersonDependencies.of(context).feed)
+              ..add(const FeedEventStarted()),
+      ),
+      // Adds the studysets released.
+      BlocProvider(
+        create: (context) =>
+            ExploreBloc(PersonDependencies.of(context).explore),
+      ),
+    ],
     child: const _Feed(),
   );
 }
@@ -64,21 +75,23 @@ class const _Feed() extends StatelessWidget {
             ),
           ],
         ),
-        body: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: readableContentMaxWidth,
-            ),
-            child: ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              itemCount: state.items.length + 1,
-              itemBuilder: (context, index) => index < state.items.length
-                  ? Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _Item(state.items[index]),
-                    )
-                  : _end(l10n, state, add),
+        body: ExploreOutcomes(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: readableContentMaxWidth,
+              ),
+              child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                itemCount: state.items.length + 1,
+                itemBuilder: (context, index) => index < state.items.length
+                    ? Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _Item(state.items[index]),
+                      )
+                    : _end(l10n, state, add),
+              ),
             ),
           ),
         ),
@@ -117,6 +130,16 @@ class const _Feed() extends StatelessWidget {
 }
 
 class const _Item(final FeedItem item) extends StatelessWidget {
+  /// The studyset it is about, for the person to add; null for none.
+  ExploreEventSought? get _sought => switch (item) {
+    FeedItem(kind: FeedItemKind.release, :final publicId?) =>
+      ExploreEventSought(publicId: publicId),
+    FeedItem(:final studysetAddress?) => ExploreEventSought(
+      address: studysetAddress,
+    ),
+    _ => null,
+  };
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -187,6 +210,15 @@ class const _Item(final FeedItem item) extends StatelessWidget {
           Wrap(
             spacing: 8,
             children: [
+              if (_sought case final sought?)
+                TextButton.icon(
+                  // One at a time: another instance may take a while.
+                  onPressed: context.watch<ExploreBloc>().state.isSeeking
+                      ? null
+                      : () => context.read<ExploreBloc>().add(sought),
+                  icon: const Icon(LucideIcons.plus, size: 18),
+                  label: Text(l10n.exploreAdd),
+                ),
               if (item.kind == FeedItemKind.post)
                 TextButton.icon(
                   onPressed: () => unawaited(_reply(context)),

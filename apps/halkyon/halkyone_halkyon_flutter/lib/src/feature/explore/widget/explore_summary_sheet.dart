@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:halkyone_app/halkyone_app.dart';
@@ -17,6 +19,7 @@ import 'package:halkyone_halkyon_flutter/src/feature/studyset/widget/license_foo
 import 'package:halkyone_ui/halkyone_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Shows the summary of the published [studyset]: its title, author, whole
 /// description, languages, what it holds, its latest release and its
@@ -95,16 +98,25 @@ class _SummaryState() extends State<_Summary> {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        // The author, whose profile it opens.
-                        InkWell(
-                          onTap: () => showProfileOf(context, studyset.handle),
-                          child: Text(
+                        // The author, whose profile it opens; one of another
+                        // instance has theirs there.
+                        if (studyset.elsewhere case final instance?) ...[
+                          Text(
                             l10n.exploreBy(authorLine(studyset)),
-                            style: muted?.copyWith(
-                              color: theme.colorScheme.primary,
+                            style: muted,
+                          ),
+                          Text(l10n.studysetFrom(instance), style: muted),
+                        ] else
+                          InkWell(
+                            onTap: () =>
+                                showProfileOf(context, studyset.handle),
+                            child: Text(
+                              l10n.exploreBy(authorLine(studyset)),
+                              style: muted?.copyWith(
+                                color: theme.colorScheme.primary,
+                              ),
                             ),
                           ),
-                        ),
                         if (studyset.basedOn case final original?)
                           Text(l10n.exploreBasedOn(original), style: muted),
                         const SizedBox(height: 12),
@@ -154,38 +166,52 @@ class _SummaryState() extends State<_Summary> {
                 children: [
                   ..._release(context, muted),
                   const SizedBox(height: 4),
-                  TextButton.icon(
-                    // Its icon on the edge the lines above start at.
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsetsDirectional.only(end: 8),
-                    ),
-                    icon: const Icon(LucideIcons.messagesSquare, size: 18),
-                    label: Text(l10n.studysetFeedback),
-                    onPressed: () => showStudysetFeedback(
-                      context,
-                      publicId: studyset.publicId,
-                      title: studyset.title,
-                    ),
-                  ),
-                  TextButton.icon(
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsetsDirectional.only(end: 8),
-                    ),
-                    icon: const Icon(
-                      LucideIcons.messageCircleQuestionMark,
-                      size: 18,
-                    ),
-                    label: Text(l10n.discussionsTitle),
-                    onPressed: () => context.push(
-                      RoutePaths.discussions(
-                        studyset.publicId,
-                        version: studyset.version,
+                  // What people say about one of another instance is there.
+                  if (studyset.pageElsewhere case final page?)
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsetsDirectional.only(end: 8),
+                      ),
+                      icon: const Icon(LucideIcons.externalLink, size: 18),
+                      label: Text(l10n.feedOpenPage),
+                      onPressed: () => unawaited(
+                        launchUrl(page, mode: LaunchMode.externalApplication),
+                      ),
+                    )
+                  else ...[
+                    TextButton.icon(
+                      // Its icon on the edge the lines above start at.
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsetsDirectional.only(end: 8),
+                      ),
+                      icon: const Icon(LucideIcons.messagesSquare, size: 18),
+                      label: Text(l10n.studysetFeedback),
+                      onPressed: () => showStudysetFeedback(
+                        context,
+                        publicId: studyset.publicId,
                         title: studyset.title,
                       ),
                     ),
-                  ),
-                  if (studyset.yours == null)
-                    FollowStudysetButton(publicId: studyset.publicId),
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsetsDirectional.only(end: 8),
+                      ),
+                      icon: const Icon(
+                        LucideIcons.messageCircleQuestionMark,
+                        size: 18,
+                      ),
+                      label: Text(l10n.discussionsTitle),
+                      onPressed: () => context.push(
+                        RoutePaths.discussions(
+                          studyset.publicId,
+                          version: studyset.version,
+                          title: studyset.title,
+                        ),
+                      ),
+                    ),
+                    if (studyset.yours == null)
+                      FollowStudysetButton(publicId: studyset.publicId),
+                  ],
                 ],
               ),
             ),

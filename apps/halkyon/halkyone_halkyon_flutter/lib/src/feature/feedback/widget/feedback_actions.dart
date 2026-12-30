@@ -19,9 +19,15 @@ import 'package:material_ui/material_ui.dart';
 // the card's report, the editors, a copy's menu. Writing goes into the
 // person's own synced space, offline too.
 
-/// Whether [origin] names an item of a copy the person may report on or
-/// suggest a change to: from a release, and not withdrawn by its author.
+/// Whether [origin] names an item of a copy: from a release, and not
+/// withdrawn by its author.
 bool fromRelease(PublishedRef? origin) => origin != null && !origin.withdrawn;
+
+/// Whether the author of what [origin] names can be written to from here,
+/// and asked in its discussions: [fromRelease], and published on the
+/// person's own instance.
+bool reachesAuthor(PublishedRef? origin) =>
+    fromRelease(origin) && !origin!.isElsewhere;
 
 /// Sends [report] on the item [origin] names, of [kind], to the author of
 /// the published studyset it came from; says how it went.

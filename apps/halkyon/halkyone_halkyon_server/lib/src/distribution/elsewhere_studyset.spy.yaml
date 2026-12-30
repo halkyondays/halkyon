@@ -1,0 +1,29 @@
+### A published studyset of another instance somebody here asked for by its
+### address: for everyone here by its address, shown in nobody's Explore.
+### Server only.
+class: ElsewhereStudyset
+serverOnly: true
+table: elsewhere_studyset
+fields:
+  ### Its identity here and on every instance but its own, made from its
+  ### address (`StudysetAddress.id`), never taken from what its instance
+  ### says: a publication here has a random one, which nobody elsewhere can
+  ### then claim.
+  publicId: UuidValue
+  ### Where it is, for good (`halkyon.li/s/japanese-x7k2`).
+  address: String
+  ### Its releases and author, as its instance said last (`ReleaseListing`,
+  ### as its JSON).
+  listing: String
+  ### When that was, in UTC.
+  checkedAt: DateTime
+  ### When its instance no longer gave it out, in UTC: nobody can add it
+  ### then, and copies get no updates; null while it does.
+  goneAt: DateTime?
+indexes:
+  elsewhere_studyset_public_idx:
+    fields: publicId
+    unique: true
+  elsewhere_studyset_address_idx:
+    fields: address
+    unique: true

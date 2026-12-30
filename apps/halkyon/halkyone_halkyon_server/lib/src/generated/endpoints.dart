@@ -930,6 +930,31 @@ class Endpoints extends _is.EndpointDispatch {
                     params['publicIds'],
                   ),
         ),
+        'find': _is.MethodConnector(
+          name: 'find',
+          params: {
+            'address': _is.ParameterDescription(
+              name: 'address',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'fresh': _is.ParameterDescription(
+              name: 'fresh',
+              type: _is.getType<bool>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['explore'] as _i897jtwc.ExploreEndpoint).find(
+                    session,
+                    params['address'],
+                    fresh: params['fresh'],
+                  ),
+        ),
         'release': _is.MethodConnector(
           name: 'release',
           params: {

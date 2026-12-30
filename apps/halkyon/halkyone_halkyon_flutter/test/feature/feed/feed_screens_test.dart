@@ -65,6 +65,7 @@ void main() {
   Future<void> show(
     WidgetTester tester,
     String location, {
+    FakeExploreGateway? explore,
     bool isOffered = true,
   }) async {
     tester.view.physicalSize = const Size(1200, 2400);
@@ -75,7 +76,7 @@ void main() {
       testDependencies(
         feedGateway: feed,
         discussionGateway: discussions,
-        exploreGateway: FakeExploreGateway(published: [studyset]),
+        exploreGateway: explore ?? FakeExploreGateway(published: [studyset]),
         federationGateway: FakeFederationGateway(
           FediverseVisibility(isOffered: isOffered, isOn: isOffered),
         ),
@@ -362,5 +363,60 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining("can't be followed"), findsNothing);
     expect(feed.followed.keys, [japanese.id]);
+  });
+
+  testWidgets('the studyset a release is of is added from there, one of '
+      'another instance by its address', (tester) async {
+    const address = 'halkyon.li/s/nihongo-ab23';
+    final explore = FakeExploreGateway(published: [studyset])
+      ..elsewhere[address] = ExploreStudyset(
+        publicId: 'b5a5bb09-9d1c-5b57-8a4a-3b0f3d6f1c11',
+        location: address,
+        elsewhere: 'halkyon.li',
+        handle: 'emi@halkyon.li',
+        version: 2,
+        releasedAt: DateTime.utc(2026, 12),
+        title: 'Nihongo',
+        description: RichContent.empty(),
+        license: 'CC-BY-4.0',
+      );
+    feed.items = [
+      FeedItem(
+        id: 1,
+        kind: FeedItemKind.post,
+        writtenAt: DateTime.utc(2026, 12, 30),
+        title: 'A release elsewhere',
+        studysetAddress: address,
+      ),
+      FeedItem(
+        id: 2,
+        kind: FeedItemKind.release,
+        writtenAt: DateTime.utc(2026, 12, 29),
+        title: 'A release here',
+        publicId: 'pub-1',
+        version: 1,
+      ),
+      item(3, title: 'Only a post'),
+    ];
+    await show(tester, RoutePaths.feed, explore: explore);
+    expect(find.text('Add'), findsNWidgets(2));
+    await tester.tap(find.text('Add').first);
+    await tester.pumpAndSettle();
+    expect(explore.sought, [(address, fresh: true)]);
+    expect(find.text('Nihongo'), findsOneWidget);
+    expect(find.text('From halkyon.li'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Add').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Japanese N5'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    explore.published = const [];
+    await tester.tap(find.text('Add').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining("There's no studyset there"), findsOneWidget);
   });
 }

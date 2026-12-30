@@ -1,0 +1,17 @@
+### What a release holds as other instances are told (`ReleaseDocument`):
+### made once, when one first asks, and kept word for word, as its hash is
+### the release's for good. Server only.
+class: ReleaseContents
+serverOnly: true
+table: release_contents
+fields:
+  ### The published studyset; this goes with it.
+  publishedStudysetId: int, relation(parent=published_studyset, onDelete=Cascade)
+  ### The release, by its version.
+  version: int
+  ### The document, as its JSON.
+  document: String
+indexes:
+  release_contents_version_idx:
+    fields: publishedStudysetId, version
+    unique: true

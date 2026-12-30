@@ -928,6 +928,12 @@ abstract class AppLocalizations {
   /// **'A copy'**
   String get studysetByOthers;
 
+  /// No description provided for @studysetFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {instance}'**
+  String studysetFrom(String instance);
+
   /// No description provided for @studysetVisibilityPrivate.
   ///
   /// In en, this message translates to:
@@ -9627,6 +9633,12 @@ abstract class AppLocalizations {
   /// **'A release is this studyset with everything inside it, as it is now. Others can find it, learn from it and copy it. Each release stays as it was; later changes go into the next one.'**
   String get publishIntro;
 
+  /// No description provided for @publishElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re visible in the fediverse, so people on other Halkyon instances can add it as well, with its flashcards and files. If you take it back later, those instances and their learners may keep what they have.'**
+  String get publishElsewhere;
+
   /// No description provided for @publishName.
   ///
   /// In en, this message translates to:
@@ -10113,6 +10125,12 @@ abstract class AppLocalizations {
   /// **'Added to your library.'**
   String get exploreAdded;
 
+  /// No description provided for @exploreAdding.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding “{title}”…'**
+  String exploreAdding(String title);
+
   /// No description provided for @exploreOpen.
   ///
   /// In en, this message translates to:
@@ -10142,6 +10160,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t add it to your library on this device.'**
   String get exploreNotWritten;
+
+  /// No description provided for @exploreFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Add by address'**
+  String get exploreFind;
+
+  /// No description provided for @exploreFindAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get exploreFindAddress;
+
+  /// No description provided for @exploreFindHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For example halkyon.li/s/japanese-x7k2, or the web address of a studyset\'s page, on your instance or another. Your instance fetches it; the other one doesn\'t learn who asked.'**
+  String get exploreFindHelp;
+
+  /// No description provided for @exploreFindDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get exploreFindDone;
+
+  /// No description provided for @exploreFindNotOffered.
+  ///
+  /// In en, this message translates to:
+  /// **'Your instance doesn\'t get studysets from other instances.'**
+  String get exploreFindNotOffered;
+
+  /// No description provided for @exploreFindNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s no studyset there that you can add. Check the address; its author may have taken it back.'**
+  String get exploreFindNotFound;
+
+  /// No description provided for @exploreFindNotReached.
+  ///
+  /// In en, this message translates to:
+  /// **'The other instance doesn\'t answer. Try again later.'**
+  String get exploreFindNotReached;
+
+  /// No description provided for @exploreFindChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This version holds something else than when your instance first got it. To be safe, it can\'t be added.'**
+  String get exploreFindChanged;
+
+  /// No description provided for @exploreFindNotTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Your instance can\'t take this studyset: it\'s too large, can\'t be read, or its licence doesn\'t allow passing it on.'**
+  String get exploreFindNotTaken;
+
+  /// No description provided for @exploreFindTooOften.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again in an hour.'**
+  String get exploreFindTooOften;
 
   /// No description provided for @exploreUnreachable.
   ///
@@ -10512,7 +10590,7 @@ abstract class AppLocalizations {
   /// No description provided for @fediverseHelp.
   ///
   /// In en, this message translates to:
-  /// **'People on Mastodon and other services can follow you and the studysets you publish, and get a post about each release. Everyone can open your studysets\' pages on the web: title, description and how much they hold, never the flashcards. Questions, answers and comments you write about studysets visible there are public too, and people there can ask and reply. Switched off, all of it is hidden and your followers are kept for when you switch it on again. What other services got already, they may keep.'**
+  /// **'People on Mastodon and other services can follow you and the studysets you publish, and get a post about each release. Everyone can open your studysets\' pages on the web: title, description and how much they hold. People on other Halkyon instances can add those studysets, with their flashcards and files. Questions, answers and comments you write about studysets visible there are public too, and people there can ask and reply. Switched off, all of it is hidden and your followers are kept for when you switch it on again. What other services got already, they may keep.'**
   String get fediverseHelp;
 
   /// No description provided for @fediverseNeedsProfile.
@@ -10530,7 +10608,7 @@ abstract class AppLocalizations {
   /// No description provided for @fediverseAsk.
   ///
   /// In en, this message translates to:
-  /// **'Everyone will be able to see your profile and the pages of the studysets you published, and people on other services can follow them. What you write in discussions about such studysets from then on is public too. Your handle can\'t be changed any more. You can switch this off at any time, but copies on other services may stay.'**
+  /// **'Everyone will be able to see your profile and the pages of the studysets you published, and people on other services can follow them. People on other Halkyon instances can add them, with their flashcards and files. What you write in discussions about such studysets from then on is public too. Your handle can\'t be changed any more. You can switch this off at any time, but copies on other services may stay.'**
   String get fediverseAsk;
 
   /// No description provided for @fediverseAskConfirm.

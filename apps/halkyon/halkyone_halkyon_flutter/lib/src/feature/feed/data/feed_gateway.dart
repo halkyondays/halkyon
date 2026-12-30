@@ -178,6 +178,7 @@ class ServerpodFeedGateway(final protocol.Client _client)
             url: _web(item.url),
             link: _web(item.link),
             studysetTitle: item.studysetTitle ?? '',
+            studysetAddress: item.studysetAddress,
             publicId: item.publicId?.uuid,
             questionId: item.questionId?.uuid,
             version: item.version,

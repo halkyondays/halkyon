@@ -37,9 +37,13 @@ ExploreStudyset published(
   String? basedOn,
   String? yours,
   String license = 'CC-BY-SA-4.0',
+  String? elsewhere,
 }) => ExploreStudyset(
   publicId: publicId,
-  location: 'halkyon.eu/@$handle/$publicId',
+  location: elsewhere == null
+      ? 'halkyon.eu/@$handle/$publicId'
+      : '$elsewhere/s/japanese-x7k2',
+  elsewhere: elsewhere,
   handle: handle,
   displayName: displayName,
   version: 3,
@@ -781,5 +785,98 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Japanese'), findsOneWidget);
+  });
+
+  group('A studyset of another instance', () {
+    const id = 'b5a5bb09-9d1c-5b57-8a4a-3b0f3d6f1c11';
+    const address = 'halkyon.li/s/japanese-x7k2';
+
+    Future<void> seek(WidgetTester tester, String address) async {
+      await tester.tap(find.byTooltip('Add by address'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), address);
+      await tester.pump();
+      await tester.tap(find.text('Find'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is found by its address, shown with what holds there alone '
+        'left out, and added as a copy knowing where it is from', (
+      tester,
+    ) async {
+      final explore = FakeExploreGateway(releases: [release(id, 'Japanese')])
+        ..elsewhere[address] = published(
+          'Japanese',
+          publicId: id,
+          handle: 'emi@halkyon.li',
+          displayName: 'Emi',
+          elsewhere: 'halkyon.li',
+        );
+      await showExplore(tester, explore);
+      await seek(tester, ' $address ');
+
+      expect(explore.sought, [(address, fresh: true)]);
+      expect(find.text('by Emi · @emi@halkyon.li'), findsOneWidget);
+      expect(find.text('From halkyon.li'), findsOneWidget);
+      expect(find.text('Open page'), findsOneWidget);
+      expect(find.text('Follow'), findsNothing);
+      expect(find.text('Questions'), findsNothing);
+
+      await tester.tap(find.text('Add to library'));
+      await tester.pumpAndSettle();
+      expect(find.text('Added to your library.'), findsOneWidget);
+      final copy = (await StudysetRepository(studysets).all()).single.content;
+      expect(copy.published?.publication, id);
+      expect(copy.published?.isElsewhere, isTrue);
+      expect(copy.publishedAt, address);
+
+      // Sought again, the copy opens instead of another being made.
+      await seek(tester, address);
+      expect(find.text('In your library'), findsOneWidget);
+      expect(find.text('Add to library'), findsNothing);
+    });
+
+    testWidgets('that cannot be had is said to be so, and why', (
+      tester,
+    ) async {
+      final explore = FakeExploreGateway();
+      await showExplore(tester, explore);
+      for (final (problem, text) in [
+        (FindProblem.notOffered, "doesn't get studysets from other"),
+        (FindProblem.notFound, "There's no studyset there"),
+        (FindProblem.notReached, "The other instance doesn't answer"),
+        (FindProblem.changed, 'holds something else'),
+        (FindProblem.notTaken, "can't take this studyset"),
+        (FindProblem.tooOften, 'Too many attempts'),
+      ]) {
+        explore.refused[address] = problem;
+        await seek(tester, address);
+        expect(find.textContaining(text), findsOneWidget, reason: '$problem');
+      }
+      explore.fail = const InstanceUnreachable();
+      await seek(tester, address);
+      expect(
+        find.text("Couldn't reach your instance. Try again."),
+        findsOneWidget,
+      );
+      expect(await StudysetRepository(studysets).all(), isEmpty);
+    });
+
+    testWidgets('whose content changed while it is added leaves nothing '
+        'behind', (tester) async {
+      final explore = FakeExploreGateway()
+        ..elsewhere[address] = published(
+          'Japanese',
+          publicId: id,
+          elsewhere: 'halkyon.li',
+        )
+        ..failRelease = const FindRefused(FindProblem.changed);
+      await showExplore(tester, explore);
+      await seek(tester, address);
+      await tester.tap(find.text('Add to library'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('holds something else'), findsOneWidget);
+      expect(await StudysetRepository(studysets).all(), isEmpty);
+    });
   });
 }

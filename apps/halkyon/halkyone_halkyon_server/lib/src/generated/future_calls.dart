@@ -19,6 +19,7 @@ import 'package:serverpod/serverpod.dart' as _is;
 import '../asset/file_pruning_future_call.dart' as _ie5h5r65;
 import '../auth/pruning_future_call.dart' as _igevg04y;
 import '../dictionary/dictionary_reload_future_call.dart' as _ikbvcxb6;
+import '../distribution/elsewhere_future_call.dart' as _i9mai0bz;
 import '../explore/learner_count_future_call.dart' as _iv8i64u2;
 
 /// Invokes a future call.
@@ -74,6 +75,7 @@ class FutureCalls extends _is.FutureCallDispatch<_FutureCallRef> {
           PruningTellMembersOfDeletionsFutureCall(),
       'DictionaryReloadReloadDictionariesFutureCall':
           DictionaryReloadReloadDictionariesFutureCall(),
+      'ElsewherePruneReleasesFutureCall': ElsewherePruneReleasesFutureCall(),
       'LearnerCountCountLearnersFutureCall':
           LearnerCountCountLearnersFutureCall(),
     };
@@ -208,6 +210,8 @@ class _FutureCallRefBase {
     _invokeFutureCall,
   );
 
+  late final elsewhere = _ElsewhereFutureCallDispatcher(_invokeFutureCall);
+
   late final learnerCount = _LearnerCountFutureCallDispatcher(
     _invokeFutureCall,
   );
@@ -277,6 +281,19 @@ class _DictionaryReloadFutureCallDispatcher {
   Future<void> reloadDictionaries() {
     return _invokeFutureCall(
       'DictionaryReloadReloadDictionariesFutureCall',
+      null,
+    );
+  }
+}
+
+class _ElsewhereFutureCallDispatcher {
+  _ElsewhereFutureCallDispatcher(this._invokeFutureCall);
+
+  final _InvokeFutureCall _invokeFutureCall;
+
+  Future<void> pruneReleases() {
+    return _invokeFutureCall(
+      'ElsewherePruneReleasesFutureCall',
       null,
     );
   }
@@ -406,6 +423,27 @@ class DictionaryReloadReloadDictionariesFutureCall extends _is.FutureCall
     _is.Session session,
     _is.FutureCallRetryContext context,
   ) => _ikbvcxb6.DictionaryReloadFutureCall().shouldRetry(
+    session,
+    context,
+  );
+}
+
+/// Prunes, and logs how many releases went.
+class ElsewherePruneReleasesFutureCall extends _is.FutureCall
+    implements _is.InvokableFutureCall {
+  @override
+  _ida.Future<void> invoke(
+    _is.Session session,
+    _is.SerializableModel? object,
+  ) async {
+    await _i9mai0bz.ElsewhereFutureCall().pruneReleases(session);
+  }
+
+  @override
+  _ida.FutureOr<bool> shouldRetry(
+    _is.Session session,
+    _is.FutureCallRetryContext context,
+  ) => _i9mai0bz.ElsewhereFutureCall().shouldRetry(
     session,
     context,
   );

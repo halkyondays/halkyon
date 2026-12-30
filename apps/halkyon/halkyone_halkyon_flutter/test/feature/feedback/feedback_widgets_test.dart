@@ -191,6 +191,37 @@ void main() {
     expect(find.textContaining('Kinder.'), findsOneWidget);
   });
 
+  testWidgets('a copy of another instance offers nothing its author would '
+      'have to get here', (tester) async {
+    const elsewhere = PublishedRef(
+      publication: 'b5a5bb09-9d1c-5b57-8a4a-3b0f3d6f1c11',
+      item: 'cat',
+      version: 2,
+    );
+    studysets.receiveRemoteChange(
+      'japanese',
+      encodeStudysetPayload(
+        StudysetContent(
+          title: 'Japanese',
+          description: RichContent.empty(),
+          published: elsewhere,
+          publishedAt: 'halkyon.li/s/japanese-x7k2',
+        ),
+      ),
+    );
+    await cards.create('japanese', card('猫', 'cat', published: elsewhere));
+    await show(tester, RoutePaths.studyset('japanese'));
+
+    await chooseCardOption(tester, 'Report an error');
+    expect(find.text('Send to the author too'), findsNothing);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Options').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Report to the author'), findsNothing);
+    expect(find.text('Reports and suggestions'), findsNothing);
+  });
+
   testWidgets("a copy's card is suggested to its author from its editor", (
     tester,
   ) async {

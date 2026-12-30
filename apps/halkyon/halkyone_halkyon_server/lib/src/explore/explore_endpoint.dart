@@ -4,7 +4,11 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:halkyone_base_server/base.dart';
+import 'package:halkyone_halkyon_server/src/distribution/elsewhere.dart';
+import 'package:halkyone_halkyon_server/src/distribution/release_document.dart';
+import 'package:halkyone_halkyon_server/src/distribution/release_serving.dart';
 import 'package:halkyone_halkyon_server/src/explore/learner_count.dart';
+import 'package:halkyone_halkyon_server/src/federation/public_studysets.dart';
 import 'package:halkyone_halkyon_server/src/generated/protocol.dart';
 import 'package:halkyone_halkyon_server/src/publish/release_repository.dart';
 import 'package:halkyone_halkyon_server/src/publish/release_tags.dart';
@@ -39,6 +43,9 @@ final _sha256 = RegExp(r'^[0-9a-f]{64}$');
 /// For everyone signed in: published content is public, and what a person
 /// takes from it stays theirs alone. A studyset its author withdrew is
 /// neither listed nor given out.
+///
+/// Studysets of other instances are found by their address alone ([find]),
+/// never listed: that somebody here learns one is nobody else's business.
 class ExploreEndpoint extends Endpoint {
   @override
   bool get requireLogin => true;
@@ -191,6 +198,64 @@ class ExploreEndpoint extends Endpoint {
     );
   }
 
+  /// The published studyset at [address] (`halkyon.li/s/japanese-x7k2`, or
+  /// its page's URL), here or on another instance, which this one asks; for
+  /// a studyset inside a published one, that one. Its releases are then given
+  /// out here as those published here are. [fresh] asks its instance again
+  /// where that was more than a moment ago, else more than some hours. Throws
+  /// an [ElsewhereRefusedException].
+  Future<ExploreEntry> find(
+    Session session,
+    String address, {
+    bool fresh = true,
+  }) async {
+    final at = StudysetAddress.tryParse(address);
+    if (at == null) {
+      throw ElsewhereRefusedException(reason: ElsewhereRefusal.notFound);
+    }
+    if (at.host == hostHere(session.serverpod)) {
+      final here = await publicStudysetNamed(session, at.name);
+      final entry = here == null || here.isGone
+          ? null
+          : (await entries(session, [here.published.publicId])).firstOrNull;
+      return entry ??
+          (throw ElsewhereRefusedException(reason: ElsewhereRefusal.notFound));
+    }
+    final studyset = await findElsewhere(
+      session,
+      session.authenticated!.authUserId,
+      at,
+      fresh: fresh,
+    );
+    final author = ReleaseListing.read(studyset.listing).author;
+    final about = await aboutOf(session, studyset);
+    return ExploreEntry(
+      publicId: studyset.publicId,
+      location: studyset.address,
+      elsewhere: about.address.host,
+      handle: author.address,
+      displayName: author.name,
+      version: about.version,
+      releasedAt: about.releasedAt,
+      notes: about.notes,
+      title: about.title,
+      secondaryTitle: about.secondaryTitle,
+      description: about.description,
+      frontLanguage: about.frontLanguage,
+      backLanguage: about.backLanguage,
+      basedOn: about.basedOn,
+      colorName: about.colorName,
+      license: about.license,
+      licenseHolder: about.licenseHolder,
+      licenseYear: about.licenseYear,
+      studysetCount: about.counts.studysets,
+      cardCount: about.counts.cards,
+      noteCount: about.counts.notes,
+      pathCount: about.counts.paths,
+      pdfCount: about.counts.pdfs,
+    );
+  }
+
   /// Release [version] of the published studyset [publicId], else its
   /// latest: to make a copy of, or to take into one from the release it
   /// last took. Throws [NotFoundException] for a release that doesn't
@@ -232,6 +297,23 @@ class ExploreEndpoint extends Endpoint {
     Session session,
     UuidValue publicId,
   ) async {
+    if (await elsewhereStudyset(session, publicId) case final studyset?) {
+      return [
+        for (final release in ReleaseListing.read(studyset.listing).releases)
+          ReleaseInfo(
+            version: release.version,
+            notes: release.notes,
+            license: release.license,
+            studysetCount: release.counts.studysets,
+            cardCount: release.counts.cards,
+            noteCount: release.counts.notes,
+            pathCount: release.counts.paths,
+            pdfCount: release.counts.pdfs,
+            releasedAt: release.releasedAt,
+            tags: release.tags,
+          ),
+      ];
+    }
     final (:published, version: _) = await _listed(session, publicId);
     // SELECT … FROM "studyset_release" WHERE "publishedStudysetId" = $1
     //   ORDER BY "version" DESC
@@ -265,6 +347,26 @@ class ExploreEndpoint extends Endpoint {
     if (offset < 0 || count < 1) {
       throw NotFoundException(what: 'release part');
     }
+    if (await elsewhereStudyset(session, publicId) case final studyset?) {
+      final release = _versionOf(studyset, version);
+      final part = await partElsewhere(
+        session,
+        studyset,
+        release,
+        start: offset,
+        count: min(count, releasePartMost),
+      );
+      return ReleasePart(
+        publicId: publicId,
+        version: release,
+        total: part.total,
+        items: [
+          for (final MapEntry(key: path, value: json) in part.items.entries)
+            ReleaseItem(path: path, json: json),
+        ],
+        files: part.files,
+      );
+    }
     final (:published, version: latest) = await _listed(session, publicId);
     if (version != null && (version < 1 || version > latest)) {
       throw NotFoundException(what: 'release');
@@ -286,6 +388,19 @@ class ExploreEndpoint extends Endpoint {
       ],
       files: await _filesOf(repository, version),
     );
+  }
+
+  /// The release [version] of [studyset], else its latest; throws
+  /// [NotFoundException] for one its instance doesn't name.
+  int _versionOf(ElsewhereStudyset studyset, int? version) {
+    final releases = ReleaseListing.read(studyset.listing).releases;
+    if (version == null) {
+      return releases.first.version;
+    }
+    if (!releases.any((release) => release.version == version)) {
+      throw NotFoundException(what: 'release');
+    }
+    return version;
   }
 
   /// The files release [version] names, by SHA-256, as its `files.json`
@@ -317,6 +432,17 @@ class ExploreEndpoint extends Endpoint {
   ) async {
     if (!_sha256.hasMatch(sha256)) {
       throw NotFoundException(what: 'file');
+    }
+    if (await elsewhereStudyset(session, publicId) case final studyset?) {
+      final bytes = await fileElsewhere(
+        session,
+        studyset,
+        _versionOf(studyset, version),
+        sha256,
+      );
+      return bytes == null
+          ? throw NotFoundException(what: 'file')
+          : ByteData.sublistView(bytes);
     }
     final (:published, version: _) = await _listed(session, publicId);
     try {

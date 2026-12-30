@@ -12,6 +12,12 @@ final class const PublishedRef({
   required final int version,
   final bool withdrawn = false,
 }) with Equatable {
+  /// Whether it is of another instance: those studysets go by an id made
+  /// from their address there (a version 5 UUID), those of the person's own
+  /// instance by a random one. Its author can't be reached from here, but on
+  /// its page there.
+  bool get isElsewhere => publication.length == 36 && publication[14] == '5';
+
   /// This origin as of release [version], whose content the item took.
   PublishedRef taking(int version) =>
       PublishedRef(publication: publication, item: item, version: version);
