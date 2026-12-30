@@ -70,6 +70,9 @@ apps:
     # GTK, WebKitGTK, GStreamer and libsecret come from the GNOME runtime; files
     # and the browser go through the desktop's portals.
     extensions: [gnome]
+    # Starts at login once the app, asked to, wrote this file below
+    # $SNAP_USER_DATA/.config/autostart/ (login_start.dart; ADR 0054, D13).
+    autostart: halkyon.desktop
     plugs:
       - network
       # The browser hands a passkey's answer back on a loopback port (ADR 0077).

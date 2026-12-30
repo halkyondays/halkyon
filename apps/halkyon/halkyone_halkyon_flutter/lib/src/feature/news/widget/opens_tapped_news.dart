@@ -8,7 +8,8 @@ import 'package:halkyone_halkyon_flutter/src/feature/news/data/system_notificati
 
 /// Opens in [router] what each notification of news tapped leads to, over the
 /// screen in view; the one that started the app too. One of another person or
-/// instance than the one in use opens nothing.
+/// instance than the one in use opens nothing. On a desktop the window comes
+/// to the front, hidden or not.
 class const OpensTappedNews({
   required final GoRouter router,
   required final Widget child,
@@ -26,7 +27,9 @@ class _OpensTappedNewsState() extends State<OpensTappedNews> {
     super.didChangeDependencies();
     final person = PersonDependencies.of(context).news?.person;
     if (person != null) {
+      final background = Dependencies.of(context).background;
       _taps ??= Dependencies.of(context).news?.system.taps.listen((tap) {
+        unawaited(background?.host.open());
         if (tap.person == person) {
           unawaited(widget.router.push(tap.path));
         }

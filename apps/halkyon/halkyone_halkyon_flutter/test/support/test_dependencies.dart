@@ -58,6 +58,7 @@ import 'package:halkyone_halkyon_flutter/src/feature/assistant/data/conversation
 import 'package:halkyone_halkyon_flutter/src/feature/assistant/data/conversation_repository.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/assistant/data/photo_picker.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/assistant/data/web_search.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/background/data/background_switch.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/card/data/card_drafts.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/dictionary/data/device_dictionaries.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/dictionary/data/dictionary_gateway.dart';
@@ -191,6 +192,7 @@ Dependencies testDependencies({
   FederationGateway? federationGateway,
   FeedGateway? feedGateway,
   NewsSwitch? news,
+  BackgroundSwitch? background,
   NewsNotifier? newsNotifier,
   FediverseOperatorGateway? fediverseOperatorGateway,
   DiscussionGateway? discussionGateway,
@@ -303,6 +305,7 @@ Dependencies testDependencies({
         jellyfinSuggestion ?? JellyfinSuggestion(() async => null),
     webAppAddress: webAppAddress ?? WebAppAddress(() async => null),
     news: news,
+    background: background,
     mediaPlayers: mediaPlayers ?? FakeMediaPlayers(),
     openPerson:
         openPerson ??

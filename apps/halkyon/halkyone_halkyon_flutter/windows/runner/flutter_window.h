@@ -8,13 +8,15 @@
 
 #include <memory>
 
+#include "background.h"
 #include "win32_window.h"
 
 // A window that does nothing but host a Flutter view.
 class FlutterWindow : public Win32Window {
  public:
-  // Creates a new FlutterWindow hosting a Flutter view running |project|.
-  explicit FlutterWindow(const flutter::DartProject& project);
+  // Creates a new FlutterWindow hosting a Flutter view running |project|,
+  // not shown by itself if |hidden|.
+  FlutterWindow(const flutter::DartProject& project, bool hidden);
   virtual ~FlutterWindow();
 
  protected:
@@ -28,8 +30,14 @@ class FlutterWindow : public Win32Window {
   // The project to run.
   flutter::DartProject project_;
 
+  // Whether the window waits to be opened.
+  bool hidden_;
+
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+
+  // Keeps the app running without the window, if the person wants it.
+  std::unique_ptr<Background> background_;
 
   // The channel halkyone_app's SecretScreen asks to keep the window out of
   // screen captures while something secret shows (the recovery phrase,

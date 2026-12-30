@@ -16,6 +16,7 @@ import 'package:halkyone_halkyon_flutter/src/feature/anki/data/anki_package_read
 import 'package:halkyone_halkyon_flutter/src/feature/archive/data/archive_reader.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/assistant/data/photo_picker.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/assistant/data/web_search.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/background/data/background_switch.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/dictionary/data/device_dictionaries.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/dictionary/data/dictionary_repository.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/export/data/export_archive.dart';
@@ -150,6 +151,10 @@ class Dependencies({
   /// browser.
   final NewsSwitch? news,
 
+  /// Whether the app goes on running without its window; none but on a
+  /// desktop.
+  final BackgroundSwitch? background,
+
   /// Plays videos streamed from a server.
   required final MediaPlayers mediaPlayers,
   final Future<void> Function()? _onDispose,
@@ -226,6 +231,10 @@ class DeviceParts({
 
   /// Whether the device notifies of news; none where it can't.
   final NewsSwitch? news,
+
+  /// Whether the app goes on running without its window; none but on a
+  /// desktop.
+  final BackgroundSwitch? background,
 
   /// Where an editor on this machine reaches the app (ADR 0082, D7); null
   /// where none can, as in a browser or on a phone.

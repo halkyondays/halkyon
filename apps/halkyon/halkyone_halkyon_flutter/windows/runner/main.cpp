@@ -2,6 +2,9 @@
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
 
+#include <algorithm>
+
+#include "background.h"
 #include "flutter_window.h"
 #include "utils.h"
 
@@ -13,6 +16,12 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     CreateAndAttachConsole();
   }
 
+  // One already running in the background is the one the person wants, not a
+  // second beside it.
+  if (Background::ShowRunning()) {
+    return EXIT_SUCCESS;
+  }
+
   // Initialize COM, so that it is available for use in the library and/or
   // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
@@ -22,9 +31,15 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   std::vector<std::string> command_line_arguments =
       GetCommandLineArguments();
 
+  // Started as the person signed in to Windows: without its window, which
+  // the icon beside the clock opens.
+  const bool hidden =
+      std::find(command_line_arguments.begin(), command_line_arguments.end(),
+                Background::kHiddenArgument) != command_line_arguments.end();
+
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
-  FlutterWindow window(project);
+  FlutterWindow window(project, hidden);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 720);
   if (!window.Create(L"halkyone_halkyon_flutter", origin, size)) {

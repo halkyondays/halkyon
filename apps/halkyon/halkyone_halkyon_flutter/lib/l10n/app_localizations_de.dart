@@ -6799,6 +6799,33 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get backgroundTitle => 'Fenster schließen';
+
+  @override
+  String get backgroundSwitch => 'Im Hintergrund weiterlaufen';
+
+  @override
+  String get backgroundHelp =>
+      'Wenn du das Fenster schließt, wird es dann nur ausgeblendet: Halkyon synchronisiert weiter und kann dich benachrichtigen. Über das Symbol neben der Uhr oder in der Menüleiste öffnest du das Fenster wieder oder beendest Halkyon.';
+
+  @override
+  String get backgroundNoIcon =>
+      'Dein Desktop zeigt das Symbol von Halkyon gerade nicht an. Darum beendet das Schließen des Fensters Halkyon.';
+
+  @override
+  String get backgroundNoIconLinux =>
+      'Dein Desktop zeigt das Symbol von Halkyon nicht an. Darum beendet das Schließen des Fensters Halkyon. Unter GNOME zeigt es die Erweiterung AppIndicator an.';
+
+  @override
+  String get backgroundAtLogin => 'Beim Anmelden an diesem Computer starten';
+
+  @override
+  String get backgroundOpen => 'Halkyon öffnen';
+
+  @override
+  String get backgroundQuit => 'Beenden';
+
+  @override
   String get feedNotify => 'Benachrichtigen';
 
   @override

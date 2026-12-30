@@ -11,6 +11,8 @@ import 'package:halkyone_halkyon_flutter/src/core/device_settings/data/device_se
 import 'package:halkyone_halkyon_flutter/src/core/version/app_version.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/anki/data/isolate_anki_package_reader.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/archive/data/device_archive_reader.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/background/data/backgrounds.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/background/data/login_start.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/dictionary/data/device_dictionary_gateway.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/dictionary/data/file_device_dictionaries.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/dictionary/data/japanese_analyser.dart';
@@ -31,10 +33,18 @@ import 'package:path_provider/path_provider.dart';
 /// The app on a device: the instances it keeps accounts on, [builtIn]
 /// being the one the build names (the first offered, and the one installs
 /// from before the choice go on with), and its own parts; once a headless
-/// run after a push ended, at most 30 seconds later (ADR 0054, D5).
-Future<Widget> startHalkyon({required Instance builtIn}) async {
+/// run after a push ended, at most 30 seconds later (ADR 0054, D5). [args]
+/// say whether a desktop starts it without its window (D13).
+Future<Widget> startHalkyon({
+  required Instance builtIn,
+  List<String> args = const [],
+}) async {
   await AndroidRunLock.forDevice().openApp();
-  final (device, instances) = await _openDevice(builtIn);
+  await yieldToRunning();
+  final (device, instances) = await _openDevice(
+    builtIn,
+    startedHidden: args.contains(hiddenArgument),
+  );
   return halkyonRoot(
     device: device,
     choice: instances,
@@ -73,10 +83,17 @@ Future<void> syncHalkyonAfterPush({required Instance builtIn}) async {
 }
 
 /// The device's parts and the instances it keeps accounts on.
-Future<(DeviceParts, InstanceChoice)> _openDevice(Instance builtIn) async {
+Future<(DeviceParts, InstanceChoice)> _openDevice(
+  Instance builtIn, {
+  bool startedHidden = false,
+}) async {
   final support = (await getApplicationSupportDirectory()).path;
   final storage = InstanceStorage(support, builtIn: builtIn);
-  final device = await openDeviceParts(support, storage: storage);
+  final device = await openDeviceParts(
+    support,
+    storage: storage,
+    startedHidden: startedHidden,
+  );
   final instances = InstanceChoice(
     // The device's small documents, in its support folder (ADR 0046, D9).
     DocumentInstanceStore(device.home.shelf.document('instances.json')),
@@ -93,12 +110,16 @@ Future<(DeviceParts, InstanceChoice)> _openDevice(Instance builtIn) async {
 Future<DeviceParts> openDeviceParts(
   String support, {
   required InstanceStorage storage,
+  bool startedHidden = false,
 }) async {
   final package = await PackageInfo.fromPlatform();
   final cache = (await getApplicationCacheDirectory()).path;
   final home = DeviceAppHome(support, storage: storage);
   await PdfrxEngine.initialize();
   final shelf = home.shelf;
+  final deviceSettings = DocumentDeviceSettingsStore(
+    shelf.document('device_settings.json'),
+  );
   return DeviceParts(
     home: home,
     appVersion: AppVersion(
@@ -107,9 +128,7 @@ Future<DeviceParts> openDeviceParts(
     ),
     sounds: AudioplayersSoundPlayer(),
     pomodoro: pomodoroPlatform(support),
-    deviceSettingsStore: DocumentDeviceSettingsStore(
-      shelf.document('device_settings.json'),
-    ),
+    deviceSettingsStore: deviceSettings,
     mobileData: await MobileDataGate.forDevice(
       shelf.document('mobile_data.json'),
     ),
@@ -118,6 +137,12 @@ Future<DeviceParts> openDeviceParts(
       distributor: await UnifiedPushDistributor.forDevice(),
     ),
     news: await _openNews(shelf),
+    background: await openBackground(
+      shelf.document('background.json'),
+      support: support,
+      settings: deviceSettings,
+      startedHidden: startedHidden,
+    ),
     jellyfin: JellyfinRepository(
       (device) => HttpJellyfinGateway(http.Client(), device: device),
       SecureJellyfinStore(),

@@ -5,18 +5,65 @@
 #include <gdk/gdkx.h>
 #endif
 
+#include <cstring>
+
 #include "flutter/generated_plugin_registrant.h"
 
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
+  GtkWindow* window;
+  // The app's switch for running without the window (ADR 0054, D13).
+  FlMethodChannel* background;
+  // Whether closing the window hides it: while a top bar shows the app's
+  // icon, which the app itself puts there over the session bus.
+  gboolean stays;
+  // Whether the window waits to be opened: started at login.
+  gboolean hidden;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
-  gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
+  if (!self->hidden) {
+    gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
+  }
+}
+
+// Called as the window is closed; whether that is all that happens to it.
+static gboolean delete_event_cb(GtkWidget* window, GdkEvent* event,
+                                MyApplication* self) {
+  if (!self->stays) {
+    return FALSE;
+  }
+  gtk_widget_hide(window);
+  return TRUE;
+}
+
+// Answers the channel one.halky.halkyon/background.
+static void background_method_cb(FlMethodChannel* channel,
+                                 FlMethodCall* method_call,
+                                 gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  const gchar* method = fl_method_call_get_name(method_call);
+  g_autoptr(FlMethodResponse) response = nullptr;
+  if (strcmp(method, "stays") == 0) {
+    FlValue* stays = fl_method_call_get_args(method_call);
+    self->stays = fl_value_get_type(stays) == FL_VALUE_TYPE_BOOL &&
+                  fl_value_get_bool(stays);
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+  } else if (strcmp(method, "open") == 0) {
+    self->hidden = FALSE;
+    gtk_window_present(self->window);
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+  } else {
+    response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());
+  }
+  g_autoptr(GError) error = nullptr;
+  if (!fl_method_call_respond(method_call, response, &error)) {
+    g_warning("Couldn't answer %s: %s", method, error->message);
+  }
 }
 
 // Gives the window the app's icon.
@@ -50,6 +97,9 @@ static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
+  self->window = window;
+  // Before the view is there, which answers a closed window by quitting.
+  g_signal_connect(window, "delete-event", G_CALLBACK(delete_event_cb), self);
 
   // Use a header bar when running in GNOME as this is the common style used
   // by applications and is the setup most users will be using (e.g. Ubuntu
@@ -102,6 +152,13 @@ static void my_application_activate(GApplication* application) {
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  self->background = fl_method_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+      "one.halky.halkyon/background", FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(
+      self->background, background_method_cb, self, nullptr);
+
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
 
@@ -112,6 +169,7 @@ static gboolean my_application_local_command_line(GApplication* application,
   MyApplication* self = MY_APPLICATION(application);
   // Strip out the first argument as it is the binary name.
   self->dart_entrypoint_arguments = g_strdupv(*arguments + 1);
+  self->hidden = g_strv_contains(self->dart_entrypoint_arguments, "--hidden");
 
   g_autoptr(GError) error = nullptr;
   if (!g_application_register(application, nullptr, &error)) {
@@ -148,6 +206,7 @@ static void my_application_shutdown(GApplication* application) {
 static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
+  g_clear_object(&self->background);
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }
 

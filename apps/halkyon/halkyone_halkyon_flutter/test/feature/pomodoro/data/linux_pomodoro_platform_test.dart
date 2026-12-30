@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:halkyone_halkyon_flutter/l10n/app_localizations.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pomodoro/data/linux_pomodoro_platform.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pomodoro/data/pomodoro_platform.dart';
-import 'package:halkyone_halkyon_flutter/src/feature/pomodoro/data/status_notifier_item.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/pomodoro/data/timer_icon.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pomodoro/model/pomodoro_profile.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pomodoro/model/pomodoro_run.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pomodoro/widget/pomodoro_texts.dart';

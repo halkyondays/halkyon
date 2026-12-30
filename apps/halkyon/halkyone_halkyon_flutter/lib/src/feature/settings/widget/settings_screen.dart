@@ -9,6 +9,7 @@ import 'package:halkyone_halkyon_flutter/src/core/device_settings/bloc/device_se
 import 'package:halkyone_halkyon_flutter/src/feature/about/widget/about.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/assistant/data/settings_own_assistants.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/assistant/widget/assistant_settings_card.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/background/widget/background_settings_card.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/dictionary/widget/device_dictionary_widgets.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/export/widget/export_library.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/federation/bloc/federation_bloc.dart';
@@ -69,6 +70,7 @@ class const SettingsScreen({super.key}) extends StatelessWidget {
                     push: PersonDependencies.of(context).push,
                     below: 12,
                   ),
+                  const BackgroundSettingsCard(below: 12),
                   // For whoever operates the instance alone (ADR 0021,
                   // D34): what the cogs' count leads to, so it comes first
                   // after the Sync card their dot leads to.

@@ -211,6 +211,7 @@ Future<Dependencies> serverpodDependencies(
       () async => (await client.instance.info()).webAppUrl,
     ),
     news: device.news,
+    background: device.background,
     mediaPlayers: PlatformMediaPlayers(),
     openPerson: (person) async {
       await previousClosed.timeout(

@@ -5,8 +5,9 @@ import 'dart:io';
 import 'package:clock/clock.dart';
 import 'package:dbus/dbus.dart';
 import 'package:halkyone_core/halkyone_core.dart' show SerialQueue;
+import 'package:halkyone_halkyon_flutter/src/core/desktop/status_notifier_item.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pomodoro/data/pomodoro_platform.dart';
-import 'package:halkyone_halkyon_flutter/src/feature/pomodoro/data/status_notifier_item.dart';
+import 'package:halkyone_halkyon_flutter/src/feature/pomodoro/data/timer_icon.dart';
 import 'package:halkyone_halkyon_flutter/src/feature/pomodoro/model/pomodoro_run.dart';
 import 'package:path/path.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
@@ -63,12 +64,17 @@ class LinuxPomodoroPlatform(
   );
 
   /// The timer in the top bar, where the desktop shows such icons.
-  late final _indicator = StatusNotifierItem(_bus, id: 'halkyon')
-    ..chosen.listen((key) {
-      if (PomodoroAction.values.asNameMap()[key] case final action?) {
-        _actions.add(action);
-      }
-    });
+  late final _indicator =
+      StatusNotifierItem(
+          _bus,
+          id: 'halkyon',
+          icons: timerIcons,
+        )
+        ..chosen.listen((key) {
+          if (PomodoroAction.values.asNameMap()[key] case final action?) {
+            _actions.add(action);
+          }
+        });
   final _actions = StreamController<PomodoroAction>.broadcast();
   final _suggestionChanges = StreamController<void>.broadcast();
   Timer? _ticks;

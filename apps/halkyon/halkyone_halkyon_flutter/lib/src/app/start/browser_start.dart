@@ -24,8 +24,12 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 /// The app in a browser (Halkyon's ADR 0046, D10, D16): on the instance
 /// whose subdomain serves the page, [builtIn] while developing elsewhere,
-/// with no other to choose; its parts in the browser's storage.
-Future<Widget> startHalkyon({required Instance builtIn}) async {
+/// with no other to choose; its parts in the browser's storage. A page is
+/// started with no [args].
+Future<Widget> startHalkyon({
+  required Instance builtIn,
+  List<String> args = const [],
+}) async {
   final instance = Instance.servingPage(Uri.base, built: builtIn);
   final home = await openBrowserAppHome(appName: 'halkyon', instance: instance);
   final device = await browserDeviceParts(home, builtIn: instance);

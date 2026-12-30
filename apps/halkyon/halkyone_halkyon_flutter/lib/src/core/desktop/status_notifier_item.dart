@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:dbus/dbus.dart';
@@ -7,6 +6,9 @@ import 'package:dbus/dbus.dart';
 /// An entry of the indicator's menu: an action's `key` and `label`, or a
 /// line of text that does nothing (not `enabled`).
 typedef IndicatorEntry = ({String key, String label, bool enabled});
+
+/// The icon at one `size`, in pixels square, as ARGB32 in network byte order.
+typedef IndicatorIcon = ({int size, Uint8List argb});
 
 /// An icon in the desktop's top bar with a short text beside it and a menu,
 /// as a StatusNotifierItem (the protocol GNOME's AppIndicator extension,
@@ -21,10 +23,18 @@ typedef IndicatorEntry = ({String key, String label, bool enabled});
 /// item may bind no name of its own; the menu at `/MenuBar`. [id] names the
 /// path, in letters, digits and underscores. A desktop without a watcher
 /// (stock GNOME without the extension) shows nothing, and [show] says so.
-class StatusNotifierItem(final DBusClient _bus, {required final String id}) {
+///
+/// A connection has one, as each has one menu.
+class StatusNotifierItem(
+  final DBusClient _bus, {
+  required final String id,
+
+  /// What it shows.
+  required final List<IndicatorIcon> icons,
+}) {
   static const _watcher = 'org.kde.StatusNotifierWatcher';
 
-  late final _item = _Item(id);
+  late final _item = _Item(id, icons);
   late final _menu = _Menu();
 
   /// Whether the item and its menu are on the bus.
@@ -33,9 +43,14 @@ class StatusNotifierItem(final DBusClient _bus, {required final String id}) {
   /// Whether the top bar's watcher knows the item.
   var _registered = false;
   StreamSubscription<DBusNameOwnerChangedEvent>? _watcherChanges;
+  final _shown = StreamController<bool>.broadcast();
 
   /// The keys of the menu entries chosen.
   Stream<String> get chosen => _menu.chosen.stream;
+
+  /// Whether a top bar shows it, as that changes: with the shell, or its
+  /// extension, turned off and on.
+  Stream<bool> get shown => _shown.stream;
 
   /// Shows the icon with [label] beside it, [title] as its name, and
   /// [entries] as its menu; whether a top bar shows it. Asks the top bar's
@@ -57,7 +72,9 @@ class StatusNotifierItem(final DBusClient _bus, {required final String id}) {
           .listen((change) {
             _registered = false;
             if (change.newOwner != null && _item.active) {
-              unawaited(_register());
+              unawaited(_register().then((_) => _shown.add(_registered)));
+            } else if (_item.active) {
+              _shown.add(false);
             }
           });
     }
@@ -100,9 +117,13 @@ const _itemInterface = 'org.kde.StatusNotifierItem';
 const _menuInterface = 'com.canonical.dbusmenu';
 final _menuPath = DBusObjectPath('/MenuBar');
 
-class _Item(final String _id) extends DBusObject {
+class _Item(final String _id, List<IndicatorIcon> icons) extends DBusObject {
   this : super(DBusObjectPath('/org/ayatana/NotificationItem/$_id'));
 
+  final _pixmaps = DBusArray(DBusSignature('(iiay)'), [
+    for (final (:size, :argb) in icons)
+      DBusStruct([DBusInt32(size), DBusInt32(size), DBusArray.byte(argb)]),
+  ]);
   var _title = '';
   var _label = '';
   var _active = false;
@@ -328,70 +349,3 @@ class _Menu() extends DBusObject {
 }
 
 final _noPixmaps = DBusArray(DBusSignature('(iiay)'));
-
-/// The timer's icon at 24 and 48 pixels: Lucide's timer, white on nothing,
-/// for the dark top bar; drawn here, since a snap's icons are out of the
-/// shell's reach.
-final _pixmaps = DBusArray(DBusSignature('(iiay)'), [
-  for (final size in [24, 48])
-    DBusStruct([
-      DBusInt32(size),
-      DBusInt32(size),
-      DBusArray.byte(timerIcon(size)),
-    ]),
-]);
-
-/// Lucide's timer icon at [size] pixels square, as ARGB32 in network byte
-/// order: a circle of radius 8 around (12, 14), a hand to (15, 11) and a
-/// button from (10, 2) to (14, 2), all 2 wide with round ends, on a 24 grid.
-Uint8List timerIcon(int size) {
-  final scale = size / 24;
-  const samples = 4;
-  double segment(
-    double x,
-    double y,
-    double ax,
-    double ay,
-    double bx,
-    double by,
-  ) {
-    final dx = bx - ax;
-    final dy = by - ay;
-    final t = (((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)).clamp(
-      0.0,
-      1.0,
-    );
-    return math.sqrt(
-      math.pow(x - ax - t * dx, 2) + math.pow(y - ay - t * dy, 2),
-    );
-  }
-
-  bool inked(double x, double y) =>
-      (math.sqrt(math.pow(x - 12, 2) + math.pow(y - 14, 2)) - 8).abs() <= 1 ||
-      segment(x, y, 12, 14, 15, 11) <= 1 ||
-      segment(x, y, 10, 2, 14, 2) <= 1;
-
-  final pixels = Uint8List(size * size * 4);
-  for (var row = 0; row < size; row++) {
-    for (var column = 0; column < size; column++) {
-      var covered = 0;
-      for (var sy = 0; sy < samples; sy++) {
-        for (var sx = 0; sx < samples; sx++) {
-          if (inked(
-            (column + (sx + 0.5) / samples) / scale,
-            (row + (sy + 0.5) / samples) / scale,
-          )) {
-            covered++;
-          }
-        }
-      }
-      final at = (row * size + column) * 4;
-      pixels
-        ..[at] = (255 * covered / (samples * samples)).round()
-        ..[at + 1] = 255
-        ..[at + 2] = 255
-        ..[at + 3] = 255;
-    }
-  }
-  return pixels;
-}

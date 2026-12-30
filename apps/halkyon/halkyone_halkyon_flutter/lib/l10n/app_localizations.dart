@@ -10521,6 +10521,54 @@ abstract class AppLocalizations {
   /// **'Version {version} of {title} released'**
   String newsRelease(String title, int version);
 
+  /// No description provided for @backgroundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing the window'**
+  String get backgroundTitle;
+
+  /// No description provided for @backgroundSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep running in the background'**
+  String get backgroundSwitch;
+
+  /// No description provided for @backgroundHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing the window then only hides it: Halkyon keeps syncing and can still notify you. Its icon beside the clock, or in the menu bar, opens the window again or quits Halkyon.'**
+  String get backgroundHelp;
+
+  /// No description provided for @backgroundNoIcon.
+  ///
+  /// In en, this message translates to:
+  /// **'Your desktop doesn\'t show Halkyon\'s icon at the moment, so closing the window quits Halkyon.'**
+  String get backgroundNoIcon;
+
+  /// No description provided for @backgroundNoIconLinux.
+  ///
+  /// In en, this message translates to:
+  /// **'Your desktop doesn\'t show Halkyon\'s icon, so closing the window quits Halkyon. On GNOME, the AppIndicator extension shows it.'**
+  String get backgroundNoIconLinux;
+
+  /// No description provided for @backgroundAtLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Start when I sign in to this computer'**
+  String get backgroundAtLogin;
+
+  /// No description provided for @backgroundOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Halkyon'**
+  String get backgroundOpen;
+
+  /// No description provided for @backgroundQuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit'**
+  String get backgroundQuit;
+
   /// No description provided for @feedNotify.
   ///
   /// In en, this message translates to:

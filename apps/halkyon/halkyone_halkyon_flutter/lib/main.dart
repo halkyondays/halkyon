@@ -33,5 +33,5 @@ Future<void> main(List<String> args) async {
     await syncHalkyonAfterPush(builtIn: builtIn);
     return;
   }
-  runApp(await startHalkyon(builtIn: builtIn));
+  runApp(await startHalkyon(builtIn: builtIn, args: args));
 }
